@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.86",
+    data: "2026-12-01",
+    itens: [
+      "Na aba \"Troca de senha Wi-Fi\", a troca sem chamado aberto agora aparece como \"Concluída com sucesso\", mesmo que o cliente não tenha respondido se conectou.",
+    ],
+  },
+  {
     versao: "0.6.85",
     data: "2026-12-01",
     itens: [

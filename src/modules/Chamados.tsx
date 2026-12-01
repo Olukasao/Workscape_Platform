@@ -204,6 +204,12 @@ interface TrocaWifi {
 }
 const redesWifi = (t: TrocaWifi) => (t.redes.length === 2 ? "2.4 e 5 GHz" : t.redes.map((r) => r.replace("GHz", " GHz")).join(" e ")) || "—";
 
+/** Sem chamado aberto = a troca deu certo, mesmo que o cliente não tenha respondido "Conseguiu conectar?". */
+const resultadoWifi = (t: TrocaWifi) =>
+  t.confirmacao === "not_connected" ? "Cliente não conseguiu conectar" :
+  t.chamado ? "Com chamado aberto" :
+  t.confirmacao === "connected" ? "Concluída com sucesso (cliente confirmou)" : "Concluída com sucesso";
+
 /** Trocas de senha do Wi-Fi feitas pelos clientes na Central do Assinante (site). Nunca mostra a senha. */
 function TrocasWifi() {
   const admin = useSession((s) => s.user?.perfil === "admin");
@@ -236,7 +242,7 @@ function TrocasWifi() {
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
-              <tr><th>Quando</th><th>Cliente</th><th>Contrato</th><th>Roteador</th><th>Redes</th><th>Cliente conseguiu conectar?</th><th>Chamado</th>{admin ? <th>Equipe</th> : null}</tr>
+              <tr><th>Quando</th><th>Cliente</th><th>Contrato</th><th>Roteador</th><th>Redes</th><th>Resultado</th><th>Chamado</th>{admin ? <th>Equipe</th> : null}</tr>
             </thead>
             <tbody>
               {q.data.map((t) => (
@@ -246,8 +252,8 @@ function TrocasWifi() {
                   <td>{t.contrato || "—"}</td>
                   <td>{t.roteador || "—"}</td>
                   <td>{redesWifi(t)}</td>
-                  <td style={t.confirmacao === "not_connected" ? { color: "var(--danger, #d33)", fontWeight: 600 } : undefined}>
-                    {t.confirmacao === "connected" ? "Sim" : t.confirmacao === "not_connected" ? "Não" : "Sem resposta"}
+                  <td style={t.confirmacao === "not_connected" || t.chamado ? { color: "var(--danger, #d33)", fontWeight: 600 } : undefined}>
+                    {resultadoWifi(t)}
                   </td>
                   <td>{t.chamado || "—"}</td>
                   {admin ? (
