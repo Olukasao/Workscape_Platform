@@ -15,6 +15,7 @@ export const changelog: ChangelogEntry[] = [
     itens: [
       "Telefone: se o MicroSIP estiver aberto no computador, aparece um aviso (ele usa o mesmo ramal e pode tomar as ligações do Workspace), com botão para fechá-lo.",
       "Telefone: as ligações recusadas pelo \"Não perturbe\" agora aparecem no histórico como \"Recusada (Não perturbe)\", e não mais como perdidas.",
+      "Administração > Telefone: novo botão \"Conexão\" em cada ramal, que mostra quando o telefone registrou, caiu ou ficou sem sinal. Ajuda a descobrir por que uma ligação não tocou.",
     ],
   },
   {

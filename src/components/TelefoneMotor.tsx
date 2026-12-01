@@ -83,15 +83,17 @@ export default function TelefoneMotor() {
   // Avisa o servidor de que este ramal está registrado, para o administrador ver quem está online.
   const registro = usePhone((s) => s.snapshot.registro);
   const naoPerturbe = usePhone((s) => s.snapshot.naoPerturbe);
+  const motor = usePhone((s) => s.snapshot.motor);
+  const mensagem = usePhone((s) => s.snapshot.mensagem);
   const ocupado = usePhone((s) => s.snapshot.chamadas.some((c) => c.estado === "conversando"));
   const temRamal = usePhone((s) => s.temRamal);
   useEffect(() => {
     if (!token || !temRamal) return;
-    const avisar = () => { void clients.chat.post("/phone/presenca", { registro, emChamada: ocupado, naoPerturbe }).catch(() => undefined); };
+    const avisar = () => { void clients.chat.post("/phone/presenca", { registro, emChamada: ocupado, naoPerturbe, motor, mensagem }).catch(() => undefined); };
     avisar();
     const t = window.setInterval(avisar, 30_000);
     return () => window.clearInterval(t);
-  }, [token, temRamal, registro, ocupado, naoPerturbe]);
+  }, [token, temRamal, registro, ocupado, naoPerturbe, motor, mensagem]);
   // Sons de começo e fim da conversa. Só tocam quando a conversa realmente começou: chamada recusada ou perdida não faz "desligou".
   const conversando = usePhone((s) => s.snapshot.chamadas.some((c) => c.estado === "conversando"));
   const jaConversou = useRef(false);

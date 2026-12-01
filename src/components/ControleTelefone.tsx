@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { Fragment, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Phone, PhoneOff, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
@@ -16,6 +16,29 @@ const ACOES: Record<string, string> = { conta_criada: "Conta criada", conta_edit
 const RESULTADOS: Record<string, string> = { atendida: "Atendida", nao_atendida: "Não atendida", rejeitada: "Rejeitada", falhou: "Falhou", nao_perturbe: "Recusada (Não perturbe)" };
 const duracao = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const quando = (v: string) => new Date(v).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+interface EventoConexao { registro: string; motor: string; mensagem: string; lacunaSeg: number | null; em: string }
+const REGISTRO: Record<string, string> = { registrado: "Registrado na central", registrando: "Registrando…", recusado: "Central recusou o ramal/senha", falhou: "Falhou (sem conexão com a central)", desconectado: "Desconectado" };
+const sumico = (s: number) => (s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
+
+/** Últimas mudanças de conexão do telefone de uma pessoa: quando registrou, caiu ou o app voltou depois de sumir. */
+function HistoricoConexao({ usuarioId }: { usuarioId: number }) {
+  const q = useQuery({ queryKey: ["admin", "phone", "conexao", usuarioId], queryFn: async () => (await api.get<{ eventos: EventoConexao[] }>(`/admin/phone/${usuarioId}/conexao`)).data.eventos, staleTime: 0 });
+  if (q.isLoading) return <p className="muted">Carregando…</p>;
+  if (q.isError) return <p role="alert" className="iaadm-erro">{msgDe(q.error)}</p>;
+  if (!q.data?.length) return <p className="muted">Ainda sem registros. As mudanças passam a ser guardadas depois que a pessoa atualizar o Workspace.</p>;
+  return (
+    <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 3, fontSize: "var(--fs-sm)" }}>
+      {q.data.map((e, i) => (
+        <li key={i}>
+          <b>{quando(e.em)}</b> — {REGISTRO[e.registro] ?? e.registro}
+          {e.lacunaSeg ? <span className="muted"> · o app ficou {sumico(e.lacunaSeg)} sem dar sinal antes disso</span> : null}
+          {e.mensagem ? <span className="muted"> · {e.mensagem}</span> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const VAZIO = { usuarioId: 0, ramal: "", sipUser: "", sipDomain: "", sipServer: "", sipPort: 5060, transport: "udp" as "udp" | "tcp", displayName: "", senha: "", ativo: true };
 
 export default function ControleTelefone() {
@@ -24,6 +47,7 @@ export default function ControleTelefone() {
   const [editando, setEditando] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
+  const [conexaoDe, setConexaoDe] = useState<number | null>(null);
   const dados = useQuery({ queryKey: ["admin", "phone"], queryFn: async () => (await api.get<Resposta>("/admin/phone")).data, refetchInterval: 20_000 });
   const historico = useQuery({ queryKey: ["admin", "phone", "chamadas"], queryFn: async () => (await api.get<{ chamadas: Chamada[] }>("/admin/phone/chamadas")).data.chamadas });
   const auditoria = useQuery({ queryKey: ["admin", "phone", "auditoria"], queryFn: async () => (await api.get<{ eventos: Evento[] }>("/admin/phone/auditoria")).data.eventos });
@@ -80,7 +104,8 @@ export default function ControleTelefone() {
           <thead><tr><th>Pessoa</th><th>Ramal</th><th>Online</th><th>Central</th><th>Transporte</th><th>Situação</th><th /></tr></thead>
           <tbody>
             {d?.contas.map((c) => (
-              <tr key={c.usuarioId}>
+              <Fragment key={c.usuarioId}>
+              <tr>
                 <td>{c.nome}</td>
                 <td>{c.ramal}</td>
                 <td>
@@ -92,6 +117,7 @@ export default function ControleTelefone() {
                 <td>{c.transport.toUpperCase()}</td>
                 <td>{c.ativo ? "Ativa" : "Desativada"}</td>
                 <td>
+                  <button type="button" className="versoes-filtros-botao" onClick={() => setConexaoDe(conexaoDe === c.usuarioId ? null : c.usuarioId)}>Conexão</button>{" "}
                   <button type="button" className="versoes-filtros-botao" onClick={() => { setForm({ ...VAZIO, ...c, senha: "" }); setEditando(true); setErro(""); setAviso(""); }}>Editar</button>{" "}
                   {c.ativo
                     ? <button type="button" className="versoes-filtros-botao" disabled={desativar.isPending} onClick={() => { if (window.confirm(`Desativar o ramal de ${c.nome}?`)) desativar.mutate(c.usuarioId); }}><PhoneOff size={13} aria-hidden="true" /> Desativar</button>
@@ -99,6 +125,8 @@ export default function ControleTelefone() {
                   <button type="button" className="versoes-filtros-botao" disabled={excluir.isPending} onClick={() => { if (window.confirm(`Excluir de vez o ramal ${c.ramal} de ${c.nome}? Para voltar a usar, será preciso cadastrar de novo.`)) excluir.mutate(c.usuarioId); }}><Trash2 size={13} aria-hidden="true" /> Excluir</button>
                 </td>
               </tr>
+              {conexaoDe === c.usuarioId ? <tr><td colSpan={7}><HistoricoConexao usuarioId={c.usuarioId} /></td></tr> : null}
+              </Fragment>
             ))}
             {d && !d.contas.length ? <tr><td colSpan={7} className="muted">Nenhum ramal cadastrado ainda.</td></tr> : null}
           </tbody>
