@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.87",
+    data: "2026-12-01",
+    itens: [
+      "Na Agenda, os blocos de almoço, reunião e \"Outro\" ficaram mais fáceis de ler: fundo sólido, letra escura e o texto inteiro aparece, sem se misturar com a grade.",
+    ],
+  },
+  {
     versao: "0.6.86",
     data: "2026-12-01",
     itens: [
