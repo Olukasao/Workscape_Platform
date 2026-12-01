@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell, Wifi } from "lucide-react";
 import { api, errorMessage } from "../services/api";
+import { useSession } from "../stores/workspace";
 import { Button } from "../components/ui/button";
 import { PageHeader, EmptyState, Skeleton } from "../components/ui/primitives";
 import styles from "../styles/Chamados.module.css";
@@ -205,6 +206,13 @@ const redesWifi = (t: TrocaWifi) => (t.redes.length === 2 ? "2.4 e 5 GHz" : t.re
 
 /** Trocas de senha do Wi-Fi feitas pelos clientes na Central do Assinante (site). Nunca mostra a senha. */
 function TrocasWifi() {
+  const admin = useSession((s) => s.user?.perfil === "admin");
+  const [aviso, setAviso] = useState<{ id: string; texto: string; erro?: boolean } | null>(null);
+  const notificar = useMutation({
+    mutationFn: async (id: string) => (await api.post<{ ok: boolean; alcancados: number }>("/chamados/wifi/notificar", { id })).data,
+    onSuccess: (r, id) => setAviso({ id, texto: r.alcancados ? `Enviada para ${r.alcancados} ${r.alcancados === 1 ? "pessoa online" : "pessoas online"}.` : "Enviada, mas ninguém está online agora." }),
+    onError: (e, id) => setAviso({ id, texto: errorMessage(e), erro: true }),
+  });
   const q = useQuery({
     queryKey: ["chamados", "wifi"],
     queryFn: async () => (await api.get<{ itens: TrocaWifi[] }>("/chamados/wifi")).data.itens,
@@ -228,7 +236,7 @@ function TrocasWifi() {
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
-              <tr><th>Quando</th><th>Cliente</th><th>Contrato</th><th>Roteador</th><th>Redes</th><th>Cliente conseguiu conectar?</th><th>Chamado</th></tr>
+              <tr><th>Quando</th><th>Cliente</th><th>Contrato</th><th>Roteador</th><th>Redes</th><th>Cliente conseguiu conectar?</th><th>Chamado</th>{admin ? <th>Equipe</th> : null}</tr>
             </thead>
             <tbody>
               {q.data.map((t) => (
@@ -242,6 +250,16 @@ function TrocasWifi() {
                     {t.confirmacao === "connected" ? "Sim" : t.confirmacao === "not_connected" ? "Não" : "Sem resposta"}
                   </td>
                   <td>{t.chamado || "—"}</td>
+                  {admin ? (
+                    <td>
+                      <button type="button" className="aval-destacar" disabled={notificar.isPending && notificar.variables === t.id}
+                        title="Manda este aviso para quem está online agora"
+                        onClick={() => { setAviso(null); notificar.mutate(t.id); }}>
+                        <Bell size={14} aria-hidden="true" /> {notificar.isPending && notificar.variables === t.id ? "Enviando…" : "Notificar equipe"}
+                      </button>
+                      {aviso?.id === t.id ? <div role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "aval-acao-erro" : "aval-acao-ok"}>{aviso.texto}</div> : null}
+                    </td>
+                  ) : null}
                 </tr>
               ))}
             </tbody>

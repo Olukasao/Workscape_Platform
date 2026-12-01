@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.85",
+    data: "2026-12-01",
+    itens: [
+      "Na aba \"Troca de senha Wi-Fi\" de Chamados, os administradores ganharam o botão \"Notificar equipe\" em cada troca: o aviso aparece na hora para quem está online.",
+    ],
+  },
+  {
     versao: "0.6.84",
     data: "2026-12-01",
     itens: [

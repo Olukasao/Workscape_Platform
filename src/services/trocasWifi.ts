@@ -26,6 +26,22 @@ export function useTrocasWifiAviso() {
   const user = useSession((s) => s.user);
   const { pode } = useFuncoes();
   const liberado = pode("chamados");
+  // Troca que um administrador mandou para a equipe: chega para todo mundo online, tenha ou não a área Chamados.
+  useEffect(() => {
+    if (!user) return;
+    const compartilhada = ({ item }: { item?: TrocaWifi } = {}) => {
+      if (!item) return;
+      const problema = item.confirmacao === "not_connected";
+      const title = problema ? "Cliente não conseguiu conectar após trocar a senha do Wi-Fi" : "Cliente trocou a senha do Wi-Fi";
+      const body = [quem(item), item.roteador, redes(item), item.confirmacao === "connected" ? "confirmou que conectou" : problema ? (item.chamado ? `chamado ${item.chamado}` : "sem chamado aberto") : ""].filter(Boolean).join(" — ");
+      const target = pode("chamados") ? "/chamados?aba=wifi" : "/";
+      useNotices.getState().add({ id: `wifi-troca-enviada:${item.id}:${Date.now()}`, title, body, target, time: new Date().toISOString() });
+      void window.desktop?.notify({ title, body, target, context: "Wi-Fi do cliente", kind: "system", size: "grande", tone: problema ? "crit" : "info" });
+    };
+    socket.on("wifi:notificada", compartilhada);
+    return () => { socket.off("wifi:notificada", compartilhada); };
+  }, [user?.id, liberado]);
+
   useEffect(() => {
     if (!user || !liberado) return;
     const nova = ({ itens = [], total = itens.length }: { itens?: TrocaWifi[]; total?: number } = {}) => {
