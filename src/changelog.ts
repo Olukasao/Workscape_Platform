@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.97",
+    data: "2026-12-01",
+    itens: [
+      "Administração > Usando o aplicativo agora: o botão \"Aumentar volume\" agora aparece para todas as pessoas, e cada uma mostra se o som está ok, mudo ou sem informação.",
+    ],
+  },
+  {
     versao: "0.6.96",
     data: "2026-12-01",
     itens: [

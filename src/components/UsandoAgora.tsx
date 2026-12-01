@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MonitorSmartphone, RefreshCw, VolumeX } from "lucide-react";
+import { MonitorSmartphone, RefreshCw, Volume2, VolumeX } from "lucide-react";
 import { api, errorMessage } from "../services/api";
 import { socket } from "../services/socket";
 import { Avatar, Badge } from "./ui/primitives";
@@ -97,13 +97,14 @@ export default function UsandoAgora() {
                 <small className="muted">{p.setor_nome || p.email}</small>
               </span>
               <span className="usando-agora-meta">
-                {p.som === "mudo" ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo ou baixo no Windows</Badge> : null}
-                {p.som === "mudo" ? (
-                  <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables === p.id}
-                    title="Manda o app desta pessoa tirar o mudo e subir o volume do Windows" onClick={() => { setAviso(null); desmutar.mutate(p.id); }}>
-                    {desmutar.isPending && desmutar.variables === p.id ? "Enviando…" : "Desmutar / volume"}
-                  </button>
-                ) : null}
+                {p.som === "mudo"
+                  ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo ou baixo no Windows</Badge>
+                  : p.som === "ok" ? <Badge tone="ok"><Volume2 size={12} aria-hidden="true" /> Som ok</Badge>
+                  : <small className="muted" title="O app dessa pessoa ainda não informou o som (versão antiga ou o Windows ainda não registrou som do Workspace)">Som: sem informação</small>}
+                <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables === p.id}
+                  title="Manda o app desta pessoa tirar o mudo e subir o volume do Workspace ao máximo no Windows" onClick={() => { setAviso(null); desmutar.mutate(p.id); }}>
+                  {desmutar.isPending && desmutar.variables === p.id ? "Enviando…" : "Aumentar volume"}
+                </button>
                 {aviso?.id === p.id ? <small role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "form-error" : "muted"}>{aviso.texto}</small> : null}
                 {p.versao ? <Badge tone={antiga ? "warn" : "ok"}>v{p.versao}{antiga ? " · antiga" : ""}</Badge> : null}
                 <small className="muted" title={new Date(p.desde).toLocaleString("pt-BR")}>
