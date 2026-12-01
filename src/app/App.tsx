@@ -97,6 +97,7 @@ import EfeitosSonorosRemotos from "../components/EfeitosSonorosRemotos";
 import { useContratacoes, useContratacoesFeed } from "../services/contratacoes";
 import { useAvaliacoesFeed } from "../services/avaliacoes";
 import { useTrocasWifiAviso } from "../services/trocasWifi";
+import { useSomWindows } from "../services/somWindows";
 import { useMarketingWifiAviso } from "../services/marketingWifi";
 const Agenda = lazy(carregar.Agenda);
 const Profile = lazy(carregar.Profile);
@@ -168,6 +169,7 @@ function Shell() {
   useContratacoesFeed();
   useAvaliacoesFeed();
   useTrocasWifiAviso();
+  useSomWindows();
   useMarketingWifiAviso();
   const contratacoesPendentes = useContratacoes((s) => s.pendentes);
   const atdNaoLidas = useAtendimento((s) => totalNaoLidas(s.naoLidas));

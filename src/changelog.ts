@@ -14,6 +14,7 @@ export const changelog: ChangelogEntry[] = [
     data: "2026-12-01",
     itens: [
       "Som: se o Windows estiver com o Workspace no mudo, o app corrige sozinho ao abrir e avisa. Também há o botão \"Reativar o som\" em Configurações.",
+      "Administração: em \"Usando o aplicativo agora\" aparece quem está com o Workspace mudo no Windows, com o botão \"Desmutar\" para o administrador.",
       "Chamados: as abas (Pelo site, SGP, Avaliações e Troca de senha Wi-Fi) ficaram alinhadas com os ícones.",
     ],
   },

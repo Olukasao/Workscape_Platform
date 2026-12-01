@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { MonitorSmartphone, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { MonitorSmartphone, RefreshCw, VolumeX } from "lucide-react";
 import { api, errorMessage } from "../services/api";
 import { socket } from "../services/socket";
 import { Avatar, Badge } from "./ui/primitives";
@@ -15,6 +15,8 @@ interface Online {
   versao: string | null;
   desde: string;
   janelas: number;
+  /** Som do Workspace no Windows: mudo, ok ou sem-info (versão antiga ou o Windows ainda não registrou som). */
+  som?: "mudo" | "ok" | "sem-info";
 }
 
 const comparar = (a: string, b: string) => {
@@ -45,7 +47,17 @@ export default function UsandoAgora() {
     return () => { s.off("workspace_presence_changed", mudou); };
   }, [query]);
 
+  const [aviso, setAviso] = useState<{ id: number; texto: string; erro?: boolean } | null>(null);
+  const desmutar = useMutation({
+    mutationFn: async (id: number) => (await api.post("/admin/workspace/desmutar", { usuario_id: id })).data,
+    onSuccess: (_r, id) => {
+      setAviso({ id, texto: "Pedido enviado. O app da pessoa tira o mudo e a lista atualiza em instantes." });
+      setTimeout(() => void query.invalidateQueries({ queryKey: ["admin", "workspace-online"] }), 4000);
+    },
+    onError: (e, id) => setAviso({ id, texto: errorMessage(e), erro: true }),
+  });
   const pessoas = lista.data || [];
+  const mudos = pessoas.filter((p) => p.som === "mudo").length;
   // Versão mais nova vista entre quem está conectado: quem está abaixo dela aparece como desatualizado.
   const maisNova = useMemo(
     () => pessoas.map((p) => p.versao).filter((v): v is string => !!v).sort(comparar).pop() || null,
@@ -63,6 +75,7 @@ export default function UsandoAgora() {
               ? "Carregando…"
               : `${pessoas.length} ${pessoas.length === 1 ? "pessoa" : "pessoas"} com o Workspace aberto`}
             {desatualizados ? ` · ${desatualizados} em versão antiga` : ""}
+            {mudos ? ` · ${mudos} com o som mudo no Windows` : ""}
           </p>
         </div>
         <button type="button" className="icon-button" aria-label="Atualizar lista" onClick={() => void lista.refetch()}>
@@ -84,6 +97,14 @@ export default function UsandoAgora() {
                 <small className="muted">{p.setor_nome || p.email}</small>
               </span>
               <span className="usando-agora-meta">
+                {p.som === "mudo" ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo no Windows</Badge> : null}
+                {p.som === "mudo" ? (
+                  <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables === p.id}
+                    title="Manda o app desta pessoa tirar o mudo do Windows" onClick={() => { setAviso(null); desmutar.mutate(p.id); }}>
+                    {desmutar.isPending && desmutar.variables === p.id ? "Enviando…" : "Desmutar"}
+                  </button>
+                ) : null}
+                {aviso?.id === p.id ? <small role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "form-error" : "muted"}>{aviso.texto}</small> : null}
                 {p.versao ? <Badge tone={antiga ? "warn" : "ok"}>v{p.versao}{antiga ? " · antiga" : ""}</Badge> : null}
                 <small className="muted" title={new Date(p.desde).toLocaleString("pt-BR")}>
                   aberto {tempo(p.desde)}{p.janelas > 1 ? ` · ${p.janelas} conexões` : ""}

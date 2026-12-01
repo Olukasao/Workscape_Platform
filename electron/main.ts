@@ -52,7 +52,7 @@ import { createPhone } from "./phone";
 import { createRemoto } from "./remoto";
 import { ServicoTerminal } from "./terminal";
 import { nomeParaSalvar } from "./nomeArquivo";
-import { reativarSomDoWorkspace } from "./audioWindows";
+import { reativarSomDoWorkspace, verificarSomDoWorkspace } from "./audioWindows";
 import { conflitoDeRede, corrigirRotaVpn, listarVpns, redeDe, testarPorta, type LinhaTeste } from "./vpn";
 import { updateOrigin } from "./updateDeployment";
 import { ambienteTeste, nomeDoApp } from "./ambiente";
@@ -508,6 +508,7 @@ async function bootstrap() {
     return { linhas, rede, vpns, conflito: rede ? conflitoDeRede(rede) : null, windows: process.platform === "win32" };
   });
   handle("audio:reativar", () => reativarSomDoWorkspace());
+  handle("audio:verificar", () => verificarSomDoWorkspace());
   handle("vpn:corrigir", async () => {
     const rede = redeDe(new URL(config.chat).hostname);
     if (!rede) return { ok: false, mensagem: "O servidor do chat não está numa rede interna conhecida.", corrigidas: [], jaTinham: [] };

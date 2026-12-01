@@ -1,0 +1,31 @@
+import { useEffect } from "react";
+import { socket } from "./socket";
+import { useSession } from "../stores/workspace";
+
+/**
+ * Informa ao servidor se o Windows está com o Workspace no mudo (a Administração mostra quem está assim)
+ * e obedece ao pedido de um administrador para desmutar.
+ */
+export function useSomWindows() {
+  const user = useSession((s) => s.user);
+  useEffect(() => {
+    const d = window.desktop;
+    if (!user || !d?.verificarSom) return;
+    let ativo = true;
+    const informar = async (corrigir: boolean) => {
+      try {
+        const r = await (corrigir ? d.reativarSom!() : d.verificarSom!());
+        if (!ativo || !r.ok) return;
+        socket.emit("workspace_som", { mudo: corrigir ? false : r.mudo, sessoes: r.sessoes });
+      } catch { /* sem informação: o painel mostra "sem informação" */ }
+    };
+    const desmutar = () => { void informar(true); };
+    socket.on("workspace:desmutar", desmutar);
+    // Reenvia ao reconectar, porque o servidor perde o estado quando a conexão cai.
+    const reenviar = () => { void informar(false); };
+    socket.on("connect", reenviar);
+    const primeiro = setTimeout(reenviar, 40_000);
+    const timer = setInterval(reenviar, 5 * 60_000);
+    return () => { ativo = false; clearTimeout(primeiro); clearInterval(timer); socket.off("workspace:desmutar", desmutar); socket.off("connect", reenviar); };
+  }, [user?.id]);
+}

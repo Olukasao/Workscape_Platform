@@ -119,7 +119,8 @@ declare global {
         conflito: string | null;
         windows: boolean;
       }>;
-      reativarSom?(): Promise<{ ok: boolean; corrigido: boolean; sessoes: number; mensagem: string }>;
+      reativarSom?(): Promise<{ ok: boolean; corrigido: boolean; mudo: boolean; sessoes: number; mensagem: string }>;
+      verificarSom?(): Promise<{ ok: boolean; corrigido: boolean; mudo: boolean; sessoes: number; mensagem: string }>;
       corrigirVpn?(): Promise<{ ok: boolean; mensagem: string; corrigidas: string[]; jaTinham: string[] }>;
       copyImage?(bytes: Uint8Array): Promise<void>;
       alarmAttention?(): Promise<void>;

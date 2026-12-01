@@ -5,6 +5,8 @@ export interface ResultadoSom {
   ok: boolean;
   /** O Windows estava com o Workspace mudo ou no volume zero (e foi corrigido). */
   corrigido: boolean;
+  /** Estava mudo (ou no volume zero) no Windows no momento da leitura, antes de qualquer correção. */
+  mudo: boolean;
   sessoes: number;
   mensagem: string;
 }
@@ -69,11 +71,11 @@ interface ISimpleAudioVolume {
 }
 
 public static class SomWorkspace {
-  public static string Reativar(string nomeProcesso) {
-    int sessoes = 0; bool corrigido = false;
+  public static string Reativar(string nomeProcesso, bool corrigir) {
+    int sessoes = 0; bool corrigido = false; bool mudoAntes = false;
     var enumerador = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
     IMMDeviceCollection dispositivos;
-    if (enumerador.EnumAudioEndpoints(0, 1, out dispositivos) != 0) return "{\"sessoes\":0,\"corrigido\":false}";
+    if (enumerador.EnumAudioEndpoints(0, 1, out dispositivos) != 0) return "{\"sessoes\":0,\"corrigido\":false,\"mudo\":false}";
     uint total; dispositivos.GetCount(out total);
     Guid iidManager = typeof(IAudioSessionManager2).GUID;
     Guid ctx = Guid.Empty;
@@ -99,11 +101,14 @@ public static class SomWorkspace {
         sessoes++;
         bool mudo; float nivel;
         volume.GetMute(out mudo); volume.GetMasterVolume(out nivel);
-        if (mudo) { volume.SetMute(false, ref ctx); corrigido = true; }
-        if (nivel < 0.05f) { volume.SetMasterVolume(0.8f, ref ctx); corrigido = true; }
+        if (mudo || nivel < 0.05f) mudoAntes = true;
+        if (corrigir) {
+          if (mudo) { volume.SetMute(false, ref ctx); corrigido = true; }
+          if (nivel < 0.05f) { volume.SetMasterVolume(0.8f, ref ctx); corrigido = true; }
+        }
       }
     }
-    return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + "}";
+    return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + ",\"mudo\":" + (mudoAntes ? "true" : "false") + "}";
   }
 }
 `;
@@ -121,21 +126,31 @@ function rodarPowershell(script: string, limiteMs = 20000): Promise<string> {
   });
 }
 
-/** Tira o "mudo" do Workspace no misturador de volume do Windows. Só age nos processos do próprio app. */
-export async function reativarSomDoWorkspace(): Promise<ResultadoSom> {
-  if (process.platform !== "win32") return { ok: false, corrigido: false, sessoes: 0, mensagem: "Isso só funciona no Windows." };
+const semSom = (mensagem: string): ResultadoSom => ({ ok: false, corrigido: false, mudo: false, sessoes: 0, mensagem });
+
+async function executar(corrigir: boolean): Promise<ResultadoSom> {
+  if (process.platform !== "win32") return semSom("Isso só funciona no Windows.");
   const nomeProcesso = path.win32.basename(process.execPath).replace(/\.exe$/i, "");
-  if (!/^[\w .()-]+$/.test(nomeProcesso)) return { ok: false, corrigido: false, sessoes: 0, mensagem: "Não foi possível identificar o programa." };
-  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}')`;
+  if (!/^[\w .()-]+$/.test(nomeProcesso)) return semSom("Não foi possível identificar o programa.");
+  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', $${corrigir ? "true" : "false"})`;
   try {
     const saida = await rodarPowershell(script);
-    const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean };
+    const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean };
     const sessoes = Number(dados.sessoes) || 0;
     const corrigido = Boolean(dados.corrigido);
-    if (corrigido) return { ok: true, corrigido, sessoes, mensagem: "O Windows estava com o Workspace mudo. O som foi reativado." };
-    if (sessoes) return { ok: true, corrigido, sessoes, mensagem: "O som do Workspace já estava ligado no Windows." };
-    return { ok: true, corrigido, sessoes, mensagem: "O Windows ainda não registrou som do Workspace. Se o aviso continuar mudo, receba uma notificação com som e clique de novo." };
+    const mudo = Boolean(dados.mudo);
+    const mensagem = corrigido
+      ? "O Windows estava com o Workspace mudo. O som foi reativado."
+      : sessoes
+        ? (mudo ? "O Workspace está mudo no Windows." : "O som do Workspace já estava ligado no Windows.")
+        : "O Windows ainda não registrou som do Workspace. Se o aviso continuar mudo, receba uma notificação com som e clique de novo.";
+    return { ok: true, corrigido, mudo, sessoes, mensagem };
   } catch (e) {
-    return { ok: false, corrigido: false, sessoes: 0, mensagem: (e as Error).message || "Não foi possível mexer no som do Windows." };
+    return semSom((e as Error).message || "Não foi possível mexer no som do Windows.");
   }
 }
+
+/** Tira o "mudo" do Workspace no misturador de volume do Windows. Só age nos processos do próprio app. */
+export const reativarSomDoWorkspace = () => executar(true);
+/** Só lê: diz se o Workspace está mudo no Windows, sem mudar nada. */
+export const verificarSomDoWorkspace = () => executar(false);
