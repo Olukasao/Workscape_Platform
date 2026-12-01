@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell } from "lucide-react";
+import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell, Wifi } from "lucide-react";
 import { api, errorMessage } from "../services/api";
 import { Button } from "../components/ui/button";
 import { PageHeader, EmptyState, Skeleton } from "../components/ui/primitives";
@@ -197,6 +197,61 @@ function ChamadosDoSgp() {
   );
 }
 
+interface TrocaWifi {
+  id: string; contrato: string; cliente: string; redes: string[]; roteador: string;
+  confirmacao: "connected" | "not_connected" | null; chamado: string; quando: string; estado: string;
+}
+const redesWifi = (t: TrocaWifi) => (t.redes.length === 2 ? "2.4 e 5 GHz" : t.redes.map((r) => r.replace("GHz", " GHz")).join(" e ")) || "—";
+
+/** Trocas de senha do Wi-Fi feitas pelos clientes na Central do Assinante (site). Nunca mostra a senha. */
+function TrocasWifi() {
+  const q = useQuery({
+    queryKey: ["chamados", "wifi"],
+    queryFn: async () => (await api.get<{ itens: TrocaWifi[] }>("/chamados/wifi")).data.itens,
+    refetchInterval: 45_000,
+  });
+  return (
+    <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+        <span className="muted">Trocas feitas pelos clientes no site, nos últimos 7 dias.</span>
+        <Button type="button" size="sm" variant="ghost" disabled={q.isFetching} onClick={() => void q.refetch()}>
+          {q.isFetching ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />} Atualizar
+        </Button>
+      </div>
+      {q.isLoading ? (
+        <Skeleton lines={5} />
+      ) : q.error ? (
+        <EmptyState icon={Wifi} title="Não foi possível carregar">{errorMessage(q.error)}</EmptyState>
+      ) : !q.data?.length ? (
+        <EmptyState icon={Wifi} title="Nenhuma troca de senha do Wi-Fi nos últimos 7 dias" />
+      ) : (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr><th>Quando</th><th>Cliente</th><th>Contrato</th><th>Roteador</th><th>Redes</th><th>Cliente conseguiu conectar?</th><th>Chamado</th></tr>
+            </thead>
+            <tbody>
+              {q.data.map((t) => (
+                <tr key={t.id}>
+                  <td>{formatarData(t.quando || null)}</td>
+                  <td>{t.cliente || "—"}</td>
+                  <td>{t.contrato || "—"}</td>
+                  <td>{t.roteador || "—"}</td>
+                  <td>{redesWifi(t)}</td>
+                  <td style={t.confirmacao === "not_connected" ? { color: "var(--danger, #d33)", fontWeight: 600 } : undefined}>
+                    {t.confirmacao === "connected" ? "Sim" : t.confirmacao === "not_connected" ? "Não" : "Sem resposta"}
+                  </td>
+                  <td>{t.chamado || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 interface RelatorioAvaliacoes {
   periodo: string;
   resumo: { total: number; media: number | null; comComentario: number; distribuicao: Record<string, number> };
@@ -358,13 +413,13 @@ function Avaliacoes() {
 
 export default function Chamados() {
   const [params] = useSearchParams();
-  const [aba, setAba] = useState<"site" | "sgp" | "avaliacoes">(params.get("aba") === "avaliacoes" ? "avaliacoes" : "site");
+  const [aba, setAba] = useState<"site" | "sgp" | "avaliacoes" | "wifi">(params.get("aba") === "avaliacoes" ? "avaliacoes" : params.get("aba") === "wifi" ? "wifi" : "site");
   // Aviso de avaliação nova abre direto nesta aba, mesmo com a tela de Chamados já aberta.
-  useEffect(() => { if (params.get("aba") === "avaliacoes") setAba("avaliacoes"); }, [params]);
+  useEffect(() => { if (params.get("aba") === "avaliacoes") setAba("avaliacoes"); if (params.get("aba") === "wifi") setAba("wifi"); }, [params]);
   return (
     <div className="page chamados-page">
       <PageHeader icon={ClipboardList} title="Chamados" description="Chamados abertos pelo site, filas de suporte do SGP e avaliações do atendimento." />
-      <div className="segmented segmented--fill" style={{ maxWidth: 520 }}>
+      <div className="segmented segmented--fill" style={{ maxWidth: 680 }}>
         <button type="button" aria-pressed={aba === "site"} onClick={() => setAba("site")}>
           <Globe size={14} /> Pelo site
         </button>
@@ -374,8 +429,11 @@ export default function Chamados() {
         <button type="button" aria-pressed={aba === "avaliacoes"} onClick={() => setAba("avaliacoes")}>
           <Star size={14} /> Avaliações
         </button>
+        <button type="button" aria-pressed={aba === "wifi"} onClick={() => setAba("wifi")}>
+          <Wifi size={14} /> Troca de senha Wi-Fi
+        </button>
       </div>
-      {aba === "site" ? <ChamadosDoSite /> : aba === "sgp" ? <ChamadosDoSgp /> : <Avaliacoes />}
+      {aba === "site" ? <ChamadosDoSite /> : aba === "sgp" ? <ChamadosDoSgp /> : aba === "wifi" ? <TrocasWifi /> : <Avaliacoes />}
     </div>
   );
 }

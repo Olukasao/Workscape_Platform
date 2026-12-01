@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.84",
+    data: "2026-12-01",
+    itens: [
+      "Em Chamados, nova aba \"Troca de senha Wi-Fi\": mostra as trocas de senha que os clientes fizeram pelo site, com o roteador e se o cliente conseguiu conectar.",
+    ],
+  },
+  {
     versao: "0.6.83",
     data: "2026-11-27",
     itens: [

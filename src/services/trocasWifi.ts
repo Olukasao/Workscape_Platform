@@ -36,9 +36,9 @@ export function useTrocasWifiAviso() {
       const body = total > 1
         ? `Mais recente: ${quem(t)} (${redes(t)})`
         : [quem(t), t.roteador, redes(t), t.confirmacao === "connected" ? "confirmou que conectou" : problema ? (t.chamado ? `chamado ${t.chamado}` : "sem chamado aberto") : ""].filter(Boolean).join(" — ");
-      useNotices.getState().add({ id: `wifi-troca:${itens.map((i) => `${i.id}:${i.confirmacao ?? ""}`).join(",")}`, title, body, target: "/chamados", time: new Date().toISOString() });
+      useNotices.getState().add({ id: `wifi-troca:${itens.map((i) => `${i.id}:${i.confirmacao ?? ""}`).join(",")}`, title, body, target: "/chamados?aba=wifi", time: new Date().toISOString() });
       if (!location.hash.startsWith("#/chamados") || !document.hasFocus())
-        void window.desktop?.notify({ title, body, target: "/chamados", context: "Wi-Fi do cliente", kind: "system", size: "grande", tone: problema ? "crit" : "info" });
+        void window.desktop?.notify({ title, body, target: "/chamados?aba=wifi", context: "Wi-Fi do cliente", kind: "system", size: "grande", tone: problema ? "crit" : "info" });
     };
     socket.on("wifi:troca", nova);
     return () => { socket.off("wifi:troca", nova); };
