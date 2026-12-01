@@ -103,7 +103,7 @@ export async function pararTelefone() {
 /** Grava no servidor as chamadas que terminaram (histórico por pessoa). */
 export async function registrarHistorico(e: Extract<PhoneEvent, { type: "history" }>) {
   try {
-    await clients.chat.post("/phone/chamadas", { direcao: e.direcao, numero: e.numero, resultado: e.silenciosa ? "nao_perturbe" : e.resultado, duracaoSeg: e.duracaoSeg, inicioMs: e.inicioMs });
+    await clients.chat.post("/phone/chamadas", { direcao: e.direcao, numero: e.numero, resultado: e.silenciosa ? "nao_perturbe" : e.resultado, duracaoSeg: e.duracaoSeg, inicioMs: e.inicioMs, codigoSip: e.codigoSip });
   } catch { /* o histórico é secundário: nunca atrapalha a ligação */ }
   await carregarRecentes();
 }

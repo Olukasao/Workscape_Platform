@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Phone, PhoneOff, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
 import { api, errorMessage } from "../services/api";
+import { QualidadeLinha, RetornosAbertos } from "./QualidadeLinha";
 
 // Administração do Workscape Phone: ligar um ramal SIP a cada funcionário, desativar contas e consultar histórico e auditoria.
 // A senha SIP só é enviada ao salvar; o servidor a guarda cifrada e nunca a devolve a esta tela.
@@ -132,6 +133,9 @@ export default function ControleTelefone() {
           </tbody>
         </table>
       </div>
+
+      <RetornosAbertos />
+      <QualidadeLinha />
 
       <h3 className="iaadm-h">{editando ? "Editar conta" : "Nova conta"}</h3>
       <form className="telefoneadm-form" onSubmit={enviar}>

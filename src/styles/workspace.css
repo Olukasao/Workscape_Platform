@@ -8205,3 +8205,24 @@ button.tool-card {
 .contratacoes-grupos { padding-bottom: 0; border-bottom: 0; }
 .contratacoes-motivo { max-width: 360px; white-space: normal; overflow-wrap: anywhere; }
 .contratacoes-motivo span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Fila de retorno de ligações perdidas (aba Retornos do telefone) */
+.telefone-retornos { margin: 0; padding: 4px 0; list-style: none; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
+.telefone-retorno { display: grid; gap: 4px; padding: 8px 10px; border-radius: var(--r-md); border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.07); color: rgba(242, 246, 255, 0.95); }
+.telefone-retorno.atrasado { border-color: rgba(255, 107, 107, 0.7); }
+.telefone-retorno > div:first-child { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.telefone-retorno-prazo { font-weight: 700; color: rgba(242, 246, 255, 0.7); }
+.telefone-retorno.atrasado .telefone-retorno-prazo { color: #ff8a8a; }
+.telefone-retorno-info, .telefone-retorno-vazio { color: rgba(242, 246, 255, 0.72); font-size: var(--fs-sm); }
+.telefone-retorno-vazio { margin: 0; padding: 12px 6px; }
+.telefone-retorno > div:last-child { display: flex; gap: 6px; flex-wrap: wrap; }
+.telefone-retorno-botao { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: var(--r-pill); border: 0; background: rgba(255, 255, 255, 0.14); color: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; }
+.telefone-retorno-botao:hover:not(:disabled) { background: rgba(255, 255, 255, 0.24); }
+.telefone-retorno-botao:disabled { opacity: 0.45; cursor: default; }
+:root[data-theme="claro"] .telefone-retorno { border-color: rgba(20, 33, 61, 0.16); background: rgba(20, 33, 61, 0.05); color: #14213d; }
+:root[data-theme="claro"] .telefone-retorno.atrasado { border-color: rgba(200, 40, 40, 0.6); }
+:root[data-theme="claro"] .telefone-retorno-prazo { color: #4a587a; }
+:root[data-theme="claro"] .telefone-retorno.atrasado .telefone-retorno-prazo { color: #c0392b; }
+:root[data-theme="claro"] .telefone-retorno-info, :root[data-theme="claro"] .telefone-retorno-vazio { color: #4a587a; }
+:root[data-theme="claro"] .telefone-retorno-botao { background: rgba(20, 33, 61, 0.09); }
+:root[data-theme="claro"] .telefone-retorno-botao:hover:not(:disabled) { background: rgba(20, 33, 61, 0.16); }

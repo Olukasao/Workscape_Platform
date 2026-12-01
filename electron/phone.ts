@@ -41,7 +41,7 @@ export interface PhoneDevice { id: number; name: string }
 export type PhoneEvent =
   | { type: "state"; snapshot: PhoneSnapshot }
   | { type: "incoming"; call: PhoneCall }
-  | { type: "history"; direcao: "in" | "out"; numero: string; resultado: PhoneResult; duracaoSeg: number; inicioMs: number; silenciosa?: boolean }
+  | { type: "history"; direcao: "in" | "out"; numero: string; resultado: PhoneResult; duracaoSeg: number; inicioMs: number; silenciosa?: boolean; codigoSip?: number }
   /** Só o processo principal envia: a pessoa clicou no aviso de chamada e o cartão do telefone deve abrir. */
   | { type: "abrir" }
   /** Níveis de áudio (0 a 255) durante a conversa: o microfone e a voz de quem está do outro lado. Vão à parte do estado, 10 vezes por segundo. */
@@ -227,7 +227,7 @@ export function createPhone(options: PhoneOptions) {
     else if (c.direcao === "in") resultado = "nao_atendida";
     else resultado = status >= 400 && status !== 487 ? "falhou" : "nao_atendida";
     const duracaoSeg = atendida ? Math.max(duracaoSegMotor, c.atendidaMs ? Math.round((Date.now() - c.atendidaMs) / 1000) : 0) : 0;
-    options.send({ type: "history", direcao: c.direcao, numero: c.numero, resultado, duracaoSeg, inicioMs: c.inicioMs });
+    options.send({ type: "history", direcao: c.direcao, numero: c.numero, resultado, duracaoSeg, inicioMs: c.inicioMs, ...(status >= 100 && status <= 699 ? { codigoSip: status } : {}) });
     guardarGravacao(c, atendida, duracaoSeg);
     confirmadas.delete(c.id);
     rejeitadas.delete(c.id);

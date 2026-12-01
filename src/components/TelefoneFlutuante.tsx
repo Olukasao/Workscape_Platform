@@ -13,6 +13,8 @@ import { useSession } from "../stores/workspace";
 import { useArrastar } from "./useArrastar";
 import { numeroDeSaida } from "../../electron/prefixoSaida";
 import ClienteDaLigacao from "./ClienteDaLigacao";
+import RetornosTelefone from "./RetornosTelefone";
+import { useRetornos } from "../services/retornosLigacao";
 import { JANELA_DESTACADA, destacar, podeDestacar, useDestacada } from "../services/janelaDestacada";
 
 const TECLAS = [
@@ -283,7 +285,7 @@ export default function TelefoneFlutuante() {
   const [numero, setNumero] = useState("");
   const [aviso, setAviso] = useState("");
   const [ligando, setLigando] = useState(false);
-  const [aba, setAba] = useState<"teclado" | "recentes" | "equipe">("teclado");
+  const [aba, setAba] = useState<"teclado" | "recentes" | "equipe" | "retornos">("teclado");
   const [escala, setEscala] = useState(() => limitarEscala(escalaSalva()));
   const fichaAuto = useFichaAutomatica();
   const perdidasNovas = usePerdidasNovas();
@@ -302,6 +304,9 @@ export default function TelefoneFlutuante() {
   };
   const ativa = phone.chamadas.find((c) => c.estado !== "encerrada" && !(c.direcao === "in" && c.estado === "tocando"));
   const pelaCentral = phone.registro === "registrado";
+  const retornos = useRetornos(aberto);
+  const pendentes = retornos.data?.length ?? 0;
+  const atrasados = retornos.data?.filter((r) => r.atrasada).length ?? 0;
   // O motivo de não estar conectado: erro da conexão, ou a mensagem do motor.
   const motivo = pelaCentral ? "" : erroTelefone || phone.mensagem || (phone.registro === "registrando" ? "Conectando ao seu ramal…" : "");
 
@@ -442,9 +447,13 @@ export default function TelefoneFlutuante() {
               Recentes
               {perdidasNovas > 0 && aba !== "recentes" ? <span className="telefone-abas-contador" aria-label={`${perdidasNovas} perdidas`}>{perdidasNovas > 9 ? "9+" : perdidasNovas}</span> : null}
             </button>
+            <button type="button" role="tab" aria-selected={aba === "retornos"} onClick={() => setAba("retornos")}>
+              Retornos
+              {pendentes > 0 && aba !== "retornos" ? <span className="telefone-abas-contador" style={atrasados ? { background: "var(--crit)" } : undefined} aria-label={`${pendentes} retornos pendentes`}>{pendentes > 9 ? "9+" : pendentes}</span> : null}
+            </button>
             <button type="button" role="tab" aria-selected={aba === "equipe"} onClick={() => setAba("equipe")}>Equipe</button>
           </div>
-          {aba === "equipe" ? <EquipeRamais podeLigar={pelaCentral} aoLigar={(n) => void religar(n)} /> : aba === "recentes" ? <Recentes nomes={nomes} podeLigar={pelaCentral} aoLigar={(n) => void religar(n)} /> : (
+          {aba === "equipe" ? <EquipeRamais podeLigar={pelaCentral} aoLigar={(n) => void religar(n)} /> : aba === "retornos" ? <RetornosTelefone podeLigar={pelaCentral} aoLigar={(n) => void religar(n)} /> : aba === "recentes" ? <Recentes nomes={nomes} podeLigar={pelaCentral} aoLigar={(n) => void religar(n)} /> : (
           <form onSubmit={ligar}>
             <p className="telefone-zero" role="note">
               <span className="telefone-zero-marca" aria-hidden="true">0</span>

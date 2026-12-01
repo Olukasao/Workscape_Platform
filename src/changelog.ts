@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.95",
+    data: "2026-12-01",
+    itens: [
+      "Telefone: nova aba \"Retornos\" com as ligações de clientes que ninguém atendeu. Cada uma tem prazo, botão de ligar, de ver o cliente e de dispensar, e some sozinha quando alguém liga de volta e conversa.",
+      "Administração > Telefone: lista de retornos em aberto de toda a equipe e novo relatório de qualidade da linha (falhas por hora, dia, pessoa e tipo de erro).",
+    ],
+  },
+  {
     versao: "0.6.94",
     data: "2026-12-01",
     itens: [
