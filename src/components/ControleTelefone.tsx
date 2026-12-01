@@ -13,7 +13,7 @@ interface Evento { id: number; acao: string; detalhe: string; criado_em: string;
 
 const msgDe = (e: unknown) => (isAxiosError(e) && e.response?.data?.error ? String(e.response.data.error) : errorMessage(e));
 const ACOES: Record<string, string> = { conta_criada: "Conta criada", conta_editada: "Conta editada", conta_desativada: "Conta desativada", conta_reativada: "Conta ativada de novo", conta_excluida: "Conta excluída", historico_consultado: "Histórico consultado" };
-const RESULTADOS: Record<string, string> = { atendida: "Atendida", nao_atendida: "Não atendida", rejeitada: "Rejeitada", falhou: "Falhou" };
+const RESULTADOS: Record<string, string> = { atendida: "Atendida", nao_atendida: "Não atendida", rejeitada: "Rejeitada", falhou: "Falhou", nao_perturbe: "Recusada (Não perturbe)" };
 const duracao = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const quando = (v: string) => new Date(v).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 const VAZIO = { usuarioId: 0, ramal: "", sipUser: "", sipDomain: "", sipServer: "", sipPort: 5060, transport: "udp" as "udp" | "tcp", displayName: "", senha: "", ativo: true };

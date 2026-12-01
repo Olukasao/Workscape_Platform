@@ -56,6 +56,7 @@ function Recentes({ nomes, podeLigar, aoLigar }: { nomes: Map<string, string>; p
     c.resultado === "atendida" ? duracaoCurta(c.duracaoSeg)
     : foiPerdida(c) ? "Perdida"
     : c.resultado === "rejeitada" ? "Recusada"
+    : c.resultado === "nao_perturbe" ? "Não perturbe"
     : c.resultado === "falhou" ? "Não completou" : "Sem resposta";
   if (!recentes.length) return <p className="telefone-vazio">Nenhuma chamada ainda. As suas ligações aparecem aqui.</p>;
   return (

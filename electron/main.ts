@@ -52,6 +52,7 @@ import { createPhone } from "./phone";
 import { createRemoto } from "./remoto";
 import { ServicoTerminal } from "./terminal";
 import { nomeParaSalvar } from "./nomeArquivo";
+import { fecharMicrosip, microsipAberto } from "./microsipConflito";
 import { reativarSomAutomatico, reativarSomDoWorkspace, verificarSomDoWorkspace } from "./audioWindows";
 import { conflitoDeRede, corrigirRotaVpn, listarVpns, redeDe, testarPorta, type LinhaTeste } from "./vpn";
 import { updateOrigin } from "./updateDeployment";
@@ -507,6 +508,8 @@ async function bootstrap() {
     const vpns = await listarVpns(rede).catch(() => []);
     return { linhas, rede, vpns, conflito: rede ? conflitoDeRede(rede) : null, windows: process.platform === "win32" };
   });
+  handle("phone:microsip", () => microsipAberto());
+  handle("phone:microsip-fechar", () => fecharMicrosip());
   handle("audio:reativar", () => reativarSomDoWorkspace());
   handle("audio:verificar", () => verificarSomDoWorkspace());
   handle("vpn:corrigir", async () => {

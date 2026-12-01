@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.93",
+    data: "2026-12-01",
+    itens: [
+      "Telefone: se o MicroSIP estiver aberto no computador, aparece um aviso (ele usa o mesmo ramal e pode tomar as ligações do Workspace), com botão para fechá-lo.",
+      "Telefone: as ligações recusadas pelo \"Não perturbe\" agora aparecem no histórico como \"Recusada (Não perturbe)\", e não mais como perdidas.",
+    ],
+  },
+  {
     versao: "0.6.92",
     data: "2026-12-01",
     itens: [

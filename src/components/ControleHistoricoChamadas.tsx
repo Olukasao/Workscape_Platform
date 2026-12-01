@@ -13,7 +13,7 @@ interface Detalhe { id: number; nome?: string; numero: string; resumo: string | 
 interface Config { ativa: boolean; dias: number }
 
 const msgDe = (e: unknown) => (isAxiosError(e) && e.response?.data?.error ? String(e.response.data.error) : errorMessage(e));
-const RESULTADOS: Record<string, string> = { atendida: "Atendida", nao_atendida: "Não atendida", rejeitada: "Rejeitada", falhou: "Falhou" };
+const RESULTADOS: Record<string, string> = { atendida: "Atendida", nao_atendida: "Não atendida", rejeitada: "Rejeitada", falhou: "Falhou", nao_perturbe: "Recusada (Não perturbe)" };
 const ESTADOS: Record<EstadoTranscricao, string> = { fila: "Na fila", transcrevendo: "Transcrevendo…", pronta: "Pronta", erro: "Falhou", sem_fala: "Sem fala" };
 const duracao = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const quando = (v: string) => new Date(v).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });

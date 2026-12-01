@@ -78,6 +78,7 @@ import RemotoMotor from "../components/RemotoMotor";
 import AtalhosTeclado from "../components/AtalhosTeclado";
 import TelefoneFlutuante, { TelefoneJanela } from "../components/TelefoneFlutuante";
 import TelefoneMotor from "../components/TelefoneMotor";
+import AvisoMicrosip from "../components/AvisoMicrosip";
 import NovidadeTelefone from "../components/NovidadeTelefone";
 import NovidadesVersao from "../components/NovidadesVersao";
 import AmbienteTeste from "../components/AmbienteTeste";
@@ -400,6 +401,7 @@ function Shell() {
       <ContratacoesFlutuante />
       <AssistenteFlutuante />
       <TelefoneMotor />
+      <AvisoMicrosip />
       <NovidadeTelefone />
       <NovidadesVersao />
       <AmbienteTeste />
