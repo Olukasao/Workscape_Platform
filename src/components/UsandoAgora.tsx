@@ -17,6 +17,8 @@ interface Online {
   janelas: number;
   /** Som do Workspace no Windows: mudo, ok ou sem-info (versão antiga ou o Windows ainda não registrou som). */
   som?: "mudo" | "ok" | "sem-info";
+  /** Volume do Workspace no misturador do Windows (0 a 100; o menor entre as conexões). null = desconhecido (versão antiga ou o Windows ainda não registrou som). */
+  volume?: number | null;
 }
 
 const comparar = (a: string, b: string) => {
@@ -98,6 +100,7 @@ export default function UsandoAgora() {
                 <small className="muted">{p.setor_nome || p.email}</small>
               </span>
               <span className="usando-agora-meta">
+                {typeof p.volume === "number" ? <Badge tone={p.volume < 30 ? "warn" : "ok"}><Volume2 size={12} aria-hidden="true" /> Volume {p.volume}%</Badge> : null}
                 {p.som === "mudo"
                   ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo ou baixo no Windows</Badge>
                   : p.som === "ok" ? <Badge tone="ok"><Volume2 size={12} aria-hidden="true" /> Som ok</Badge>

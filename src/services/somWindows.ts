@@ -16,7 +16,7 @@ export function useSomWindows() {
       try {
         const r = await (corrigir ? d.reativarSom!(nivel) : d.verificarSom!());
         if (!ativo || !r.ok) return;
-        socket.emit("workspace_som", { mudo: corrigir ? false : r.mudo, sessoes: r.sessoes });
+        socket.emit("workspace_som", { mudo: corrigir ? false : r.mudo, sessoes: r.sessoes, nivel: r.nivel ?? null });
       } catch { /* sem informação: o painel mostra "sem informação" */ }
     };
     const desmutar = (e?: { nivel?: number }) => { void informar(true, typeof e?.nivel === "number" ? e.nivel : undefined); };

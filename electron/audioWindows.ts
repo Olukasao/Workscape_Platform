@@ -7,6 +7,8 @@ export interface ResultadoSom {
   corrigido: boolean;
   /** Estava mudo (ou no volume zero) no Windows no momento da leitura, antes de qualquer correção. */
   mudo: boolean;
+  /** Volume do Workspace no misturador do Windows agora (0 a 100; o menor entre as sessões, depois de qualquer correção). null = o Windows ainda não registrou som do Workspace. */
+  nivel: number | null;
   sessoes: number;
   mensagem: string;
 }
@@ -72,10 +74,10 @@ interface ISimpleAudioVolume {
 
 public static class SomWorkspace {
   public static string Reativar(string nomeProcesso, int modo, float alvo) {
-    int sessoes = 0; bool corrigido = false; bool mudoAntes = false;
+    int sessoes = 0; bool corrigido = false; bool mudoAntes = false; float menor = 2f;
     var enumerador = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
     IMMDeviceCollection dispositivos;
-    if (enumerador.EnumAudioEndpoints(0, 1, out dispositivos) != 0) return "{\"sessoes\":0,\"corrigido\":false,\"mudo\":false}";
+    if (enumerador.EnumAudioEndpoints(0, 1, out dispositivos) != 0) return "{\"sessoes\":0,\"corrigido\":false,\"mudo\":false,\"nivel\":-1}";
     uint total; dispositivos.GetCount(out total);
     Guid iidManager = typeof(IAudioSessionManager2).GUID;
     Guid ctx = Guid.Empty;
@@ -108,9 +110,11 @@ public static class SomWorkspace {
           if (nivel < 0.05f) { volume.SetMasterVolume(0.8f, ref ctx); corrigido = true; }
         }
         if (modo >= 2 && nivel < alvo - 0.01f) { volume.SetMasterVolume(alvo, ref ctx); corrigido = true; }
+        float depois; volume.GetMasterVolume(out depois);
+        if (depois < menor) menor = depois;
       }
     }
-    return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + ",\"mudo\":" + (mudoAntes ? "true" : "false") + "}";
+    return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + ",\"mudo\":" + (mudoAntes ? "true" : "false") + ",\"nivel\":" + (sessoes > 0 ? ((int)Math.Round(menor * 100)).ToString() : "-1") + "}";
   }
 }
 `;
@@ -128,7 +132,7 @@ function rodarPowershell(script: string, limiteMs = 20000): Promise<string> {
   });
 }
 
-const semSom = (mensagem: string): ResultadoSom => ({ ok: false, corrigido: false, mudo: false, sessoes: 0, mensagem });
+const semSom = (mensagem: string): ResultadoSom => ({ ok: false, corrigido: false, mudo: false, nivel: null, sessoes: 0, mensagem });
 
 async function executar(modo: 0 | 1 | 2, nivelPercent = 100): Promise<ResultadoSom> {
   if (process.platform !== "win32") return semSom("Isso só funciona no Windows.");
@@ -137,16 +141,17 @@ async function executar(modo: 0 | 1 | 2, nivelPercent = 100): Promise<ResultadoS
   const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, ${(Math.max(10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)}f)`;
   try {
     const saida = await rodarPowershell(script);
-    const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean };
+    const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean; nivel?: number };
     const sessoes = Number(dados.sessoes) || 0;
     const corrigido = Boolean(dados.corrigido);
     const mudo = Boolean(dados.mudo);
+    const nivel = sessoes > 0 && typeof dados.nivel === "number" && dados.nivel >= 0 ? Math.max(0, Math.min(100, Math.round(dados.nivel))) : null;
     const mensagem = corrigido
       ? "O Windows estava com o Workspace mudo ou com o volume baixo. O som foi reativado e o volume foi para o máximo."
       : sessoes
         ? (mudo ? "O Workspace está mudo ou com o volume baixo no Windows." : "O som do Workspace já estava ligado no Windows.")
         : "O Windows ainda não registrou som do Workspace. Se o aviso continuar mudo, receba uma notificação com som e clique de novo.";
-    return { ok: true, corrigido, mudo, sessoes, mensagem };
+    return { ok: true, corrigido, mudo, nivel, sessoes, mensagem };
   } catch (e) {
     return semSom((e as Error).message || "Não foi possível mexer no som do Windows.");
   }

@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.98",
+    data: "2026-12-01",
+    itens: [
+      "Administração > Usando o aplicativo agora: cada pessoa mostra também o volume do Workspace no Windows (por exemplo, \"Volume 35%\"). Fica em aviso quando está baixo.",
+    ],
+  },
+  {
     versao: "0.6.97",
     data: "2026-12-01",
     itens: [
