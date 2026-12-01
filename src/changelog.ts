@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.88",
+    data: "2026-12-01",
+    itens: [
+      "Agenda: ao marcar DUPLADO, o sistema pergunta com quem o técnico está e mostra \"Duplado · nome\". Os dois entram na mesma equipe, com uma cor escolhida sozinha.",
+      "O dia do técnico em duplado não fica mais com cara de ausência, porque ele está trabalhando.",
+    ],
+  },
+  {
     versao: "0.6.87",
     data: "2026-12-01",
     itens: [

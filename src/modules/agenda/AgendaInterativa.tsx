@@ -64,7 +64,7 @@ const prefixo = (instalacao: boolean) => (instalacao ? "/agenda-instalacao" : "/
 
 export type Alvo = { ref: string; nome: string };
 export type Popup =
-  | { kind: "ausencia"; dia: string; x: number; y: number; alvo: Alvo; atual?: AusenciaRef }
+  | { kind: "ausencia"; dia: string; x: number; y: number; alvo: Alvo; atual?: AusenciaRef; parceiros?: string[]; equipes?: EquipeRef[] }
   | { kind: "equipe"; dia: string; x: number; y: number; alvo: Alvo; atual?: EquipeRef }
   | { kind: "novo-bloco"; dia: string; x: number; y: number; alvo: Alvo; inicio: number }
   | { kind: "acoes-bloco"; dia: string; x: number; y: number; alvo: Alvo; bloco: BloqueioRef }
@@ -139,18 +139,47 @@ export default function AgendaInterativa({
 
   // ---- Ausência (menu do cabeçalho)
   const [nota, setNota] = useState(popup.kind === "ausencia" ? popup.atual?.absence_note || "" : "");
+  const [escolhendoParceiro, setEscolhendoParceiro] = useState(false);
+  const [parceiro, setParceiro] = useState("");
   if (popup.kind === "ausencia") {
     const caminho = instalacao ? "/agenda-instalacao/ausencias" : "/technician-absences";
+    // Duplado: registra com quem o técnico está e coloca os dois na mesma equipe, com uma cor escolhida sozinha.
+    const salvarDuplado = () =>
+      rodar(async () => {
+        const dupla = parceiro.trim();
+        await api.post(caminho, { technician_id: popup.alvo.ref, absence_date: date, absence_reason: "duplado", absence_note: dupla });
+        const equipes = popup.equipes ?? [];
+        const corDe = (t: string) => equipes.find((c) => c.technician_id === t)?.team_color;
+        const emUso = new Set(equipes.filter((c) => c.technician_id !== popup.alvo.ref && c.technician_id !== dupla).map((c) => c.team_color));
+        const cor = corDe(popup.alvo.ref) || corDe(dupla) || CORES_EQUIPE.find(([k]) => !emUso.has(k))?.[0] || CORES_EQUIPE[0][0];
+        for (const t of [popup.alvo.ref, dupla]) {
+          if (corDe(t) !== cor) await api.post("/technician-team-colors", { technician_id: t, team_date: date, team_color: cor });
+        }
+      });
     const salvar = (motivo: string) =>
       rodar(() => api.post(caminho, { technician_id: popup.alvo.ref, absence_date: date, absence_reason: motivo, absence_note: nota.trim() }));
     const motivos = MOTIVOS_AUSENCIA.filter(([k]) => !instalacao || k !== "duplado");
     const atual = popup.atual;
     return (
       <Popover x={popup.x} y={popup.y} onClose={onClose} label="Motivo da ausência">
+        {escolhendoParceiro ? (
+          <>
+            <p className="ag-pop-title">Duplado com quem?<br /><small>{popup.alvo.nome}</small></p>
+            <select className="ag-pop-input" aria-label="Parceiro" value={parceiro} onChange={(e) => setParceiro(e.target.value)}>
+              <option value="">Escolha o parceiro…</option>
+              {(popup.parceiros ?? []).map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+            <p className="ag-pop-title"><small>Os dois ficam na mesma equipe, com uma cor escolhida sozinha.</small></p>
+            <button type="button" className="ag-pop-wide" disabled={ocupado || !parceiro} onClick={() => void salvarDuplado()}>Confirmar duplado</button>
+            <button type="button" className="ag-pop-wide" disabled={ocupado} onClick={() => setEscolhendoParceiro(false)}>Voltar</button>
+            {erro ? <p className="inline-error" role="alert">{erro}</p> : null}
+          </>
+        ) : (<>
         <p className="ag-pop-title">Motivo da ausência<br /><small>{popup.alvo.nome}</small></p>
         <div className="ag-pop-options">
           {motivos.map(([k, l]) => (
-            <button key={k} type="button" data-active={atual?.absence_reason === k} disabled={ocupado} onClick={() => void salvar(k)}>{l}</button>
+            <button key={k} type="button" data-active={atual?.absence_reason === k} disabled={ocupado}
+              onClick={() => { if (k === "duplado" && popup.parceiros?.length) { setParceiro(atual?.absence_reason === "duplado" ? atual.absence_note || "" : ""); setEscolhendoParceiro(true); } else void salvar(k); }}>{l}</button>
           ))}
         </div>
         <input
@@ -170,6 +199,7 @@ export default function AgendaInterativa({
           <button type="button" className="ag-pop-wide ag-pop-danger" disabled={ocupado} onClick={() => void rodar(() => api.delete(`${caminho}/${atual.id}`))}>Remover motivo</button>
         ) : null}
         {erro ? <p className="inline-error" role="alert">{erro}</p> : null}
+        </>)}
       </Popover>
     );
   }

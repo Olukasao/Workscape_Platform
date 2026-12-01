@@ -699,7 +699,7 @@ export default function Agenda({
                                 <div
                                   key={t}
                                   className="tg-head"
-                                  data-absence={absence ? motivo || "outro" : undefined}
+                                  data-absence={absence && motivo !== "duplado" ? motivo || "outro" : undefined}
                                 >
                                   <button
                                     type="button"
@@ -708,10 +708,10 @@ export default function Agenda({
                                     title={absence ? "Alterar ou remover a ausência" : `Definir o motivo da ausência de ${t}`}
                                     onClick={(e) => {
                                       const r = e.currentTarget.getBoundingClientRect();
-                                      setPopup({ kind: "ausencia", dia: day, x: r.left, y: r.bottom + 4, alvo: alvoDe(t), atual: absence ? { id: absence.id, ref: absence.ref || t, absence_reason: absence.absence_reason, absence_note: absence.absence_note, completed_at: absence.completed_at } : undefined });
+                                      setPopup({ kind: "ausencia", dia: day, x: r.left, y: r.bottom + 4, alvo: alvoDe(t), atual: absence ? { id: absence.id, ref: absence.ref || t, absence_reason: absence.absence_reason, absence_note: absence.absence_note, completed_at: absence.completed_at } : undefined, parceiros: isInstallation ? [] : technicians.filter((x) => x !== t), equipes: teamColors.data });
                                     }}
                                   >
-                                    {absence ? ausenciaLabel(motivo) : "Ausência"}
+                                    {absence ? (motivo === "duplado" && absence.absence_note ? `Duplado · ${absence.absence_note}` : ausenciaLabel(motivo)) : "Ausência"}
                                   </button>
                                   {isInstallation ? null : (
                                     <button
@@ -787,7 +787,7 @@ export default function Agenda({
                                     <div
                                       key={t}
                                       className={`tg-cell ${inLunch ? "is-lunch" : ""}`}
-                                      data-absence={absence ? motivo || "outro" : undefined}
+                                      data-absence={absence && motivo !== "duplado" ? motivo || "outro" : undefined}
                                       title="Clique para adicionar almoço, reunião ou outro bloqueio neste horário"
                                       onClick={(e) => {
                                         if ((e.target as HTMLElement).closest(".tg-event, .lunch, .ag-pop")) return;
