@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell, Wifi } from "lucide-react";
+import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell, Wifi, ShieldAlert } from "lucide-react";
 import { api, errorMessage } from "../services/api";
 import { useSession } from "../stores/workspace";
 import { Button } from "../components/ui/button";
+import DiagnosticoCliente, { type Risco } from "../components/DiagnosticoCliente";
 import { PageHeader, EmptyState, Skeleton } from "../components/ui/primitives";
 import styles from "../styles/Chamados.module.css";
 import "../styles/avaliacoes.css";
@@ -276,6 +277,58 @@ function TrocasWifi() {
   );
 }
 
+interface ListaRisco { calculando: boolean; calculadoEm: string | null; candidatos: number; erro: string | null; itens: (Risco & { contrato: string; nome: string; origens: string[] })[] }
+
+/** Clientes com risco de cancelamento (queda + chamados + fatura + avaliação), para a equipe de retenção ligar antes. */
+function Retencao() {
+  const [aberto, setAberto] = useState<string | null>(null);
+  const q = useQuery({
+    queryKey: ["chamados", "risco"],
+    queryFn: async () => (await api.get<ListaRisco>("/clientes/ligacao/risco", { timeout: 30000 })).data,
+    refetchInterval: (query) => (query.state.data?.calculando ? 4000 : 120_000),
+  });
+  const d = q.data;
+  return (
+    <section className="panel" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span className="muted">
+          {d?.calculando ? "Calculando o risco dos clientes…" : d?.calculadoEm ? `Atualizado ${new Date(d.calculadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} · ${d.itens.length} em risco entre ${d.candidatos} analisados.` : "Parte de quem teve quedas seguidas ou avaliou mal o atendimento."}
+        </span>
+        <Button type="button" size="sm" variant="ghost" disabled={q.isFetching || d?.calculando} onClick={() => void api.get("/clientes/ligacao/risco", { params: { atualizar: 1 } }).then(() => q.refetch())}>
+          {q.isFetching || d?.calculando ? <LoaderCircle size={14} className="animate-spin" /> : <RefreshCw size={14} />} Recalcular
+        </Button>
+      </div>
+      {q.isLoading ? <Skeleton lines={5} /> : q.error ? (
+        <EmptyState icon={ShieldAlert} title="Não foi possível carregar">{errorMessage(q.error)}</EmptyState>
+      ) : d?.erro ? (
+        <EmptyState icon={ShieldAlert} title="O cálculo falhou">{d.erro}</EmptyState>
+      ) : !d?.itens.length ? (
+        d?.calculando ? <Skeleton lines={4} /> : <EmptyState icon={ShieldAlert} title="Nenhum cliente em risco agora">Só entram clientes com problema em mais de uma frente (queda, chamados, fatura ou avaliação).</EmptyState>
+      ) : (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead><tr><th>Cliente</th><th>Contrato</th><th>Risco</th><th>Por quê</th><th /></tr></thead>
+            <tbody>
+              {d.itens.map((c) => (
+                <Fragment key={c.contrato}>
+                  <tr onClick={() => setAberto(aberto === c.contrato ? null : c.contrato)} style={{ cursor: "pointer" }}>
+                    <td>{c.nome || "—"}</td>
+                    <td>{c.contrato}</td>
+                    <td style={c.nivel === "alto" ? { color: "var(--danger, #d33)", fontWeight: 700 } : { color: "var(--warn)", fontWeight: 600 }}>{c.nivel === "alto" ? "Alto" : "Médio"} · {c.pontos}</td>
+                    <td>{c.motivos.join(", ")}</td>
+                    <td>{aberto === c.contrato ? "▲" : "Diagnosticar ▼"}</td>
+                  </tr>
+                  {aberto === c.contrato ? <tr><td colSpan={5}><DiagnosticoCliente contrato={c.contrato} /></td></tr> : null}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 interface RelatorioAvaliacoes {
   periodo: string;
   resumo: { total: number; media: number | null; comComentario: number; distribuicao: Record<string, number> };
@@ -437,13 +490,13 @@ function Avaliacoes() {
 
 export default function Chamados() {
   const [params] = useSearchParams();
-  const [aba, setAba] = useState<"site" | "sgp" | "avaliacoes" | "wifi">(params.get("aba") === "avaliacoes" ? "avaliacoes" : params.get("aba") === "wifi" ? "wifi" : "site");
+  const [aba, setAba] = useState<"site" | "sgp" | "avaliacoes" | "wifi" | "retencao">(params.get("aba") === "avaliacoes" ? "avaliacoes" : params.get("aba") === "wifi" ? "wifi" : "site");
   // Aviso de avaliação nova abre direto nesta aba, mesmo com a tela de Chamados já aberta.
   useEffect(() => { if (params.get("aba") === "avaliacoes") setAba("avaliacoes"); if (params.get("aba") === "wifi") setAba("wifi"); }, [params]);
   return (
     <div className="page chamados-page">
       <PageHeader icon={ClipboardList} title="Chamados" description="Chamados abertos pelo site, filas de suporte do SGP e avaliações do atendimento." />
-      <div className="segmented segmented--fill" style={{ maxWidth: 680 }}>
+      <div className="segmented segmented--fill" style={{ maxWidth: 820 }}>
         <button type="button" aria-pressed={aba === "site"} onClick={() => setAba("site")}>
           <Globe size={14} /> Pelo site
         </button>
@@ -456,8 +509,11 @@ export default function Chamados() {
         <button type="button" aria-pressed={aba === "wifi"} onClick={() => setAba("wifi")}>
           <Wifi size={14} /> Troca de senha Wi-Fi
         </button>
+        <button type="button" aria-pressed={aba === "retencao"} onClick={() => setAba("retencao")}>
+          <ShieldAlert size={14} /> Retenção
+        </button>
       </div>
-      {aba === "site" ? <ChamadosDoSite /> : aba === "sgp" ? <ChamadosDoSgp /> : aba === "wifi" ? <TrocasWifi /> : <Avaliacoes />}
+      {aba === "site" ? <ChamadosDoSite /> : aba === "sgp" ? <ChamadosDoSgp /> : aba === "wifi" ? <TrocasWifi /> : aba === "retencao" ? <Retencao /> : <Avaliacoes />}
     </div>
   );
 }

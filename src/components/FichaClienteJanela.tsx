@@ -7,6 +7,7 @@ import { useAparencia } from "../services/aparencia";
 import { dataCurta, useClienteLigacao, useVincularCliente, type ChamadoResumo, type ClienteLigacao } from "../services/clienteLigacao";
 import { errorMessage } from "../services/api";
 import { useEstabilidade } from "../services/redeOlt";
+import DiagnosticoCliente, { SeloRisco } from "./DiagnosticoCliente";
 import "../styles/ficha-cliente.css";
 
 type Fase = "tocando" | "chamando" | "conversando";
@@ -129,6 +130,9 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
         </div>
       </section>
       {outros ? <p className="fc-atencao">Este número está em {outros.length} contratos de clientes diferentes. Confirme com quem está falando.</p> : null}
+
+      <SeloRisco contrato={c.contrato} />
+      <DiagnosticoCliente contrato={c.contrato} />
 
       {avisos.length ? (
         <ul className="fc-avisos" aria-label="Pontos de atenção">

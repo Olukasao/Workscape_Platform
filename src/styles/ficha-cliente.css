@@ -159,3 +159,20 @@ html.ficha-janela body { overflow: hidden; }
 @keyframes fc-brilho { to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) { .fc-seta { transition: none; } .fc-janela { animation: none; } .fc-chamada .fc-icone::after, .fc-sinal i.on, .fc-carregando span { animation: none; } }
+
+/* Diagnóstico de 1 clique e selo de risco de cancelamento */
+.fc-risco { margin: 0; }
+.fc-risco.alto { background: color-mix(in srgb, var(--crit) 14%, var(--surface)); border-color: color-mix(in srgb, var(--crit) 45%, transparent); }
+.fc-risco.medio { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.fc-diagnostico { display: grid; gap: 8px; }
+.fc-diag-resultado { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); }
+.fc-diag-resultado.critico { border-color: color-mix(in srgb, var(--crit) 50%, transparent); }
+.fc-diag-resultado.atencao { border-color: color-mix(in srgb, var(--warn) 50%, transparent); }
+.fc-diag-frase, .fc-diag-acao { margin: 0; }
+.fc-diag-achados { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.fc-diag-achados li { display: flex; gap: 6px; align-items: flex-start; }
+.fc-diag-achados li svg { flex: none; margin-top: 2px; }
+.fc-diag-achados li.critico { color: var(--crit); }
+.fc-diag-achados li.atencao { color: var(--warn); }
+.fc-diag-achados li.ok { color: var(--ok, #17b26a); }
+.fc-diag-achados li.info { color: var(--ink-3); }

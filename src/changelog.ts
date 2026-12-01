@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.92",
+    data: "2026-12-01",
+    itens: [
+      "Cartão do cliente: novo botão \"Diagnosticar cliente\". Ele junta sinal, quedas, fatura, chamados e roteador e diz numa frase o que fazer.",
+      "Cartão do cliente: aparece um aviso quando o cliente está com risco de cancelar (quedas, chamados, fatura em aberto, avaliação ruim).",
+      "Chamados: nova aba \"Retenção\" com os clientes em risco, para a equipe ligar antes que cancelem.",
+    ],
+  },
+  {
     versao: "0.6.91",
     data: "2026-12-01",
     itens: [
