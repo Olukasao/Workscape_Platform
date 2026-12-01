@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.96",
+    data: "2026-12-01",
+    itens: [
+      "Corrigido: o pop-up de troca de senha do Wi-Fi (inclusive o botão \"Notificar equipe\") não aparecia. Agora aparece, igual ao do teste de aviso.",
+    ],
+  },
+  {
     versao: "0.6.95",
     data: "2026-12-01",
     itens: [
