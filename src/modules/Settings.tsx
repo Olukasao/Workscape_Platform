@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Server, ShieldCheck, Save, Moon, Sun, MonitorCog, Palette, CircleCheck, LoaderCircle, Settings2, ZoomIn, Minus, Plus, PanelLeftClose } from "lucide-react";
+import { Volume2, Server, ShieldCheck, Save, Moon, Sun, MonitorCog, Palette, CircleCheck, LoaderCircle, Settings2, ZoomIn, Minus, Plus, PanelLeftClose } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServers, useSession, usePreferences } from "../stores/workspace";
@@ -106,6 +106,7 @@ export default function Settings() {
         </label>
       </section>
       <UpdateSettings />
+      {window.desktop?.reativarSom ? <SomDoWindows /> : null}
       {window.desktop?.testarConexao ? (
         <section className="panel settings-section">
           <div className="section-title">
@@ -354,5 +355,32 @@ export default function Settings() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** Tira o Workspace do "mudo" do Windows (misturador de volume), que muita gente ativa sem perceber. */
+function SomDoWindows() {
+  const [rodando, setRodando] = useState(false);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const reativar = async () => {
+    setRodando(true); setAviso(null);
+    try { const r = await window.desktop!.reativarSom!(); setAviso({ ok: r.ok, texto: r.mensagem }); }
+    catch { setAviso({ ok: false, texto: "Não foi possível mexer no som agora." }); }
+    finally { setRodando(false); }
+  };
+  return (
+    <section className="panel settings-section" aria-labelledby="som-windows-title">
+      <div className="section-title">
+        <span className="section-icon"><Volume2 size={17} /></span>
+        <div>
+          <h2 id="som-windows-title">Som do Workspace no Windows</h2>
+          <p>Se os avisos e as chamadas não tocam, o Windows pode estar com o Workspace no mudo. Este botão desfaz isso.</p>
+        </div>
+      </div>
+      <Button type="button" variant="outline" size="sm" onClick={() => void reativar()} disabled={rodando}>
+        {rodando ? <LoaderCircle size={15} className="girando" aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />} Reativar o som
+      </Button>
+      {aviso ? <p role={aviso.ok ? "status" : "alert"} className={aviso.ok ? "muted" : "form-error"}>{aviso.texto}</p> : null}
+    </section>
   );
 }

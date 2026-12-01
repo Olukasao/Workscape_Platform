@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.89",
+    data: "2026-12-01",
+    itens: [
+      "Som: se o Windows estiver com o Workspace no mudo, o app corrige sozinho ao abrir e avisa. Também há o botão \"Reativar o som\" em Configurações.",
+      "Chamados: as abas (Pelo site, SGP, Avaliações e Troca de senha Wi-Fi) ficaram alinhadas com os ícones.",
+    ],
+  },
+  {
     versao: "0.6.88",
     data: "2026-12-01",
     itens: [

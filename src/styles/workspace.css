@@ -507,6 +507,11 @@ small {
   background: var(--surface-sunken);
 }
 .segmented button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
   height: 28px;
   padding: 0 14px;
   border: 0;
@@ -519,6 +524,9 @@ small {
     background-color var(--dur-2) var(--ease-out),
     color var(--dur-1),
     box-shadow var(--dur-2);
+}
+.segmented button svg {
+  flex: none;
 }
 .segmented button:hover {
   color: var(--ink);

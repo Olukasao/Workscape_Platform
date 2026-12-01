@@ -1,0 +1,141 @@
+import { spawn } from "node:child_process";
+import path from "node:path";
+
+export interface ResultadoSom {
+  ok: boolean;
+  /** O Windows estava com o Workspace mudo ou no volume zero (e foi corrigido). */
+  corrigido: boolean;
+  sessoes: number;
+  mensagem: string;
+}
+
+// Lê o misturador de volume do Windows (Core Audio) e, para os processos do próprio Workspace, tira o "mudo"
+// e sobe o volume se estiver quase zero. Não mexe no volume geral nem em outros programas.
+const CODIGO_CS = String.raw`
+using System;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Collections.Generic;
+
+[ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorCom {}
+[ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceEnumerator {
+  [PreserveSig] int EnumAudioEndpoints(int dataFlow, int stateMask, out IMMDeviceCollection devices);
+  [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+}
+[ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDeviceCollection {
+  [PreserveSig] int GetCount(out uint count);
+  [PreserveSig] int Item(uint index, out IMMDevice device);
+}
+[ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IMMDevice {
+  [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+}
+[ComImport, Guid("77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioSessionManager2 {
+  [PreserveSig] int GetAudioSessionControl(IntPtr a, int b, out IntPtr c);
+  [PreserveSig] int GetSimpleAudioVolume(IntPtr a, int b, out IntPtr c);
+  [PreserveSig] int GetSessionEnumerator(out IAudioSessionEnumerator e);
+}
+[ComImport, Guid("E2F5BB11-0570-40CA-ACDD-3AA01277DEE8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioSessionEnumerator {
+  [PreserveSig] int GetCount(out int count);
+  [PreserveSig] int GetSession(int index, out IAudioSessionControl2 session);
+}
+[ComImport, Guid("BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioSessionControl2 {
+  [PreserveSig] int GetState(out int state);
+  [PreserveSig] int GetDisplayName([MarshalAs(UnmanagedType.LPWStr)] out string name);
+  [PreserveSig] int SetDisplayName([MarshalAs(UnmanagedType.LPWStr)] string name, ref Guid ctx);
+  [PreserveSig] int GetIconPath([MarshalAs(UnmanagedType.LPWStr)] out string path);
+  [PreserveSig] int SetIconPath([MarshalAs(UnmanagedType.LPWStr)] string path, ref Guid ctx);
+  [PreserveSig] int GetGroupingParam(out Guid g);
+  [PreserveSig] int SetGroupingParam(ref Guid g, ref Guid ctx);
+  [PreserveSig] int RegisterAudioSessionNotification(IntPtr n);
+  [PreserveSig] int UnregisterAudioSessionNotification(IntPtr n);
+  [PreserveSig] int GetSessionIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+  [PreserveSig] int GetSessionInstanceIdentifier([MarshalAs(UnmanagedType.LPWStr)] out string id);
+  [PreserveSig] int GetProcessId(out uint pid);
+  [PreserveSig] int IsSystemSoundsSession();
+  [PreserveSig] int SetDuckingPreference(bool optOut);
+}
+[ComImport, Guid("87CE5498-68D6-44E5-9215-6DA47EF883D8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface ISimpleAudioVolume {
+  [PreserveSig] int SetMasterVolume(float level, ref Guid ctx);
+  [PreserveSig] int GetMasterVolume(out float level);
+  [PreserveSig] int SetMute(bool mute, ref Guid ctx);
+  [PreserveSig] int GetMute(out bool mute);
+}
+
+public static class SomWorkspace {
+  public static string Reativar(string nomeProcesso) {
+    int sessoes = 0; bool corrigido = false;
+    var enumerador = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+    IMMDeviceCollection dispositivos;
+    if (enumerador.EnumAudioEndpoints(0, 1, out dispositivos) != 0) return "{\"sessoes\":0,\"corrigido\":false}";
+    uint total; dispositivos.GetCount(out total);
+    Guid iidManager = typeof(IAudioSessionManager2).GUID;
+    Guid ctx = Guid.Empty;
+    for (uint d = 0; d < total; d++) {
+      IMMDevice dispositivo;
+      if (dispositivos.Item(d, out dispositivo) != 0) continue;
+      object obj;
+      if (dispositivo.Activate(ref iidManager, 23, IntPtr.Zero, out obj) != 0) continue;
+      var gerente = (IAudioSessionManager2)obj;
+      IAudioSessionEnumerator lista;
+      if (gerente.GetSessionEnumerator(out lista) != 0) continue;
+      int n; lista.GetCount(out n);
+      for (int i = 0; i < n; i++) {
+        IAudioSessionControl2 sessao;
+        if (lista.GetSession(i, out sessao) != 0) continue;
+        uint pid; sessao.GetProcessId(out pid);
+        if (pid == 0) continue;
+        string nome;
+        try { nome = Process.GetProcessById((int)pid).ProcessName; } catch { continue; }
+        if (!string.Equals(nome, nomeProcesso, StringComparison.OrdinalIgnoreCase)) continue;
+        var volume = sessao as ISimpleAudioVolume;
+        if (volume == null) continue;
+        sessoes++;
+        bool mudo; float nivel;
+        volume.GetMute(out mudo); volume.GetMasterVolume(out nivel);
+        if (mudo) { volume.SetMute(false, ref ctx); corrigido = true; }
+        if (nivel < 0.05f) { volume.SetMasterVolume(0.8f, ref ctx); corrigido = true; }
+      }
+    }
+    return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + "}";
+  }
+}
+`;
+
+function rodarPowershell(script: string, limiteMs = 20000): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const codificado = Buffer.from(script, "utf16le").toString("base64");
+    const proc = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", codificado], { windowsHide: true });
+    let saida = "", erro = "";
+    const timer = setTimeout(() => { proc.kill(); reject(new Error("O Windows demorou demais para responder.")); }, limiteMs);
+    proc.stdout.on("data", (d) => { saida += d; });
+    proc.stderr.on("data", (d) => { erro += d; });
+    proc.on("error", (e) => { clearTimeout(timer); reject(e); });
+    proc.on("close", (codigo) => { clearTimeout(timer); codigo === 0 ? resolve(saida.trim()) : reject(new Error(erro.trim().slice(0, 300) || `PowerShell terminou com código ${codigo}`)); });
+  });
+}
+
+/** Tira o "mudo" do Workspace no misturador de volume do Windows. Só age nos processos do próprio app. */
+export async function reativarSomDoWorkspace(): Promise<ResultadoSom> {
+  if (process.platform !== "win32") return { ok: false, corrigido: false, sessoes: 0, mensagem: "Isso só funciona no Windows." };
+  const nomeProcesso = path.win32.basename(process.execPath).replace(/\.exe$/i, "");
+  if (!/^[\w .()-]+$/.test(nomeProcesso)) return { ok: false, corrigido: false, sessoes: 0, mensagem: "Não foi possível identificar o programa." };
+  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}')`;
+  try {
+    const saida = await rodarPowershell(script);
+    const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean };
+    const sessoes = Number(dados.sessoes) || 0;
+    const corrigido = Boolean(dados.corrigido);
+    if (corrigido) return { ok: true, corrigido, sessoes, mensagem: "O Windows estava com o Workspace mudo. O som foi reativado." };
+    if (sessoes) return { ok: true, corrigido, sessoes, mensagem: "O som do Workspace já estava ligado no Windows." };
+    return { ok: true, corrigido, sessoes, mensagem: "O Windows ainda não registrou som do Workspace. Se o aviso continuar mudo, receba uma notificação com som e clique de novo." };
+  } catch (e) {
+    return { ok: false, corrigido: false, sessoes: 0, mensagem: (e as Error).message || "Não foi possível mexer no som do Windows." };
+  }
+}

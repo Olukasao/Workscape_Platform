@@ -17,6 +17,7 @@ import {
   dialog,
   clipboard,
   ClipboardItem,
+  Notification,
   type IpcMainInvokeEvent,
 } from "electron";
 import { readFile, writeFile, rm } from "node:fs/promises";
@@ -51,6 +52,7 @@ import { createPhone } from "./phone";
 import { createRemoto } from "./remoto";
 import { ServicoTerminal } from "./terminal";
 import { nomeParaSalvar } from "./nomeArquivo";
+import { reativarSomDoWorkspace } from "./audioWindows";
 import { conflitoDeRede, corrigirRotaVpn, listarVpns, redeDe, testarPorta, type LinhaTeste } from "./vpn";
 import { updateOrigin } from "./updateDeployment";
 import { ambienteTeste, nomeDoApp } from "./ambiente";
@@ -505,6 +507,7 @@ async function bootstrap() {
     const vpns = await listarVpns(rede).catch(() => []);
     return { linhas, rede, vpns, conflito: rede ? conflitoDeRede(rede) : null, windows: process.platform === "win32" };
   });
+  handle("audio:reativar", () => reativarSomDoWorkspace());
   handle("vpn:corrigir", async () => {
     const rede = redeDe(new URL(config.chat).hostname);
     if (!rede) return { ok: false, mensagem: "O servidor do chat não está numa rede interna conhecida.", corrigidas: [], jaTinham: [] };
@@ -1027,6 +1030,21 @@ async function bootstrap() {
   await win.loadURL(
     dev ? "http://127.0.0.1:5178" : "app://workspace/index.html",
   );
+  // Muitos PCs deixam o Workspace mudo no misturador do Windows sem a pessoa saber: confere ao abrir (a sessão de som
+  // só existe depois que o app toca algo, por isso tenta de novo) e avisa uma vez se precisou corrigir.
+  if (process.platform === "win32" && !dev) {
+    let avisou = false;
+    for (const espera of [25_000, 120_000, 600_000]) {
+      setTimeout(() => {
+        void reativarSomDoWorkspace().then((r) => {
+          if (r.corrigido && !avisou) {
+            avisou = true;
+            new Notification({ title: "Som do Workspace reativado", body: "O Windows estava com o Workspace no mudo. Já corrigimos: os avisos voltam a tocar." }).show();
+          }
+        }).catch(() => {});
+      }, espera);
+    }
+  }
 }
 // The installer invokes the already installed executable with this argument.
 // A second instance forwards it to the primary instance (including tray mode).

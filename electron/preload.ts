@@ -108,6 +108,7 @@ contextBridge.exposeInMainWorld("desktop", {
   openSgpLink: (url: string) => ipcRenderer.invoke("external:open-sgp-link", url),
   testarConexao: () => ipcRenderer.invoke("vpn:testar"),
   corrigirVpn: () => ipcRenderer.invoke("vpn:corrigir"),
+  reativarSom: () => ipcRenderer.invoke("audio:reativar"),
   alarmAttention: () => ipcRenderer.invoke("alarm:attention"),
   remotoIniciar: () => ipcRenderer.invoke("remoto:iniciar"),
   remotoReiniciar: () => ipcRenderer.invoke("remoto:reiniciar"),
