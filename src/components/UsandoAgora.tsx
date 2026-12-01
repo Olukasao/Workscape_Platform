@@ -75,7 +75,7 @@ export default function UsandoAgora() {
               ? "Carregando…"
               : `${pessoas.length} ${pessoas.length === 1 ? "pessoa" : "pessoas"} com o Workspace aberto`}
             {desatualizados ? ` · ${desatualizados} em versão antiga` : ""}
-            {mudos ? ` · ${mudos} com o som mudo no Windows` : ""}
+            {mudos ? ` · ${mudos} com o som mudo ou baixo no Windows` : ""}
           </p>
         </div>
         <button type="button" className="icon-button" aria-label="Atualizar lista" onClick={() => void lista.refetch()}>
@@ -97,11 +97,11 @@ export default function UsandoAgora() {
                 <small className="muted">{p.setor_nome || p.email}</small>
               </span>
               <span className="usando-agora-meta">
-                {p.som === "mudo" ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo no Windows</Badge> : null}
+                {p.som === "mudo" ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo ou baixo no Windows</Badge> : null}
                 {p.som === "mudo" ? (
                   <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables === p.id}
-                    title="Manda o app desta pessoa tirar o mudo do Windows" onClick={() => { setAviso(null); desmutar.mutate(p.id); }}>
-                    {desmutar.isPending && desmutar.variables === p.id ? "Enviando…" : "Desmutar"}
+                    title="Manda o app desta pessoa tirar o mudo e subir o volume do Windows" onClick={() => { setAviso(null); desmutar.mutate(p.id); }}>
+                    {desmutar.isPending && desmutar.variables === p.id ? "Enviando…" : "Desmutar / volume"}
                   </button>
                 ) : null}
                 {aviso?.id === p.id ? <small role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "form-error" : "muted"}>{aviso.texto}</small> : null}

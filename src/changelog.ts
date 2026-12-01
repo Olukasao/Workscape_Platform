@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.90",
+    data: "2026-12-01",
+    itens: [
+      "Som: agora o app também detecta o Workspace com o volume baixo no Windows. O botão \"Reativar o som\" e o botão do administrador sobem o volume ao máximo.",
+    ],
+  },
+  {
     versao: "0.6.89",
     data: "2026-12-01",
     itens: [

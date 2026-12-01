@@ -52,7 +52,7 @@ import { createPhone } from "./phone";
 import { createRemoto } from "./remoto";
 import { ServicoTerminal } from "./terminal";
 import { nomeParaSalvar } from "./nomeArquivo";
-import { reativarSomDoWorkspace, verificarSomDoWorkspace } from "./audioWindows";
+import { reativarSomAutomatico, reativarSomDoWorkspace, verificarSomDoWorkspace } from "./audioWindows";
 import { conflitoDeRede, corrigirRotaVpn, listarVpns, redeDe, testarPorta, type LinhaTeste } from "./vpn";
 import { updateOrigin } from "./updateDeployment";
 import { ambienteTeste, nomeDoApp } from "./ambiente";
@@ -1037,7 +1037,7 @@ async function bootstrap() {
     let avisou = false;
     for (const espera of [25_000, 120_000, 600_000]) {
       setTimeout(() => {
-        void reativarSomDoWorkspace().then((r) => {
+        void reativarSomAutomatico().then((r) => {
           if (r.corrigido && !avisou) {
             avisou = true;
             new Notification({ title: "Som do Workspace reativado", body: "O Windows estava com o Workspace no mudo. Já corrigimos: os avisos voltam a tocar." }).show();

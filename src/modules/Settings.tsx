@@ -374,7 +374,7 @@ function SomDoWindows() {
         <span className="section-icon"><Volume2 size={17} /></span>
         <div>
           <h2 id="som-windows-title">Som do Workspace no Windows</h2>
-          <p>Se os avisos e as chamadas não tocam, o Windows pode estar com o Workspace no mudo. Este botão desfaz isso.</p>
+          <p>Se os avisos e as chamadas não tocam, o Windows pode estar com o Workspace no mudo ou com o volume baixo. Este botão tira o mudo e sobe o volume do Workspace ao máximo.</p>
         </div>
       </div>
       <Button type="button" variant="outline" size="sm" onClick={() => void reativar()} disabled={rodando}>

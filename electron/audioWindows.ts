@@ -71,7 +71,7 @@ interface ISimpleAudioVolume {
 }
 
 public static class SomWorkspace {
-  public static string Reativar(string nomeProcesso, bool corrigir) {
+  public static string Reativar(string nomeProcesso, int modo) {
     int sessoes = 0; bool corrigido = false; bool mudoAntes = false;
     var enumerador = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
     IMMDeviceCollection dispositivos;
@@ -101,11 +101,13 @@ public static class SomWorkspace {
         sessoes++;
         bool mudo; float nivel;
         volume.GetMute(out mudo); volume.GetMasterVolume(out nivel);
-        if (mudo || nivel < 0.05f) mudoAntes = true;
-        if (corrigir) {
+        if (mudo || nivel < 0.6f) mudoAntes = true;
+        // modo 1 (automatico): so tira o mudo e o volume quase zero. modo 2 (botao/administrador): tambem sobe o volume baixo ao maximo.
+        if (modo >= 1) {
           if (mudo) { volume.SetMute(false, ref ctx); corrigido = true; }
           if (nivel < 0.05f) { volume.SetMasterVolume(0.8f, ref ctx); corrigido = true; }
         }
+        if (modo >= 2 && nivel < 0.6f) { volume.SetMasterVolume(1.0f, ref ctx); corrigido = true; }
       }
     }
     return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + ",\"mudo\":" + (mudoAntes ? "true" : "false") + "}";
@@ -128,11 +130,11 @@ function rodarPowershell(script: string, limiteMs = 20000): Promise<string> {
 
 const semSom = (mensagem: string): ResultadoSom => ({ ok: false, corrigido: false, mudo: false, sessoes: 0, mensagem });
 
-async function executar(corrigir: boolean): Promise<ResultadoSom> {
+async function executar(modo: 0 | 1 | 2): Promise<ResultadoSom> {
   if (process.platform !== "win32") return semSom("Isso só funciona no Windows.");
   const nomeProcesso = path.win32.basename(process.execPath).replace(/\.exe$/i, "");
   if (!/^[\w .()-]+$/.test(nomeProcesso)) return semSom("Não foi possível identificar o programa.");
-  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', $${corrigir ? "true" : "false"})`;
+  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo})`;
   try {
     const saida = await rodarPowershell(script);
     const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean };
@@ -140,9 +142,9 @@ async function executar(corrigir: boolean): Promise<ResultadoSom> {
     const corrigido = Boolean(dados.corrigido);
     const mudo = Boolean(dados.mudo);
     const mensagem = corrigido
-      ? "O Windows estava com o Workspace mudo. O som foi reativado."
+      ? "O Windows estava com o Workspace mudo ou com o volume baixo. O som foi reativado e o volume foi para o máximo."
       : sessoes
-        ? (mudo ? "O Workspace está mudo no Windows." : "O som do Workspace já estava ligado no Windows.")
+        ? (mudo ? "O Workspace está mudo ou com o volume baixo no Windows." : "O som do Workspace já estava ligado no Windows.")
         : "O Windows ainda não registrou som do Workspace. Se o aviso continuar mudo, receba uma notificação com som e clique de novo.";
     return { ok: true, corrigido, mudo, sessoes, mensagem };
   } catch (e) {
@@ -150,7 +152,9 @@ async function executar(corrigir: boolean): Promise<ResultadoSom> {
   }
 }
 
-/** Tira o "mudo" do Workspace no misturador de volume do Windows. Só age nos processos do próprio app. */
-export const reativarSomDoWorkspace = () => executar(true);
-/** Só lê: diz se o Workspace está mudo no Windows, sem mudar nada. */
-export const verificarSomDoWorkspace = () => executar(false);
+/** Botão e pedido do administrador: tira o mudo e sobe o volume baixo ao máximo (só no Workspace, nunca no volume geral). */
+export const reativarSomDoWorkspace = () => executar(2);
+/** Automático ao abrir o app: só tira o mudo e o volume quase zero, sem mexer em volume que a pessoa escolheu. */
+export const reativarSomAutomatico = () => executar(1);
+/** Só lê: diz se o Workspace está mudo ou baixo no Windows, sem mudar nada. */
+export const verificarSomDoWorkspace = () => executar(0);
