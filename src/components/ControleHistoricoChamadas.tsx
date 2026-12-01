@@ -4,12 +4,14 @@ import { isAxiosError } from "axios";
 import { FileText, Mic, RefreshCw, Search, Trash2 } from "lucide-react";
 import { api, errorMessage } from "../services/api";
 import ConversaTranscrita from "./ConversaTranscrita";
+import RascunhoChamadoCartao from "./RascunhoChamado";
+import type { RascunhoChamado } from "../services/transcricaoLigacao";
 
 // Admin > Histórico de chamadas: todas as ligações do Workscape Phone, com a transcrição, o resumo e o motivo sugerido.
 // O áudio é transcrito no servidor (faster-whisper) e apagado em seguida; só o texto fica, pelo prazo configurado aqui.
 type EstadoTranscricao = "fila" | "transcrevendo" | "pronta" | "erro" | "sem_fala";
 interface Linha { id: number; usuarioId: number; nome: string; direcao: "in" | "out"; numero: string; resultado: string; duracaoSeg: number; inicio: string; transcricaoId: number | null; transcricao: EstadoTranscricao | null; resumo: string | null; motivo: string | null }
-interface Detalhe { id: number; nome?: string; numero: string; resumo: string | null; motivo: string | null; status: EstadoTranscricao; erro: string | null; falas: { quem: "atendente" | "cliente"; ini: number; texto: string }[] }
+interface Detalhe { id: number; nome?: string; numero: string; resumo: string | null; motivo: string | null; rascunho?: RascunhoChamado | null; status: EstadoTranscricao; erro: string | null; falas: { quem: "atendente" | "cliente"; ini: number; texto: string }[] }
 interface Config { ativa: boolean; dias: number }
 
 const msgDe = (e: unknown) => (isAxiosError(e) && e.response?.data?.error ? String(e.response.data.error) : errorMessage(e));
@@ -129,6 +131,7 @@ export default function ControleHistoricoChamadas() {
               {detalhe.data.falas.length ? <ConversaTranscrita falas={detalhe.data.falas} nomeAtendente={detalhe.data.nome || "Atendente"} /> : null}
               {detalhe.data.resumo ? <p style={{ marginTop: 12 }}><b>Resumo:</b> {detalhe.data.resumo}</p> : null}
               {detalhe.data.motivo ? <p><b>Motivo sugerido:</b> {detalhe.data.motivo}</p> : null}
+              {detalhe.data.rascunho ? <RascunhoChamadoCartao rascunho={detalhe.data.rascunho} /> : null}
             </>
           ) : null}
         </div>

@@ -19,7 +19,7 @@ export type ToastData = {
 
 const WIDTH = 384;
 const HEIGHT = 120;
-const GRANDE = { width: 560, height: 230 };
+const GRANDE = { width: 460, height: 180 };
 const sizes = new WeakMap<BrowserWindow, { width: number; height: number }>();
 const sizeOf = (t: BrowserWindow) => sizes.get(t) ?? { width: WIDTH, height: HEIGHT };
 const GAP = 6;

@@ -5,6 +5,7 @@ import { api } from "../../services/api";
 import ConversaTranscrita from "../../components/ConversaTranscrita";
 import { socket } from "../../services/socket";
 import { buscarTranscricoes, type TranscricaoLigacao } from "../../services/transcricaoLigacao";
+import RascunhoChamadoCartao from "../../components/RascunhoChamado";
 import { dataCurta, type ClienteLigacao, type RespostaLigacao } from "../../services/clienteLigacao";
 
 const moeda = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -43,6 +44,7 @@ function Ligacoes({ telefones }: { telefones: string[] }) {
             <details>
               <summary>{new Date(t.inicioMs).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} · {t.direcao === "in" ? "recebida" : "feita"}{t.motivo ? ` · ${t.motivo}` : ""}</summary>
               {t.resumo ? <p>{t.resumo}</p> : null}
+              {t.rascunho ? <RascunhoChamadoCartao rascunho={t.rascunho} /> : null}
               <ConversaTranscrita falas={t.falas} nomeAtendente="Você" />
             </details>
           </li>

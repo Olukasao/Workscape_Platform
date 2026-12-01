@@ -41,8 +41,8 @@
     const NS = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("width", grande ? "30" : "22");
-    svg.setAttribute("height", grande ? "30" : "22");
+    svg.setAttribute("width", grande ? "26" : "22");
+    svg.setAttribute("height", grande ? "26" : "22");
     svg.setAttribute("fill", "none");
     svg.setAttribute("stroke", "currentColor");
     svg.setAttribute("stroke-width", "2.2");

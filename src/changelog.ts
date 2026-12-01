@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.94",
+    data: "2026-12-01",
+    itens: [
+      "Ligações: depois da chamada, a transcrição ficou mais fiel à fala do cliente e o sistema monta um rascunho do chamado (assunto, descrição e próximo passo) para o atendente conferir e copiar.",
+      "As notificações de avaliação e de troca de senha do Wi-Fi ficaram menores.",
+    ],
+  },
+  {
     versao: "0.6.93",
     data: "2026-12-01",
     itens: [
