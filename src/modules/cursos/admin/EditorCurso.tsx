@@ -188,9 +188,76 @@ function Participantes({ d, base }: { d: Detalhe; base?: DadosBase }) {
   );
 }
 
+interface Leitor {
+  usuario_id: number; nome: string; setor: string | null; matriculado: boolean; obrigatorio: number; prazo_em: string | null;
+  situacao: "concluido" | "lendo" | "nao_abriu"; iniciadas: number; feitas: number; progresso: number; segundos: number;
+  ultimo_acesso: string | null; parou_aula: string | null; parou_aula_numero: number | null; parou_concluida: boolean | null;
+}
+interface AulaLeitura { id: number; numero: number; titulo: string; modulo: string; tipo: string; situacao: "concluida" | "lendo" | "nao_abriu"; segundos: number; concluida_em: string | null; atualizado_em: string | null }
+const duracao = (s: number) => (s < 60 ? (s ? "< 1 min" : "—") : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
+const quando = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—");
+
+function DetalheLeitura({ cursoId, uid }: { cursoId: number; uid: number }) {
+  const { data, isLoading } = useCursosQuery<{ aulas: AulaLeitura[] }>(["admin", "leitura", cursoId, uid], `/admin/cursos/${cursoId}/leitura/${uid}`, undefined, { staleTime: 0 });
+  if (isLoading) return <Skeleton lines={3} />;
+  return (
+    <div className="tabela-admin" role="table">
+      <div className="tr cab" role="row"><span>Aula</span><span>Situação</span><span>Tempo</span><span>Última vez</span></div>
+      {data?.aulas.map((a) => (
+        <div className="tr" role="row" key={a.id}>
+          <span><strong>{a.numero}. {a.titulo}</strong><small>{a.modulo}{a.tipo === "prova" ? " · prova" : ""}</small></span>
+          <span>{a.situacao === "concluida" ? <Badge tone="ok">Concluída</Badge> : a.situacao === "lendo" ? <Badge tone="info">Parou aqui / em andamento</Badge> : <Badge tone="neutral">Não abriu</Badge>}</span>
+          <span>{duracao(a.segundos)}</span><span>{quando(a.concluida_em ?? a.atualizado_em)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Quem leu o curso, até onde foi e onde parou. Inclui quem abriu aulas sem estar matriculado. */
+function Leitura({ d }: { d: Detalhe }) {
+  const { data, isLoading } = useCursosQuery<{ totalAulas: number; leitores: Leitor[] }>(["admin", "leitura", d.curso.id], `/admin/cursos/${d.curso.id}/leitura`, undefined, { staleTime: 0 });
+  const [aberto, setAberto] = useState<number | null>(null);
+  const [filtro, setFiltro] = useState<"todos" | "concluido" | "lendo" | "nao_abriu">("todos");
+  if (isLoading) return <Skeleton lines={4} />;
+  const todos = data?.leitores ?? [];
+  const cont = (s: Leitor["situacao"]) => todos.filter((l) => l.situacao === s).length;
+  const lista = todos.filter((l) => filtro === "todos" || l.situacao === filtro);
+  return (
+    <Panel title="Quem leu este curso">
+      {!todos.length ? <p className="mudo">Ninguém abriu este curso ainda e não há matriculados.</p> : (
+        <>
+          <p className="mudo">{cont("concluido")} concluíram · {cont("lendo")} em andamento · {cont("nao_abriu")} ainda não abriram. Clique numa pessoa para ver aula por aula.</p>
+          <div className="catalogo-filtros">
+            {([["todos", `Todos (${todos.length})`], ["concluido", "Concluíram"], ["lendo", "Em andamento"], ["nao_abriu", "Não abriram"]] as const).map(([k, r]) => (
+              <button key={k} type="button" className={clsx("btn btn--sm", filtro === k ? "btn--primary" : "btn--outline")} onClick={() => setFiltro(k)}>{r}</button>
+            ))}
+          </div>
+          <div className="tabela-admin" role="table">
+            <div className="tr cab" role="row"><span>Funcionário</span><span>Situação</span><span>Progresso</span><span>Onde parou</span><span>Tempo</span><span>Último acesso</span></div>
+            {lista.map((l) => (
+              <div key={l.usuario_id}>
+                <div className="tr" role="row" style={{ cursor: "pointer" }} onClick={() => setAberto(aberto === l.usuario_id ? null : l.usuario_id)}>
+                  <span><strong>{l.nome}</strong><small>{l.setor ?? ""}{!l.matriculado ? " · sem matrícula" : l.obrigatorio ? " · obrigatório" : ""}</small></span>
+                  <span>{l.situacao === "concluido" ? <Badge tone="ok">Concluiu</Badge> : l.situacao === "lendo" ? <Badge tone="info">Em andamento</Badge> : <Badge tone="warn">Não abriu</Badge>}</span>
+                  <span>{l.feitas}/{data?.totalAulas ?? 0} aulas ({l.progresso}%)</span>
+                  <span>{l.parou_aula ? <>Aula {l.parou_aula_numero}: {l.parou_aula}{l.parou_concluida ? " (concluída)" : ""}</> : "—"}</span>
+                  <span>{duracao(l.segundos)}</span><span>{quando(l.ultimo_acesso)}</span>
+                </div>
+                {aberto === l.usuario_id ? <div style={{ padding: "8px 0 12px 12px" }}><DetalheLeitura cursoId={d.curso.id} uid={l.usuario_id} /></div> : null}
+              </div>
+            ))}
+            {!lista.length && <p className="mudo">Ninguém nesse filtro.</p>}
+          </div>
+        </>
+      )}
+    </Panel>
+  );
+}
+
 export default function EditorCurso() {
   const { id } = useParams();
-  const [aba, setAba] = useState<"info" | "estrutura" | "participantes">("estrutura");
+  const [aba, setAba] = useState<"info" | "estrutura" | "participantes" | "leitura">("estrutura");
   const detalhe = useCursosQuery<Detalhe>(["admin", "curso", id], `/admin/cursos/${id}`, undefined, { staleTime: 0 });
   const base = useCursosQuery<DadosBase>(["admin", "base"], "/admin/dados-base", undefined, { staleTime: 60000 });
   const [erro, setErro] = useState("");
@@ -213,11 +280,12 @@ export default function EditorCurso() {
       </div>
       {erro && <p className="erro-inline" role="alert">{erro}</p>}
       <nav className="abas" role="tablist">
-        {([["estrutura", `Conteúdo (${total} aulas)`], ["info", "Informações"], ["participantes", "Participantes"]] as const).map(([k, r]) => <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => setAba(k)}>{r}</button>)}
+        {([["estrutura", `Conteúdo (${total} aulas)`], ["info", "Informações"], ["participantes", "Participantes"], ["leitura", "Quem leu"]] as const).map(([k, r]) => <button key={k} role="tab" aria-selected={aba === k} className={aba === k ? "on" : ""} onClick={() => setAba(k)}>{r}</button>)}
       </nav>
       {aba === "info" && <Informacoes d={d} base={base.data} />}
       {aba === "estrutura" && <Estrutura d={d} />}
       {aba === "participantes" && <Participantes d={d} base={base.data} />}
+      {aba === "leitura" && <Leitura d={d} />}
     </div>
   );
 }

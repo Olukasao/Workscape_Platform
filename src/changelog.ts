@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.91",
+    data: "2026-12-01",
+    itens: [
+      "Cursos: no editor de cada curso há a aba \"Quem leu\", que mostra quem concluiu, quem está no meio e quem ainda não abriu, em qual aula cada um parou e há quanto tempo.",
+    ],
+  },
+  {
     versao: "0.6.90",
     data: "2026-12-01",
     itens: [
