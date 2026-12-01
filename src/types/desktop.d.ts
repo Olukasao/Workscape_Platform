@@ -121,7 +121,7 @@ declare global {
       }>;
       microsipAberto?(): Promise<boolean>;
       fecharMicrosip?(): Promise<boolean>;
-      reativarSom?(): Promise<{ ok: boolean; corrigido: boolean; mudo: boolean; sessoes: number; mensagem: string }>;
+      reativarSom?(nivel?: number): Promise<{ ok: boolean; corrigido: boolean; mudo: boolean; sessoes: number; mensagem: string }>;
       verificarSom?(): Promise<{ ok: boolean; corrigido: boolean; mudo: boolean; sessoes: number; mensagem: string }>;
       corrigirVpn?(): Promise<{ ok: boolean; mensagem: string; corrigidas: string[]; jaTinham: string[] }>;
       copyImage?(bytes: Uint8Array): Promise<void>;

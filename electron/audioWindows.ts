@@ -71,7 +71,7 @@ interface ISimpleAudioVolume {
 }
 
 public static class SomWorkspace {
-  public static string Reativar(string nomeProcesso, int modo) {
+  public static string Reativar(string nomeProcesso, int modo, float alvo) {
     int sessoes = 0; bool corrigido = false; bool mudoAntes = false;
     var enumerador = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
     IMMDeviceCollection dispositivos;
@@ -107,7 +107,7 @@ public static class SomWorkspace {
           if (mudo) { volume.SetMute(false, ref ctx); corrigido = true; }
           if (nivel < 0.05f) { volume.SetMasterVolume(0.8f, ref ctx); corrigido = true; }
         }
-        if (modo >= 2 && nivel < 0.6f) { volume.SetMasterVolume(1.0f, ref ctx); corrigido = true; }
+        if (modo >= 2 && nivel < alvo - 0.01f) { volume.SetMasterVolume(alvo, ref ctx); corrigido = true; }
       }
     }
     return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + ",\"mudo\":" + (mudoAntes ? "true" : "false") + "}";
@@ -130,11 +130,11 @@ function rodarPowershell(script: string, limiteMs = 20000): Promise<string> {
 
 const semSom = (mensagem: string): ResultadoSom => ({ ok: false, corrigido: false, mudo: false, sessoes: 0, mensagem });
 
-async function executar(modo: 0 | 1 | 2): Promise<ResultadoSom> {
+async function executar(modo: 0 | 1 | 2, nivelPercent = 100): Promise<ResultadoSom> {
   if (process.platform !== "win32") return semSom("Isso só funciona no Windows.");
   const nomeProcesso = path.win32.basename(process.execPath).replace(/\.exe$/i, "");
   if (!/^[\w .()-]+$/.test(nomeProcesso)) return semSom("Não foi possível identificar o programa.");
-  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo})`;
+  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, ${(Math.max(10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)}f)`;
   try {
     const saida = await rodarPowershell(script);
     const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean };
@@ -153,7 +153,7 @@ async function executar(modo: 0 | 1 | 2): Promise<ResultadoSom> {
 }
 
 /** Botão e pedido do administrador: tira o mudo e sobe o volume baixo ao máximo (só no Workspace, nunca no volume geral). */
-export const reativarSomDoWorkspace = () => executar(2);
+export const reativarSomDoWorkspace = (nivelPercent = 100) => executar(2, nivelPercent);
 /** Automático ao abrir o app: só tira o mudo e o volume quase zero, sem mexer em volume que a pessoa escolheu. */
 export const reativarSomAutomatico = () => executar(1);
 /** Só lê: diz se o Workspace está mudo ou baixo no Windows, sem mudar nada. */

@@ -108,7 +108,7 @@ contextBridge.exposeInMainWorld("desktop", {
   openSgpLink: (url: string) => ipcRenderer.invoke("external:open-sgp-link", url),
   testarConexao: () => ipcRenderer.invoke("vpn:testar"),
   corrigirVpn: () => ipcRenderer.invoke("vpn:corrigir"),
-  reativarSom: () => ipcRenderer.invoke("audio:reativar"),
+  reativarSom: (nivel?: number) => ipcRenderer.invoke("audio:reativar", nivel === undefined ? undefined : { nivel }),
   microsipAberto: () => ipcRenderer.invoke("phone:microsip"),
   fecharMicrosip: () => ipcRenderer.invoke("phone:microsip-fechar"),
   verificarSom: () => ipcRenderer.invoke("audio:verificar"),

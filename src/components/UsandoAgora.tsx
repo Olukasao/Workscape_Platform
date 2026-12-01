@@ -49,13 +49,14 @@ export default function UsandoAgora() {
 
   const [aviso, setAviso] = useState<{ id: number; texto: string; erro?: boolean } | null>(null);
   const desmutar = useMutation({
-    mutationFn: async (id: number) => (await api.post("/admin/workspace/desmutar", { usuario_id: id })).data,
-    onSuccess: (_r, id) => {
+    mutationFn: async (v: { id: number; nivel: number }) => (await api.post("/admin/workspace/desmutar", { usuario_id: v.id, nivel: v.nivel })).data,
+    onSuccess: (_r, { id }) => {
       setAviso({ id, texto: "Pedido enviado. O app da pessoa tira o mudo e a lista atualiza em instantes." });
       setTimeout(() => void query.invalidateQueries({ queryKey: ["admin", "workspace-online"] }), 4000);
     },
-    onError: (e, id) => setAviso({ id, texto: errorMessage(e), erro: true }),
+    onError: (e, { id }) => setAviso({ id, texto: errorMessage(e), erro: true }),
   });
+  const [niveis, setNiveis] = useState<Record<number, number>>({});
   const pessoas = lista.data || [];
   const mudos = pessoas.filter((p) => p.som === "mudo").length;
   // Versão mais nova vista entre quem está conectado: quem está abaixo dela aparece como desatualizado.
@@ -101,9 +102,12 @@ export default function UsandoAgora() {
                   ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo ou baixo no Windows</Badge>
                   : p.som === "ok" ? <Badge tone="ok"><Volume2 size={12} aria-hidden="true" /> Som ok</Badge>
                   : <small className="muted" title="O app dessa pessoa ainda não informou o som (versão antiga ou o Windows ainda não registrou som do Workspace)">Som: sem informação</small>}
-                <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables === p.id}
-                  title="Manda o app desta pessoa tirar o mudo e subir o volume do Workspace ao máximo no Windows" onClick={() => { setAviso(null); desmutar.mutate(p.id); }}>
-                  {desmutar.isPending && desmutar.variables === p.id ? "Enviando…" : "Aumentar volume"}
+                <select aria-label={`Volume até, para ${p.nome}`} value={niveis[p.id] ?? 100} onChange={(e) => setNiveis({ ...niveis, [p.id]: Number(e.target.value) })} title="Até quanto subir o volume do Workspace desta pessoa" style={{ height: 28, borderRadius: 8 }}>
+                  {[100, 85, 70, 50].map((n) => <option key={n} value={n}>até {n}%</option>)}
+                </select>
+                <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables?.id === p.id}
+                  title="Manda o app desta pessoa tirar o mudo e subir o volume do Workspace até o nível escolhido no Windows (não baixa, só sobe)" onClick={() => { setAviso(null); desmutar.mutate({ id: p.id, nivel: niveis[p.id] ?? 100 }); }}>
+                  {desmutar.isPending && desmutar.variables?.id === p.id ? "Enviando…" : "Aumentar volume"}
                 </button>
                 {aviso?.id === p.id ? <small role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "form-error" : "muted"}>{aviso.texto}</small> : null}
                 {p.versao ? <Badge tone={antiga ? "warn" : "ok"}>v{p.versao}{antiga ? " · antiga" : ""}</Badge> : null}

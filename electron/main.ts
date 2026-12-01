@@ -510,7 +510,7 @@ async function bootstrap() {
   });
   handle("phone:microsip", () => microsipAberto());
   handle("phone:microsip-fechar", () => fecharMicrosip());
-  handle("audio:reativar", () => reativarSomDoWorkspace());
+  handle("audio:reativar", (payload) => reativarSomDoWorkspace(z.object({ nivel: z.number().int().min(10).max(100).optional() }).strict().optional().parse(payload)?.nivel ?? 100));
   handle("audio:verificar", () => verificarSomDoWorkspace());
   handle("vpn:corrigir", async () => {
     const rede = redeDe(new URL(config.chat).hostname);

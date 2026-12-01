@@ -12,14 +12,14 @@ export function useSomWindows() {
     const d = window.desktop;
     if (!user || !d?.verificarSom) return;
     let ativo = true;
-    const informar = async (corrigir: boolean) => {
+    const informar = async (corrigir: boolean, nivel?: number) => {
       try {
-        const r = await (corrigir ? d.reativarSom!() : d.verificarSom!());
+        const r = await (corrigir ? d.reativarSom!(nivel) : d.verificarSom!());
         if (!ativo || !r.ok) return;
         socket.emit("workspace_som", { mudo: corrigir ? false : r.mudo, sessoes: r.sessoes });
       } catch { /* sem informação: o painel mostra "sem informação" */ }
     };
-    const desmutar = () => { void informar(true); };
+    const desmutar = (e?: { nivel?: number }) => { void informar(true, typeof e?.nivel === "number" ? e.nivel : undefined); };
     socket.on("workspace:desmutar", desmutar);
     // Reenvia ao reconectar, porque o servidor perde o estado quando a conexão cai.
     const reenviar = () => { void informar(false); };
