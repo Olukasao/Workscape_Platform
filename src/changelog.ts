@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.1",
+    data: "2026-12-02",
+    itens: [
+      "Retiradas e Cancelamentos agora aparece só para Carlinhos, Alexandre, Carlos e Diego.",
+    ],
+  },
+  {
     versao: "0.7.0",
     data: "2026-12-02",
     itens: [

@@ -16,6 +16,11 @@ export function useFuncoes() {
   return {
     /** Enquanto carrega ou se der erro, não esconde nada (o servidor continua barrando o que for sensível). */
     // "roteador" é fechado: só administrador ou setor em que foi marcado (nem enquanto carrega)
-    pode: (id: string) => admin || (id === "roteador" ? !!lista?.includes(id) : lista === null || lista.includes(id)),
+    // "retiradas" é só de pessoas específicas (vale até para admin): nunca aparece sem a lista do servidor
+    pode: (id: string) => {
+      if (lista) return lista.includes(id);
+      if (id === "retiradas") return false;
+      return admin || id !== "roteador";
+    },
   };
 }
