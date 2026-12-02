@@ -778,7 +778,7 @@ export default function Agenda({
                                       (o) =>
                                         o.tecnico === t &&
                                         o.date === day &&
-                                        parseInt(String(o.hora || "").split(":")[0], 10) === h,
+                                        horaNaGrade(o.hora, ultimaHora) === h,
                                     )
                                     .sort((a, b) =>
                                       (a.hora || "").localeCompare(b.hora || ""),
@@ -1044,6 +1044,13 @@ export default function Agenda({
 
 const HORA_INICIO = 8;
 const HORA_FIM = 23;
+
+/** Linha da grade de uma OS. Fora da faixa (ex.: 07:50) vai para a primeira/última linha em vez de sumir; o cartão mostra o horário real. */
+function horaNaGrade(hora: string | null | undefined, ultimaHora: number) {
+  const h = parseInt(String(hora || "").split(":")[0], 10);
+  if (!Number.isFinite(h)) return NaN;
+  return Math.min(ultimaHora, Math.max(HORA_INICIO, h));
+}
 const EQUIPE_COR: Record<string, string> = {
   azul: "#2f6bff",
   verde: "#17b26a",

@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.0",
+    data: "2026-12-02",
+    itens: [
+      "Agenda de Técnicos (instalação e manutenção): ordens de serviço marcadas antes das 08:00 não somem mais. Elas aparecem na primeira linha da agenda, com o horário certo no cartão.",
+    ],
+  },
+  {
     versao: "0.6.99",
     data: "2026-12-02",
     itens: [
