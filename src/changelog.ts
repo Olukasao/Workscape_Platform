@@ -14,6 +14,8 @@ export const changelog: ChangelogEntry[] = [
     data: "2026-12-02",
     itens: [
       "Retiradas e Cancelamentos agora aparece só para Carlinhos, Alexandre, Carlos e Diego.",
+      "Os dados de Retiradas e Cancelamentos agora ficam no servidor: todos veem o mesmo painel, e as mudanças de um aparecem para os outros em até 15 segundos.",
+      "Quem tinha dados guardados no computador recebe um aviso para enviá-los ao painel compartilhado.",
     ],
   },
   {

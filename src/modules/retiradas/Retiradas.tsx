@@ -3,13 +3,20 @@ import { clsx } from "clsx";
 import { Download, FileUp, PackageMinus, Upload } from "lucide-react";
 import { Panel, PageHeader } from "../../components/ui/primitives";
 import { useSession } from "../../stores/workspace";
+import { api } from "../../services/api";
 import { STATUS, abaComOrdens, lerAba, norm, prepararImportacao, type Estado, type Lida, type Ordem, type Tipo } from "./importCore";
 import "./retiradas.css";
 
-// Mesma chave do painel original: os dados ficam neste computador (como no site). Use o backup para transferir.
+// Os dados ficam no servidor do chat, compartilhados por quem tem o módulo. A chave local é a do painel antigo
+// (dados que ficaram neste computador): na primeira abertura eles são oferecidos para envio ao servidor.
 const CHAVE = "painel-ordens-v1";
+const CHAVE_ENVIADO = "painel-ordens-v1-enviado";
+const ATUALIZAR_A_CADA = 15000;
 const CORES = ["#e9b85e", "#649aff", "#50ceae", "#c491ef", "#6bd39d"];
 const VAZIO: Estado = { orders: [], sheets: [] };
+
+type Resposta = { versao: number; dados?: Estado; semMudanca?: boolean };
+const msgErro = (e: unknown) => (e as { response?: { data?: { error?: string } } })?.response?.data?.error || "Sem conexão com o servidor. Tente de novo.";
 
 function ler(): Estado {
   try { return JSON.parse(localStorage.getItem(CHAVE) || "null") || VAZIO; } catch { return VAZIO; }
@@ -17,7 +24,12 @@ function ler(): Estado {
 
 export default function Retiradas() {
   const nome = useSession((s) => s.user?.nome) || "Sem nome";
-  const [estado, setEstado] = useState<Estado>(ler);
+  const [estado, setEstado] = useState<Estado>(VAZIO);
+  const [carregado, setCarregado] = useState(false);
+  const [erroCarga, setErroCarga] = useState("");
+  const [locais, setLocais] = useState<{ orders: Ordem[]; sheets: Estado["sheets"] } | null>(null);
+  const estadoRef = useRef<Estado>(VAZIO);
+  const versaoRef = useRef(0);
   const [tipo, setTipo] = useState<Tipo>("retirada");
   const [filtro, setFiltro] = useState("");
   const [busca, setBusca] = useState("");
@@ -30,10 +42,86 @@ export default function Retiradas() {
 
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(""), 6000); return () => clearTimeout(t); }, [aviso]);
 
-  function gravar(novo: Estado) {
-    try { localStorage.setItem(CHAVE, JSON.stringify(novo)); } catch { setAviso("Não foi possível salvar. Exporte um backup antes de fechar."); return false; }
-    setEstado(novo);
-    return true;
+  function aplicar(r: Resposta) {
+    if (r.semMudanca || !r.dados) return;
+    versaoRef.current = r.versao;
+    estadoRef.current = r.dados;
+    setEstado(r.dados);
+  }
+
+  async function carregar(inicial = false) {
+    try {
+      const r = (await api.get<Resposta>("/retiradas", { params: inicial ? {} : { desde: versaoRef.current } })).data;
+      aplicar(r);
+      setErroCarga("");
+      if (inicial) { setCarregado(true); verificarLocais(r.dados || VAZIO); }
+    } catch (e) {
+      if (inicial) setErroCarga(msgErro(e));
+    }
+  }
+
+  useEffect(() => {
+    void carregar(true);
+    const t = setInterval(() => { if (document.visibilityState === "visible") void carregar(); }, ATUALIZAR_A_CADA);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Troca o painel inteiro. `mudar` recebe o estado mais novo do servidor (refeito se outra pessoa mexeu no meio). */
+  async function substituir(mudar: (atual: Estado) => Estado) {
+    for (let tentativa = 0; tentativa < 3; tentativa++) {
+      try {
+        aplicar((await api.put<Resposta>("/retiradas", { versaoBase: versaoRef.current, dados: mudar(estadoRef.current) })).data);
+        return true;
+      } catch (e) {
+        const atual = (e as { response?: { status?: number; data?: { atual?: Resposta } } })?.response;
+        if (atual?.status === 409 && atual.data?.atual) { aplicar(atual.data.atual); continue; }
+        setAviso(msgErro(e));
+        return false;
+      }
+    }
+    setAviso("O painel está sendo alterado por outra pessoa. Tente de novo.");
+    return false;
+  }
+
+  async function alterarOrdem(id: string, mudanca: { status?: string; note?: string }) {
+    try {
+      const r = (await api.patch<{ versao: number; ordem: Ordem }>(`/retiradas/ordens/${encodeURIComponent(id)}`, mudanca)).data;
+      if (r.versao === versaoRef.current + 1) {
+        aplicar({ versao: r.versao, dados: { ...estadoRef.current, orders: estadoRef.current.orders.map((o) => o.id === id ? r.ordem : o) } });
+      } else {
+        await carregar(); // outra pessoa mexeu no meio: busca tudo
+      }
+      return true;
+    } catch (e) {
+      setAviso(msgErro(e));
+      return false;
+    }
+  }
+
+  /** Dados do painel antigo guardados neste computador que ainda não estão no servidor. */
+  function verificarLocais(servidor: Estado) {
+    if (localStorage.getItem(CHAVE_ENVIADO)) return;
+    const local = ler();
+    const ids = new Set(servidor.orders.map((o) => o.id));
+    const orders = local.orders.filter((o) => !ids.has(o.id));
+    if (!orders.length) { if (local.orders.length) localStorage.setItem(CHAVE_ENVIADO, new Date().toISOString()); return; }
+    const sheetIds = new Set(servidor.sheets.map((x) => x.id));
+    setLocais({ orders, sheets: local.sheets.filter((x) => !sheetIds.has(x.id)) });
+  }
+
+  async function enviarLocais() {
+    if (!locais) return;
+    const ok = await substituir((atual) => {
+      const ids = new Set(atual.orders.map((o) => o.id));
+      const sheetIds = new Set(atual.sheets.map((x) => x.id));
+      return { orders: [...atual.orders, ...locais.orders.filter((o) => !ids.has(o.id))], sheets: [...atual.sheets, ...locais.sheets.filter((x) => !sheetIds.has(x.id))] };
+    });
+    if (ok) {
+      localStorage.setItem(CHAVE_ENVIADO, new Date().toISOString());
+      setAviso(`${locais.orders.length} ordens deste computador enviadas para o painel compartilhado.`);
+      setLocais(null);
+    }
   }
 
   const doTipo = useMemo(() => estado.orders.filter((o) => o.type === tipo), [estado, tipo]);
@@ -46,7 +134,7 @@ export default function Retiradas() {
   const nomePlanilha = (id: string) => estado.sheets.find((s) => s.id === id)?.name || "—";
 
   function mudarStatus(id: string, status: string) {
-    gravar({ ...estado, orders: estado.orders.map((o) => o.id === id ? { ...o, status, history: [...o.history, { at: new Date().toISOString(), by: nome, text: `Status: ${o.status} → ${status}` }] } : o) });
+    void alterarOrdem(id, { status });
   }
   function trocarTipo(t: Tipo) { setTipo(t); setFiltro(""); setPop(""); setPlanilha(""); }
   function limpar() { setFiltro(""); setBusca(""); setPop(""); setPlanilha(""); }
@@ -71,7 +159,7 @@ export default function Retiradas() {
       const d = JSON.parse(await f.text());
       if (!Array.isArray(d.orders) || !Array.isArray(d.sheets) || !d.orders.every((o: Ordem) => o.id && o.data && Array.isArray(o.history) && STATUS[o.type]?.includes(o.status))) throw Error();
       if (!window.confirm("Substituir os dados atuais pelos dados deste backup?")) return;
-      if (gravar(d)) setAviso("Backup restaurado.");
+      if (await substituir(() => d)) setAviso("Backup restaurado.");
     } catch { setAviso("Arquivo de backup inválido."); }
   }
 
@@ -91,6 +179,18 @@ export default function Retiradas() {
           </>
         }
       />
+      {!carregado ? (
+        <Panel><p className="rt-msg">{erroCarga ? <>{erroCarga} <button type="button" className="btn" onClick={() => void carregar(true)}>Tentar de novo</button></> : "Carregando o painel…"}</p></Panel>
+      ) : null}
+      {locais ? (
+        <Panel>
+          <p className="rt-msg">
+            Este computador tem {locais.orders.length} ordens do painel antigo que ainda não estão no painel compartilhado.{" "}
+            <button type="button" className="btn btn--primary" onClick={() => void enviarLocais()}>Enviar para o painel</button>{" "}
+            <button type="button" className="btn" onClick={() => { if (!window.confirm("Ignorar os dados deste computador? Eles continuam guardados aqui, mas não serão enviados.")) return; localStorage.setItem(CHAVE_ENVIADO, "ignorado"); setLocais(null); }}>Ignorar</button>
+          </p>
+        </Panel>
+      ) : null}
       <div className="rt-abas" role="tablist">
         {(["retirada", "cancelamento"] as Tipo[]).map((t) => (
           <button key={t} role="tab" aria-selected={tipo === t} className={clsx("rt-aba", tipo === t && "on")} onClick={() => trocarTipo(t)}>{t === "retirada" ? "Retiradas" : "Cancelamentos"}</button>
@@ -146,22 +246,30 @@ export default function Retiradas() {
         <button type="button" className="btn" onClick={backup}>Salvar backup</button>
         <button type="button" className="btn" onClick={() => backupRef.current?.click()}>Restaurar backup</button>
         <input ref={backupRef} type="file" accept=".json" hidden onChange={(e) => { void restaurar(e.target.files?.[0]); e.target.value = ""; }} />
-        <span className="rt-msg">Histórico e alterações ficam guardados neste computador. Use o backup para transferir os dados.</span>
+        <span className="rt-msg">Os dados ficam no servidor e são os mesmos para todos que usam esta tela. Atualiza sozinho a cada 15 segundos.</span>
       </div>
 
-      {aberto ? <Detalhe ordem={aberto} nome={nome} fechar={() => setAberta(null)} mudarStatus={mudarStatus} salvarNota={(nota) => gravar({ ...estado, orders: estado.orders.map((o) => o.id === aberto.id ? { ...o, note: nota, history: [...o.history, { at: new Date().toISOString(), by: nome, text: "Observação salva: " + nota }] } : o) }) && setAviso("Observação salva")} /> : null}
+      {aberto ? <Detalhe ordem={aberto} nome={nome} fechar={() => setAberta(null)} mudarStatus={mudarStatus} salvarNota={(nota) => { void alterarOrdem(aberto.id, { note: nota }).then((ok) => ok && setAviso("Observação salva")); }} /> : null}
       {dialogo === "planilhas" ? (
         <Modal titulo="Planilhas enviadas" fechar={() => setDialogo(null)}>
           {estado.sheets.length ? estado.sheets.map((s) => (
             <div key={s.id} className="rt-item">
               <div>{s.name}<small>{s.tab} · {s.type} · {estado.orders.filter((o) => o.sheetId === s.id).length} ordens</small></div>
-              <button type="button" className="btn" onClick={() => { if (!window.confirm("Remover esta planilha e todas as suas ordens e históricos?")) return; gravar({ orders: estado.orders.filter((o) => o.sheetId !== s.id), sheets: estado.sheets.filter((x) => x.id !== s.id) }); setDialogo(null); }}>Remover</button>
+              <button type="button" className="btn" onClick={() => { if (!window.confirm("Remover esta planilha e todas as suas ordens e históricos?")) return; void substituir((atual) => ({ orders: atual.orders.filter((o) => o.sheetId !== s.id), sheets: atual.sheets.filter((x) => x.id !== s.id) })); setDialogo(null); }}>Remover</button>
             </div>
           )) : <p className="rt-msg">Nenhuma planilha enviada.</p>}
         </Modal>
       ) : null}
       {dialogo === "importar" ? (
-        <Importar tipoInicial={tipo} estado={estado} fechar={() => setDialogo(null)} concluir={(novo, t, msg) => { if (gravar(novo)) { trocarTipo(t); setDialogo(null); setAviso(msg); } }} />
+        <Importar tipoInicial={tipo} estado={estado} fechar={() => setDialogo(null)} concluir={(novo, t, msg) => {
+          // Só o que foi acrescentado nesta importação, para somar ao estado mais novo do servidor
+          const sheetIds = new Set(estado.sheets.map((x) => x.id));
+          const ids = new Set(estado.orders.map((o) => o.id));
+          const novasPlanilhas = novo.sheets.filter((x) => !sheetIds.has(x.id));
+          const novasOrdens = novo.orders.filter((o) => !ids.has(o.id));
+          void substituir((atual) => ({ sheets: [...atual.sheets, ...novasPlanilhas], orders: [...atual.orders, ...novasOrdens] }))
+            .then((ok) => { if (ok) { trocarTipo(t); setDialogo(null); setAviso(msg); } });
+        }} />
       ) : null}
       {aviso ? <div className="rt-aviso" role="status">{aviso}</div> : null}
     </div>
