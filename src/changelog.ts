@@ -10,6 +10,11 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.2",
+    data: "2026-12-02",
+    itens: ["Arrumado MicroSIP."],
+  },
+  {
     versao: "0.7.1",
     data: "2026-12-02",
     itens: [
