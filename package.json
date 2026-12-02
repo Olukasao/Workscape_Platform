@@ -1,6 +1,6 @@
 {
   "name": "acessa-workspace-desktop",
-  "version": "0.6.98",
+  "version": "0.6.99",
   "private": true,
   "description": "Workspace corporativo AcessaNet para Windows",
   "author": "AcessaNet",
@@ -50,6 +50,7 @@
     "socket.io-client": "^4.8.4",
     "ssh2": "^1.17.0",
     "tailwind-merge": "^3.7.0",
+    "xlsx": "^0.18.5",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },

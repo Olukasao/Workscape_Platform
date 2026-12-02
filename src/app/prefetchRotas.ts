@@ -11,6 +11,7 @@ export const carregar = {
   Escritorio3D: () => import("../modules/escritorio/Escritorio3D"),
   Cursos: () => import("../modules/cursos/Cursos"),
   Chamados: () => import("../modules/Chamados"),
+  Retiradas: () => import("../modules/retiradas/Retiradas"),
   Agenda: () => import("../modules/Agenda"),
   Profile: () => import("../modules/Profile"),
   Notifications: () => import("../modules/Notifications"),

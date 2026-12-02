@@ -29,6 +29,7 @@ import {
   LayoutDashboard,
   ClipboardCheck,
   ClipboardList,
+  PackageMinus,
   ShieldCheck,
   ScrollText,
   AlarmClock,
@@ -69,6 +70,7 @@ const Marketing = lazy(carregar.Marketing);
 const Escritorio3D = lazy(carregar.Escritorio3D);
 const Cursos = lazy(carregar.Cursos);
 const Chamados = lazy(carregar.Chamados);
+const Retiradas = lazy(carregar.Retiradas);
 import ContratacoesFlutuante from "../components/ContratacoesFlutuante";
 import AssistenteFlutuante from "../components/AssistenteFlutuante";
 import AvisoChamadosAtrasados from "../components/AvisoChamadosAtrasados";
@@ -349,6 +351,7 @@ function Shell() {
           : []),
         ...(pode("contratacoes") ? [{ path: "/contratacoes", label: "Contratações", icon: ClipboardCheck, badge: contratacoesPendentes }] : []),
         ...(pode("chamados") ? [{ path: "/chamados", label: "Chamados", icon: ClipboardList }] : []),
+        ...(pode("retiradas") ? [{ path: "/retiradas", label: "Retiradas e Cancelamentos", icon: PackageMinus }] : []),
         ...(rede.data && !rede.data.negado
           ? [{ path: "/rede", label: "Rede (OLT)", icon: RadioTower, badge: redeVisiveis.length }]
           : []),
@@ -379,7 +382,7 @@ function Shell() {
     },
   ];
   // Função do setor: quem não tem o módulo liberado volta ao Início se abrir o endereço na mão ou por um atalho.
-  const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
+  const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing", "retiradas"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
   const rotaBloqueada = !!moduloDaRota && !pode(moduloDaRota);
   useEffect(() => {
     if (rotaBloqueada) navigate("/", { replace: true });
@@ -495,6 +498,7 @@ function Shell() {
                     {escritorioOk ? <Route path="/escritorio" element={<Escritorio3D />} /> : null}
                     <Route path="/cursos/*" element={<Cursos />} />
                     <Route path="/chamados" element={<Chamados />} />
+                    <Route path="/retiradas" element={<Retiradas />} />
                     <Route path="/contratacoes" element={<Contratacoes />} />
                     <Route path="/workspaces" element={<Workspaces />} />
                     <Route path="/assistente" element={<Assistente />} />

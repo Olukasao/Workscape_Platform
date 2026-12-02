@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.6.99",
+    data: "2026-12-02",
+    itens: [
+      "Nova tela \"Retiradas e Cancelamentos\" em Operação: envie a planilha, acompanhe o status de cada ordem, veja o histórico e exporte para Excel.",
+    ],
+  },
+  {
     versao: "0.6.98",
     data: "2026-12-01",
     itens: [

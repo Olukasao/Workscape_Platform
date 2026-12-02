@@ -1,0 +1,38 @@
+/* Retiradas e Cancelamentos. Só tokens do Workspace: acompanha os temas claro e escuro. */
+.rt-page { display: grid; gap: var(--sp-4); align-content: start; }
+.rt-abas { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.rt-abas .grow { flex: 1; }
+.rt-aba { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-2); border-radius: var(--r-pill); padding: 6px 14px; font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.rt-aba:hover { background: var(--surface-3); }
+.rt-aba.on { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+.rt-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); }
+.rt-stat { text-align: left; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--cor); border-radius: var(--r-lg); padding: var(--sp-3) var(--sp-4); display: grid; gap: 2px; cursor: pointer; font: inherit; color: var(--ink-2); box-shadow: var(--shadow-1); }
+.rt-stat strong { font-family: var(--font-display); font-size: var(--fs-3xl); color: var(--ink); line-height: 1.1; }
+.rt-stat.on { outline: 2px solid var(--cor); }
+.rt-filtros { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
+.rt-filtros input, .rt-filtros select, .rt-form select, .rt-form textarea, .rt-det select, .rt-det textarea, .rt-tabela select { font: inherit; font-size: var(--fs-md); color: var(--ink); background: var(--surface-sunken); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 6px 8px; }
+.rt-filtros input { flex: 1; min-width: 220px; }
+.rt-scroll { overflow: auto; max-height: 60vh; }
+.rt-tabela { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.rt-tabela th { position: sticky; top: 0; background: var(--surface); text-align: left; color: var(--ink-3); font-size: var(--fs-sm); padding: 8px; border-bottom: 1px solid var(--line); }
+.rt-tabela td { padding: 8px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.rt-tabela tbody tr { cursor: pointer; } .rt-tabela tbody tr:hover { background: var(--surface-2); }
+.rt-tabela select { border-left: 4px solid var(--cor); }
+.rt-rep { margin-left: 8px; font-size: var(--fs-sm); color: var(--warn); font-weight: 600; }
+.rt-vazio { text-align: center; padding: var(--sp-6); color: var(--ink-3); display: grid; gap: var(--sp-2); justify-items: center; }
+.rt-rodape { color: var(--ink-3); font-size: var(--fs-sm); margin-top: var(--sp-2); }
+.rt-fundo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: grid; place-items: center; z-index: 60; padding: var(--sp-4); }
+.rt-modal { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-lg); box-shadow: var(--shadow-3, var(--shadow-1)); width: min(640px, 100%); max-height: 88vh; overflow: auto; padding: var(--sp-4); display: grid; gap: var(--sp-3); align-content: start; }
+.rt-modal h2, .rt-modal h3 { margin: 0; }
+.rt-topo { display: flex; justify-content: space-between; align-items: center; }
+.rt-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-2); }
+.rt-campos div { background: var(--surface-2); border-radius: var(--r-sm); padding: 6px 8px; font-size: var(--fs-md); word-break: break-word; }
+.rt-campos span { display: block; color: var(--ink-3); font-size: var(--fs-sm); }
+.rt-modal label { display: grid; gap: 4px; font-size: var(--fs-sm); color: var(--ink-3); font-weight: 600; }
+.rt-hist { background: var(--surface-2); border-radius: var(--r-sm); padding: 6px 8px; font-size: var(--fs-md); }
+.rt-hist p { margin: 2px 0 0; color: var(--ink-3); font-size: var(--fs-sm); }
+.rt-item { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rt-item small { display: block; color: var(--ink-3); }
+.rt-drop { border: 2px dashed var(--line-strong); border-radius: var(--r-lg); padding: var(--sp-4); text-align: center; cursor: pointer; color: var(--ink-2); }
+.rt-msg { color: var(--ink-2); font-size: var(--fs-md); margin: 0; }
+.rt-aviso { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--surface); padding: 10px 16px; border-radius: var(--r-pill); z-index: 70; font-size: var(--fs-md); }
