@@ -15,7 +15,9 @@ export function useSomWindows() {
     const informar = async (corrigir: boolean, nivel?: number) => {
       try {
         const r = await (corrigir ? d.reativarSom!(nivel) : d.verificarSom!());
-        if (!ativo || !r.ok) return;
+        if (!ativo) return;
+        // Falhou no Windows: avisa o servidor (só o motivo), para a Administração saber que não deu certo neste PC.
+        if (!r.ok) { socket.emit("workspace_som_erro", { mensagem: String(r.mensagem || "").slice(0, 300) }); return; }
         socket.emit("workspace_som", { mudo: corrigir ? false : r.mudo, sessoes: r.sessoes, nivel: r.nivel ?? null });
       } catch { /* sem informação: o painel mostra "sem informação" */ }
     };

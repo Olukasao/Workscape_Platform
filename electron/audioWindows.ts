@@ -138,7 +138,7 @@ async function executar(modo: 0 | 1 | 2, nivelPercent = 100): Promise<ResultadoS
   if (process.platform !== "win32") return semSom("Isso só funciona no Windows.");
   const nomeProcesso = path.win32.basename(process.execPath).replace(/\.exe$/i, "");
   if (!/^[\w .()-]+$/.test(nomeProcesso)) return semSom("Não foi possível identificar o programa.");
-  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, ${(Math.max(10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)}f)`;
+  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, [float]${(Math.max(10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)})`;
   try {
     const saida = await rodarPowershell(script);
     const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean; nivel?: number };
