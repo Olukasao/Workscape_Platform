@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.11",
+    data: "2026-12-03",
+    itens: [
+      "Acervo: novas abas por empresa (AcessaNet e Projecta Empreendimentos). Ao publicar, escolha a empresa; dá para trocar depois no menu da publicação.",
+      "Acervo: a foto de perfil de quem publicou agora aparece nas publicações.",
+      "Acervo: ao ampliar uma imagem grande, ela agora aparece inteira na tela, sem ficar cortada.",
+    ],
+  },
+  {
     versao: "0.7.10",
     data: "2026-12-03",
     itens: [
