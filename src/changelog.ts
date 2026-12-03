@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.9",
+    data: "2026-12-03",
+    itens: [
+      "Novo aviso: o app da AcessaNet para Android já está na Google Play. Ele aparece uma vez depois de atualizar, com o link e um QR code para enviar aos clientes.",
+    ],
+  },
+  {
     versao: "0.7.8",
     data: "2026-12-03",
     itens: [
