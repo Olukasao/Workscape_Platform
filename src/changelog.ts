@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.3",
+    data: "2026-12-03",
+    itens: [
+      "Marketing > Site: novo bloco com quem acessou o Wi-Fi público (pessoas e aparelhos diferentes, sessões de hoje, 7 e 30 dias).",
+      "Também mostra os acessos por horário, por antena e por rede.",
+    ],
+  },
+  {
     versao: "0.7.1",
     data: "2026-12-02",
     itens: [
