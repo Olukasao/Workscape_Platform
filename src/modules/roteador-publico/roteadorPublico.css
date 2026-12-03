@@ -1,0 +1,24 @@
+/* Aba Roteador público. Reaproveita as classes .mk-* do Marketing; só tokens do Workspace (claro e escuro). */
+.marketing-page .rp-horas { height: 150px; }
+.rp-horas > div { position: relative; }
+.rp-n { font-size: 10px; color: var(--ink-3); height: 14px; line-height: 14px; }
+.rp-calor { display: grid; gap: 3px; overflow-x: auto; }
+.rp-calor-topo, .rp-calor-linha { display: grid; grid-template-columns: 34px repeat(24, minmax(12px, 1fr)); gap: 3px; align-items: center; }
+.rp-calor-topo small { color: var(--ink-3); font-size: 10px; text-align: center; }
+.rp-calor-linha span { color: var(--ink-3); font-size: var(--fs-sm); }
+.rp-calor-linha i { display: block; height: 22px; border-radius: 4px; background: var(--primary); }
+.rp-calor-linha i.zero { background: var(--surface-3); opacity: 1; }
+.rp-recentes li b { text-align: right; }
+.rp-tabela-barra { display: flex; gap: var(--sp-3); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--sp-3); }
+.rp-busca { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; max-width: 420px; background: var(--surface-sunken); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 6px 10px; color: var(--ink-3); }
+.rp-busca input { flex: 1; font: inherit; font-size: var(--fs-md); color: var(--ink); background: transparent; border: 0; outline: 0; }
+.rp-rolagem { overflow-x: auto; }
+.rp-tabela { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.rp-tabela th { text-align: left; color: var(--ink-3); font-size: var(--fs-sm); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.rp-tabela td { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+.rp-tabela td b { color: var(--ink); }
+.rp-tabela .nowrap { white-space: nowrap; }
+.rp-tabela tr:last-child td { border-bottom: 0; }
+.rp-tag { display: inline-block; padding: 2px 10px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; background: var(--surface-3); color: var(--ink-2); }
+.rp-tag.ok { background: var(--primary-soft); color: var(--primary-text); }
+.rp-mais { margin-top: var(--sp-3); }

@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.4",
+    data: "2026-12-03",
+    itens: [
+      "Nova aba Roteador público: mostra quem acessou o Wi-Fi público, com totais, horários de pico, dias de maior movimento e a lista de cada acesso com data e hora.",
+      "Dá para escolher o período, buscar na lista e baixar a planilha dos acessos.",
+    ],
+  },
+  {
     versao: "0.7.3",
     data: "2026-12-03",
     itens: [

@@ -8,6 +8,7 @@ export const carregar = {
   SuporteRemoto: () => import("../modules/SuporteRemoto"),
   RoteadorCliente: () => import("../modules/RoteadorCliente"),
   Marketing: () => import("../modules/Marketing"),
+  RoteadorPublico: () => import("../modules/RoteadorPublico"),
   Escritorio3D: () => import("../modules/escritorio/Escritorio3D"),
   Cursos: () => import("../modules/cursos/Cursos"),
   Chamados: () => import("../modules/Chamados"),
@@ -32,7 +33,7 @@ const feitos = new Set<Chave>();
 const ROTAS: Array<[string, Chave]> = [
   ["/chat", "Chat"], ["/agenda", "Agenda"], ["/dashboard", "Dashboard"], ["/chamados", "Chamados"], ["/atendimento", "AtendimentoChat"],
   ["/resumo", "Resumo"], ["/rede", "RedeOlt"], ["/rotas", "RotasBgp"], ["/terminal", "TerminalSsh"], ["/cursos", "Cursos"],
-  ["/marketing", "Marketing"], ["/workspaces", "Workspaces"], ["/assistente", "Assistente"], ["/contratacoes", "Contratacoes"],
+  ["/marketing", "Marketing"], ["/roteador-publico", "RoteadorPublico"], ["/workspaces", "Workspaces"], ["/assistente", "Assistente"], ["/contratacoes", "Contratacoes"],
   ["/lembretes", "Lembretes"], ["/profile", "Profile"], ["/notifications", "Notifications"], ["/navegador", "Navegador"],
 ];
 
