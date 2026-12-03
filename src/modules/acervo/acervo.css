@@ -148,7 +148,9 @@
 .ac-viz-caixa { display: grid; grid-template-columns: minmax(0, 1fr) 340px; width: min(1480px, 100%); height: min(92vh, 100%); border: 1px solid var(--ac-linha-forte); border-radius: 26px; overflow: hidden; background: #070b1f; box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.9), 0 0 80px -30px rgba(118, 134, 255, 0.6); outline: 0; animation: ac-sobe 260ms var(--ease-out, ease-out) both; }
 @keyframes ac-sobe { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
 .ac-viz-palco { position: relative; display: grid; place-items: center; min-height: 0; background: radial-gradient(70% 70% at 50% 50%, #0d1334, #03050f); }
-.ac-viz-palco img, .ac-viz-palco video { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+/* a arte ocupa o palco todo e se ajusta por dentro (contain): imagem grande, alta ou larga aparece inteira */
+.ac-viz-palco { overflow: hidden; }
+.ac-viz-palco img, .ac-viz-palco video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .ac-seta { position: absolute; top: 50%; display: grid; place-items: center; width: 48px; height: 48px; margin-top: -24px; border: 0; border-radius: 50%; color: #fff; background: rgba(8, 12, 34, 0.6); backdrop-filter: blur(8px); cursor: pointer; box-shadow: 0 0 0 1px var(--ac-linha-forte); transition: background-color 160ms, transform 160ms; }
 .ac-seta:hover { background: rgba(46, 197, 255, 0.35); transform: scale(1.06); }
 .ac-seta.esq { left: 14px; } .ac-seta.dir { right: 14px; }
