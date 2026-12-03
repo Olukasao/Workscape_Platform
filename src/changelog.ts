@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.7",
+    data: "2026-12-03",
+    itens: [
+      "Nova aba “Acervo” no menu lateral: as artes e vídeos feitos pelo designer ficam aqui para toda a equipe, como publicações.",
+      "Dá para curtir, abrir em tela cheia e baixar.",
+    ],
+  },
+  {
     versao: "0.7.6",
     data: "2026-12-03",
     itens: [
