@@ -95,6 +95,7 @@ import TourGuiado from "../components/TourGuiado";
 import ConviteTourIA from "../components/ConviteTourIA";
 import ConviteTourBgp from "../components/ConviteTourBgp";
 import BoasVindasAcervo from "../components/BoasVindasAcervo";
+import LancamentoAppAndroid from "../components/LancamentoAppAndroid";
 import { TOUR_AGENDA_FIN } from "../tour/passosAgendaFinanceira";
 import { TOUR_REDE } from "../tour/passosRede";
 import BoasVindasAgendaFinanceira from "../components/BoasVindasAgendaFinanceira";
@@ -423,6 +424,7 @@ function Shell() {
       <ChamadaRecebida />
       <TelefoneFlutuante />
       <AlarmeLembretes />
+      <LancamentoAppAndroid />
       <ConviteTourIA />
       <ConviteTourBgp ativo={!!rede.data && !rede.data.negado} />
       <BoasVindasAgendaFinanceira ativo={agendaAllowed} />
