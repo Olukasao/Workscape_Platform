@@ -143,7 +143,7 @@
 .ac-vazio > svg { color: var(--ac-ion); filter: drop-shadow(0 0 14px rgba(46, 197, 255, 0.7)); }
 
 /* ---------- visualizador e janela de publicação ---------- */
-.ac-viz { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: clamp(10px, 2.5vw, 32px); background: rgba(3, 5, 16, 0.84); backdrop-filter: blur(10px); animation: ac-fade 180ms ease-out both; }
+.ac-viz { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: clamp(10px, 2.5vw, 32px); background: rgba(3, 5, 16, 0.84); backdrop-filter: blur(10px); animation: ac-fade 180ms ease-out both; }
 @keyframes ac-fade { from { opacity: 0; } to { opacity: 1; } }
 .ac-viz-caixa { display: grid; grid-template-columns: minmax(0, 1fr) 340px; width: min(1480px, 100%); height: min(92vh, 100%); border: 1px solid var(--ac-linha-forte); border-radius: 26px; overflow: hidden; background: #070b1f; box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.9), 0 0 80px -30px rgba(118, 134, 255, 0.6); outline: 0; animation: ac-sobe 260ms var(--ease-out, ease-out) both; }
 @keyframes ac-sobe { from { opacity: 0; transform: translateY(18px) scale(0.985); } to { opacity: 1; transform: none; } }
@@ -262,3 +262,6 @@ select.ac-entrada { color-scheme: dark; }
 .ac-empresas button:hover { color: var(--ac-tinta); }
 .ac-empresas button.on { color: #07102e; background: linear-gradient(135deg, #8fe3ff, #9d8cff 70%, #ffb3d1); box-shadow: none; }
 .ac-empresas small { font-size: 0.74rem; opacity: 0.75; }
+
+/* janelas montadas direto no corpo da página: sem fundo nem altura própria, só carregam as cores */
+.acervo.ac-fora { position: static; min-height: 0; background: transparent; isolation: auto; }

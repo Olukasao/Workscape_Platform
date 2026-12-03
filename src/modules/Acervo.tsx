@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { clsx } from "clsx";
 import { AlertTriangle, Building2, ChevronRight, Sparkles, FolderOpen, ImagePlus, Images, Orbit, Pencil, RefreshCw, Search, Trash2, Video, X } from "lucide-react";
 import { errorMessage } from "../services/api";
@@ -15,6 +16,9 @@ import { useAcervo, usePastas, usePodePublicar } from "./acervo/api";
 import "./acervo/acervo.css";
 
 type Filtro = "tudo" | "imagem" | "video";
+/** Janelas por cima do app inteiro (fora da área rolável, que cortava a janela). Levam junto as cores do Acervo. */
+const Fora = ({ children }: { children: ReactNode }) => createPortal(<div className="acervo ac-fora">{children}</div>, document.body);
+
 const FILTROS: Array<[Filtro, string, typeof Images]> = [["tudo", "Tudo", Orbit], ["imagem", "Imagens", Images], ["video", "Vídeos", Video]];
 const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -266,12 +270,12 @@ export default function Acervo() {
       </div>
 
       {indiceAberto >= 0 && (
-        <Visualizador posts={visiveis} indice={indiceAberto} aoMudar={(i) => setAberto(visiveis[i]?.id ?? null)} aoFechar={() => setAberto(null)} aoTag={aoTag} />
+        <Fora><Visualizador posts={visiveis} indice={indiceAberto} aoMudar={(i) => setAberto(visiveis[i]?.id ?? null)} aoFechar={() => setAberto(null)} aoTag={aoTag} /></Fora>
       )}
-      {publicando && <Publicar aoFechar={() => setPublicando(false)} pastaInicial={pasta?.id ?? null} />}
-      {dialogoPasta === "nova" && <DialogoPasta aoFechar={() => setDialogoPasta(null)} aoSalvar={abrirPasta} />}
-      {dialogoPasta === "renomear" && pasta && <DialogoPasta pasta={pasta} aoFechar={() => setDialogoPasta(null)} />}
-      {dialogoPasta === "excluir" && pasta && <DialogoExcluirPasta pasta={pasta} aoFechar={() => setDialogoPasta(null)} aoExcluida={() => setPastaAtual(null)} />}
+      {publicando && <Fora><Publicar aoFechar={() => setPublicando(false)} pastaInicial={pasta?.id ?? null} /></Fora>}
+      {dialogoPasta === "nova" && <Fora><DialogoPasta aoFechar={() => setDialogoPasta(null)} aoSalvar={abrirPasta} /></Fora>}
+      {dialogoPasta === "renomear" && pasta && <Fora><DialogoPasta pasta={pasta} aoFechar={() => setDialogoPasta(null)} /></Fora>}
+      {dialogoPasta === "excluir" && pasta && <Fora><DialogoExcluirPasta pasta={pasta} aoFechar={() => setDialogoPasta(null)} aoExcluida={() => setPastaAtual(null)} /></Fora>}
     </div>
   );
 }
