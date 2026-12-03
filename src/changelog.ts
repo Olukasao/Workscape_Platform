@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.6",
+    data: "2026-12-03",
+    itens: [
+      "Roteador público > Aceitaram ofertas: agora mostra também o e-mail e o telefone de quem aceitou receber promoções.",
+      "A busca e a planilha incluem esses dados.",
+    ],
+  },
+  {
     versao: "0.7.5",
     data: "2026-12-03",
     itens: [

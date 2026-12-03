@@ -15,6 +15,7 @@ const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { timeZo
 const dia = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : iso);
 const diaCompleto = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
 const horaCheia = (h: number) => `${String(h).padStart(2, "0")}h–${String((h + 1) % 24).padStart(2, "0")}h`;
+const telefone = (t: string) => { const n = t.replace(/\D/g, ""); return n.length === 11 ? `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}` : n.length === 10 ? `(${n.slice(0, 2)}) ${n.slice(2, 6)}-${n.slice(6)}` : t || "—"; };
 const SEMANA = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 function Kpi({ icone: Icone, valor, titulo, apoio }: { icone: typeof Users; valor: string; titulo: string; apoio?: string }) {
@@ -182,15 +183,15 @@ function Conteudo({ d }: { d: DetalheWifi }) {
         </>
       )}
       {d.truncated && <p className="mk-nota">O período tem mais acessos do que o limite de leitura; escolha um período menor para ver todos.</p>}
-      <p className="mk-nota">Todos os horários são de Brasília. A pessoa aparece só com primeiro nome e inicial do sobrenome, e o aparelho só pelo final do endereço (MAC): não há e-mail nem telefone nesta tela. “Liberado” quer dizer que a antena chegou a liberar a internet depois do cadastro.</p>
+      <p className="mk-nota">Todos os horários são de Brasília. A pessoa aparece só com primeiro nome e inicial do sobrenome, e o aparelho só pelo final do endereço (MAC): não há e-mail nem telefone nesta aba (os contatos de quem aceitou ofertas ficam na aba “Aceitaram ofertas”). “Liberado” quer dizer que a antena chegou a liberar a internet depois do cadastro.</p>
     </>
   );
 }
 
 function baixarOfertas(o: Ofertas) {
   const aspas = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-  const linhas = [["Nome", "Aceitou em (Brasília)", "Cadastrado em", "Rede", "Acessos", "Último acesso"].map(aspas).join(";")];
-  for (const l of o.items) linhas.push([l.name, dataHora(l.consentAt), dataHora(l.registeredAt), l.ssid, l.visits, l.lastAccessAt ? dataHora(l.lastAccessAt) : ""].map(aspas).join(";"));
+  const linhas = [["Nome", "E-mail", "Telefone", "Aceitou em (Brasília)", "Cadastrado em", "Rede", "Acessos", "Último acesso"].map(aspas).join(";")];
+  for (const l of o.items) linhas.push([l.name, l.email, telefone(l.phone), dataHora(l.consentAt), dataHora(l.registeredAt), l.ssid, l.visits, l.lastAccessAt ? dataHora(l.lastAccessAt) : ""].map(aspas).join(";"));
   const url = URL.createObjectURL(new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
@@ -207,7 +208,7 @@ function AceitaramOfertas() {
   const mensagem = error ? errorMessage(error) : "";
   const lista = useMemo(() => {
     const q = busca.trim().toLowerCase();
-    return (o?.items ?? []).filter((l) => !q || l.name.toLowerCase().includes(q) || l.ssid.toLowerCase().includes(q));
+    return (o?.items ?? []).filter((l) => !q || l.name.toLowerCase().includes(q) || l.email.toLowerCase().includes(q) || l.phone.includes(q.replace(/\D/g, "") || "\u0000") || l.ssid.toLowerCase().includes(q));
   }, [o, busca]);
   if (isLoading) return <Skeleton lines={6} />;
   if (mensagem) return <EmptyState icon={AlertTriangle} title="Não foi possível carregar a lista" tone="warn">{mensagem}</EmptyState>;
@@ -220,9 +221,9 @@ function AceitaramOfertas() {
         <Kpi icone={Megaphone} valor={num(o.total)} titulo="Aceitaram promoções e ofertas" apoio={`${num(hojeN)} hoje`} />
         <Kpi icone={Clock} valor={o.items[0] ? dataHora(o.items[0].consentAt).slice(0, 10) : "—"} titulo="Último aceite" apoio={o.items[0] ? `${o.items[0].name} às ${hora(o.items[0].consentAt)}` : undefined} />
       </div>
-      <Panel title={`Quem aceitou receber promoções e ofertas (${num(lista.length)})`}>
+      <Panel title={`Quem aceitou receber promoções e ofertas — dados do cadastro (${num(lista.length)})`}>
         <div className="rp-tabela-barra">
-          <label className="rp-busca"><Search size={14} /><input type="search" placeholder="Buscar por nome ou rede…" value={busca} onChange={(e) => { setBusca(e.target.value); setLimite(50); }} /></label>
+          <label className="rp-busca"><Search size={14} /><input type="search" placeholder="Buscar por nome, e-mail, telefone ou rede…" value={busca} onChange={(e) => { setBusca(e.target.value); setLimite(50); }} /></label>
           <span className="grow" />
           <button type="button" className="btn btn--outline btn--sm" onClick={() => void refetch()} disabled={isFetching}><RefreshCw size={14} className={clsx(isFetching && "girando")} /> Atualizar</button>
           <button type="button" className="btn btn--outline btn--sm" onClick={() => baixarOfertas(o)} disabled={!o.items.length}><Download size={14} /> Baixar planilha (CSV)</button>
@@ -230,11 +231,13 @@ function AceitaramOfertas() {
         {!lista.length ? <p className="mudo">Ninguém encontrado.</p> : (
           <div className="rp-rolagem">
             <table className="rp-tabela">
-              <thead><tr><th>Nome</th><th>Aceitou em</th><th>Cadastrado em</th><th>Rede</th><th>Acessos</th><th>Último acesso</th></tr></thead>
+              <thead><tr><th>Nome</th><th>E-mail</th><th>Telefone</th><th>Aceitou em</th><th>Cadastrado em</th><th>Rede</th><th>Acessos</th><th>Último acesso</th></tr></thead>
               <tbody>
                 {lista.slice(0, limite).map((l) => (
                   <tr key={l.id}>
                     <td><b>{l.name || "—"}</b></td>
+                    <td>{l.email ? <a href={`mailto:${l.email}`}>{l.email}</a> : "—"}</td>
+                    <td className="nowrap">{telefone(l.phone)}</td>
                     <td className="nowrap">{dataHora(l.consentAt)}</td>
                     <td className="nowrap">{dataHora(l.registeredAt).slice(0, 10)}</td>
                     <td>{l.ssid}</td>
@@ -248,7 +251,7 @@ function AceitaramOfertas() {
         )}
         {lista.length > limite && <button type="button" className="btn btn--outline btn--sm rp-mais" onClick={() => setLimite((n) => n + 100)}>Mostrar mais ({num(lista.length - limite)} restantes)</button>}
       </Panel>
-      <p className="mk-nota">São as pessoas que marcaram a caixa “quero receber promoções e ofertas” ao se cadastrar no Wi-Fi público (e não desfizeram depois). A lista mostra só o nome; e-mail e telefone não aparecem aqui. Use apenas para contato de marketing combinado com o consentimento.</p>
+      <p className="mk-nota">São as pessoas que marcaram a caixa “quero receber promoções e ofertas” ao se cadastrar no Wi-Fi público (e não desfizeram depois). A lista traz os dados do cadastro (nome, e-mail e telefone) só de quem aceitou. Use apenas para contato de marketing, como combinado no consentimento, e não repasse a terceiros.</p>
     </>
   );
 }
