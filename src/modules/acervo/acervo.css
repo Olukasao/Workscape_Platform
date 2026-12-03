@@ -102,6 +102,9 @@
 
 .ac-midia { position: relative; display: block; width: 100%; padding: 0; border: 0; overflow: hidden; background: #03050f; cursor: zoom-in; }
 .ac-midia img, .ac-midia video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 600ms var(--ease-out, ease-out); }
+/* Arte muito alta ou muito larga: aparece inteira (sem cortar), sobre o próprio fundo desfocado. */
+.ac-midia.inteira img, .ac-midia.inteira video { position: relative; object-fit: contain; }
+.ac-midia.inteira::before { content: ""; position: absolute; inset: -20px; background: var(--ac-fundo) center / cover; filter: blur(22px) brightness(0.55); }
 .ac-card:hover .ac-midia img, .ac-card:hover .ac-midia video { transform: scale(1.035); }
 .ac-play { position: absolute; left: 50%; top: 50%; display: grid; place-items: center; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; color: #fff; background: rgba(8, 12, 34, 0.55); backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35), 0 0 30px rgba(118, 134, 255, 0.6); transition: opacity 220ms, transform 220ms; }
 .ac-midia:hover .ac-play { opacity: 0; transform: scale(1.25); }

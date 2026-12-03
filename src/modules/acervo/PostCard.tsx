@@ -4,10 +4,14 @@ import { Check, Download, Heart, Maximize2, FolderInput, FolderOpen, MoreHorizon
 import { dataCompleta, iniciais, matizDe, partesDaLegenda, tempoRelativo, urlMidia, useCurtir, useEditar, useExcluir, usePastas, type PostAcervo } from "./api";
 
 /** Proporção da arte, com limites para que uma imagem muito alta ou muito larga não quebre a coluna. */
-const proporcao = (p: PostAcervo) => {
-  if (!p.largura || !p.altura) return p.tipo === "video" ? 16 / 9 : 4 / 5;
-  return Math.min(1.9, Math.max(0.6, p.largura / p.altura));
+const LIM_MIN = 0.6;
+const LIM_MAX = 1.9;
+const proporcaoReal = (p: PostAcervo, medida: number | null) => {
+  if (p.largura && p.altura) return p.largura / p.altura;
+  if (medida) return medida;
+  return p.tipo === "video" ? 16 / 9 : 4 / 5;
 };
+const proporcao = (p: PostAcervo, medida: number | null) => Math.min(LIM_MAX, Math.max(LIM_MIN, proporcaoReal(p, medida)));
 
 function Legenda({ texto, aoTag }: { texto: string; aoTag: (tag: string) => void }) {
   const [aberta, setAberta] = useState(false);
@@ -36,6 +40,8 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
   const { data: pastas = [] } = usePastas();
   const menuRef = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  // Artes antigas sem largura/altura gravadas: a proporção real vem da própria imagem quando carrega.
+  const [medida, setMedida] = useState<number | null>(null);
   const hue = matizDe(post.autor.nome);
   const ocupado = editar.isPending || excluir.isPending;
 
@@ -97,8 +103,8 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
 
       <button
         type="button"
-        className="ac-midia"
-        style={{ aspectRatio: String(proporcao(post)) }}
+        className={clsx("ac-midia", proporcaoReal(post, medida) < LIM_MIN - 0.02 || proporcaoReal(post, medida) > LIM_MAX + 0.02 ? "inteira" : "")}
+        style={{ aspectRatio: String(proporcao(post, medida)), ["--ac-fundo" as string]: post.tipo === "imagem" ? `url("${urlMidia(post.url)}")` : undefined }}
         onClick={() => aoAbrir(post)}
         onPointerEnter={() => { void video.current?.play().catch(() => {}); }}
         onPointerLeave={() => { video.current?.pause(); }}
@@ -110,7 +116,7 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
             <span className="ac-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span>
           </>
         ) : (
-          <img src={urlMidia(post.url)} alt={post.legenda ? post.legenda.slice(0, 120) : `Arte de ${post.autor.nome}`} loading="lazy" decoding="async" />
+          <img src={urlMidia(post.url)} alt={post.legenda ? post.legenda.slice(0, 120) : `Arte de ${post.autor.nome}`} loading="lazy" decoding="async" onLoad={(e) => { if (!post.largura || !post.altura) setMedida(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight); }} />
         )}
         <span className="ac-ampliar" aria-hidden="true"><Maximize2 size={15} /></span>
       </button>
