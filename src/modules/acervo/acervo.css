@@ -205,3 +205,34 @@
   .acervo *, .acervo *::before, .acervo *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .ac-card:hover { transform: none; }
 }
+
+/* ---------- pastas ---------- */
+.ac-caminho { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; color: var(--ac-suave); font-size: 0.92rem; font-weight: 600; }
+.ac-caminho > button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(160, 182, 255, 0.12); color: var(--ac-tinta); font: inherit; font-weight: 700; cursor: pointer; }
+.ac-caminho > button:hover { background: rgba(160, 182, 255, 0.22); color: #fff; }
+.ac-caminho .atual { color: #fff; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; margin-left: 4px; }
+.ac-caminho .ac-caminho-acoes { margin-left: auto; display: flex; gap: 4px; }
+.ac-pastas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin: 0 0 30px; }
+.ac-pasta { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 10px 14px 10px 10px; border: 1px solid var(--ac-linha); border-radius: 20px; background: var(--ac-vidro); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); color: var(--ac-tinta); font: inherit; text-align: left; cursor: pointer; transition: transform 180ms var(--ease-out, ease-out), border-color 200ms, box-shadow 240ms, background-color 200ms; }
+.ac-pasta:hover { transform: translateY(-2px); border-color: var(--ac-linha-forte); background: var(--ac-vidro-forte); box-shadow: 0 16px 40px -18px rgba(118, 134, 255, 0.7); }
+.ac-pasta-capa { position: relative; flex: none; display: grid; place-items: center; width: 62px; height: 62px; border-radius: 14px; overflow: hidden; color: var(--ac-ion); background: linear-gradient(145deg, rgba(118, 134, 255, 0.28), rgba(46, 197, 255, 0.14)); box-shadow: inset 0 0 0 1px var(--ac-linha-forte); }
+.ac-pasta-capa img, .ac-pasta-capa video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ac-pasta-play { position: absolute; right: 5px; bottom: 5px; color: #fff; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8)); }
+.ac-pasta-txt { display: grid; gap: 3px; min-width: 0; }
+.ac-pasta-txt strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 0.98rem; }
+.ac-pasta-txt small { color: var(--ac-suave); font-size: 0.8rem; }
+.ac-pasta.nova { border-style: dashed; border-color: var(--ac-linha-forte); background: transparent; }
+.ac-pasta.nova .ac-pasta-capa { box-shadow: none; background: rgba(160, 182, 255, 0.1); }
+.ac-pasta:focus-visible { outline: 2px solid var(--ac-ion); outline-offset: 2px; }
+.ac-subtitulo { margin: 0 0 14px; font-family: var(--font-display); font-size: 1.05rem; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+.ac-pequena { width: min(440px, 100%); }
+.ac-entrada { width: 100%; height: 44px; padding: 0 14px; border: 0; border-radius: 14px; color: var(--ac-tinta); background: rgba(6, 9, 25, 0.62); box-shadow: inset 0 0 0 1px var(--ac-linha-forte); font: inherit; font-size: 0.95rem; }
+select.ac-entrada { color-scheme: dark; }
+.ac-entrada:focus-visible { outline: 2px solid var(--ac-ion); outline-offset: 2px; }
+.ac-aviso-texto { margin: 0; color: var(--ac-suave); line-height: 1.55; }
+.ac-popover-titulo { margin: 4px 12px 6px; color: var(--ac-suave); font-size: 0.78rem; font-weight: 700; }
+.ac-popover-vazio { margin: 6px 12px 8px; max-width: 24ch; color: var(--ac-suave); font-size: 0.82rem; line-height: 1.4; }
+.ac-popover-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.ac-popover button:disabled { opacity: 0.6; cursor: default; }
+.ac-atual { margin-left: auto; color: var(--ac-ion); }
+@media (max-width: 640px) { .ac-pastas { grid-template-columns: 1fr 1fr; gap: 10px; } .ac-pasta-capa { width: 48px; height: 48px; } }

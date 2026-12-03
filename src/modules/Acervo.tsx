@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clsx } from "clsx";
-import { AlertTriangle, ImagePlus, Images, Orbit, RefreshCw, Search, Video, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, FolderOpen, ImagePlus, Images, Orbit, Pencil, RefreshCw, Search, Trash2, Video, X } from "lucide-react";
 import { errorMessage } from "../services/api";
 import Galaxia from "./acervo/Galaxia";
+import { DialogoExcluirPasta, DialogoPasta, NovaPastaCartao, PastaCartao } from "./acervo/Pastas";
 import PostCard from "./acervo/PostCard";
 import Publicar from "./acervo/Publicar";
 import Visualizador from "./acervo/Visualizador";
-import { useAcervo, usePodePublicar } from "./acervo/api";
+import { useAcervo, usePastas, usePodePublicar } from "./acervo/api";
 import "./acervo/acervo.css";
 
 type Filtro = "tudo" | "imagem" | "video";
@@ -26,7 +27,10 @@ export default function Acervo() {
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<number | null>(null);
   const [publicando, setPublicando] = useState(false);
+  const [pastaAtual, setPastaAtual] = useState<number | null>(null);
+  const [dialogoPasta, setDialogoPasta] = useState<"nova" | "renomear" | "excluir" | null>(null);
   const { data, isLoading, error, refetch, isFetching } = useAcervo();
+  const { data: pastas = [], isSuccess: pastasOk } = usePastas();
   const { data: eu } = usePodePublicar();
   const podePublicar = !!eu?.podePublicar;
 
@@ -54,15 +58,27 @@ export default function Acervo() {
   }, [grade]);
 
   const todos = data?.itens ?? [];
+  const pasta = pastas.find((f) => f.id === pastaAtual) ?? null;
+  const buscando = busca.trim() !== "";
+  // dentro de uma pasta, só o que é dela; na raiz, só o que está solto; a busca olha o Acervo inteiro
+  const escopo = useMemo(
+    () => (buscando ? todos : todos.filter((p) => (pasta ? p.pastaId === pasta.id : p.pastaId == null || !pastas.some((f) => f.id === p.pastaId)))),
+    [todos, buscando, pasta, pastas],
+  );
   const visiveis = useMemo(() => {
     const q = sem(busca.trim());
-    return todos.filter((p) => (filtro === "tudo" || p.tipo === filtro) && (!q || sem(`${p.legenda} ${p.autor.nome}`).includes(q)));
-  }, [todos, filtro, busca]);
+    return escopo.filter((p) => (filtro === "tudo" || p.tipo === filtro) && (!q || sem(`${p.legenda} ${p.autor.nome}`).includes(q)));
+  }, [escopo, filtro, busca]);
   const indiceAberto = aberto == null ? -1 : visiveis.findIndex((p) => p.id === aberto);
-  const contagem = { imagem: todos.filter((p) => p.tipo === "imagem").length, video: todos.filter((p) => p.tipo === "video").length };
+  const contagem = { imagem: escopo.filter((p) => p.tipo === "imagem").length, video: escopo.filter((p) => p.tipo === "video").length };
 
   // se a publicação aberta sumir (excluída), fecha o visualizador
   useEffect(() => { if (aberto != null && indiceAberto < 0) setAberto(null); }, [aberto, indiceAberto]);
+
+  // a pasta aberta foi apagada (por outra pessoa): volta para o início
+  useEffect(() => { if (pastaAtual != null && pastasOk && !pasta) setPastaAtual(null); }, [pastaAtual, pastasOk, pasta]);
+  const abrirPasta = (id: number | null) => { setPastaAtual(id); setFiltro("tudo"); rolador?.scrollTo({ top: 0 }); };
+  const mostrarPastas = !buscando && pastaAtual == null && (pastas.length > 0 || podePublicar);
 
   const aoTag = (tag: string) => { setBusca(tag); setFiltro("tudo"); rolador?.scrollTo({ top: 0, behavior: "smooth" }); };
   const mensagem = error ? errorMessage(error) : "";
@@ -89,18 +105,41 @@ export default function Acervo() {
           )}
         </header>
 
+        {pasta && !buscando && (
+          <nav className="ac-caminho" aria-label="Pasta atual">
+            <button type="button" onClick={() => abrirPasta(null)}><FolderOpen size={15} /> Acervo</button>
+            <ChevronRight size={16} aria-hidden="true" />
+            <span className="atual">{pasta.nome}</span>
+            {podePublicar && (
+              <span className="ac-caminho-acoes">
+                <button type="button" className="ac-icone" aria-label="Renomear pasta" title="Renomear pasta" onClick={() => setDialogoPasta("renomear")}><Pencil size={16} /></button>
+                <button type="button" className="ac-icone" aria-label="Excluir pasta" title="Excluir pasta" onClick={() => setDialogoPasta("excluir")}><Trash2 size={16} /></button>
+              </span>
+            )}
+          </nav>
+        )}
+
+        {mostrarPastas && (
+          <section className="ac-pastas" aria-label="Pastas">
+            {pastas.map((f) => <PastaCartao key={f.id} pasta={f} aoAbrir={abrirPasta} />)}
+            {podePublicar && <NovaPastaCartao aoClicar={() => setDialogoPasta("nova")} />}
+          </section>
+        )}
+
+        {mostrarPastas && todos.some((p) => p.pastaId == null) && <h2 className="ac-subtitulo">Publicações</h2>}
+
         <div className="ac-barra">
           <div className="ac-filtros" role="tablist" aria-label="Tipo de mídia">
             {FILTROS.map(([id, nome, Icone]) => (
               <button key={id} type="button" role="tab" aria-selected={filtro === id} className={clsx(filtro === id && "on")} onClick={() => setFiltro(id)}>
                 <Icone size={15} /> {nome}
-                <small>{id === "tudo" ? todos.length : contagem[id]}</small>
+                <small>{id === "tudo" ? escopo.length : contagem[id]}</small>
               </button>
             ))}
           </div>
           <label className="ac-busca">
             <Search size={16} aria-hidden="true" />
-            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por legenda, #hashtag ou autor" aria-label="Buscar no Acervo" />
+            <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={pasta ? "Buscar no Acervo todo: legenda, #hashtag ou autor" : "Buscar por legenda, #hashtag ou autor"} aria-label="Buscar no Acervo" />
             {busca && <button type="button" aria-label="Limpar busca" onClick={() => setBusca("")}><X size={15} /></button>}
           </label>
           <button type="button" className="ac-icone" aria-label="Atualizar" title="Atualizar" onClick={() => void refetch()} disabled={isFetching}>
@@ -119,10 +158,16 @@ export default function Acervo() {
             <p>{mensagem}</p>
             <button type="button" className="ac-botao" onClick={() => void refetch()}>Tentar de novo</button>
           </div>
-        ) : visiveis.length === 0 ? (
+        ) : visiveis.length === 0 && !buscando && !pasta && filtro === "tudo" && pastas.length > 0 ? null : visiveis.length === 0 ? (
           <div className="ac-vazio">
             <Orbit size={34} />
-            {todos.length === 0 ? (
+            {escopo.length === 0 && pasta ? (
+              <>
+                <h2>Esta pasta está vazia</h2>
+                <p>{podePublicar ? "Publique uma arte aqui ou mova publicações existentes pelo menu “⋯” de cada uma." : "Quando o design colocar algo aqui, aparece nesta pasta."}</p>
+                {podePublicar && <button type="button" className="ac-botao grande" onClick={() => setPublicando(true)}><ImagePlus size={18} /> Nova publicação</button>}
+              </>
+            ) : todos.length === 0 ? (
               <>
                 <h2>{podePublicar ? "Publique a primeira arte" : "O Acervo ainda está vazio"}</h2>
                 <p>{podePublicar ? "Suas imagens e vídeos aparecem aqui para toda a equipe ver e baixar." : "Quando o design publicar uma arte ou um vídeo, ele aparece aqui."}</p>
@@ -150,7 +195,10 @@ export default function Acervo() {
       {indiceAberto >= 0 && (
         <Visualizador posts={visiveis} indice={indiceAberto} aoMudar={(i) => setAberto(visiveis[i]?.id ?? null)} aoFechar={() => setAberto(null)} aoTag={aoTag} />
       )}
-      {publicando && <Publicar aoFechar={() => setPublicando(false)} />}
+      {publicando && <Publicar aoFechar={() => setPublicando(false)} pastaInicial={pasta?.id ?? null} />}
+      {dialogoPasta === "nova" && <DialogoPasta aoFechar={() => setDialogoPasta(null)} aoSalvar={abrirPasta} />}
+      {dialogoPasta === "renomear" && pasta && <DialogoPasta pasta={pasta} aoFechar={() => setDialogoPasta(null)} />}
+      {dialogoPasta === "excluir" && pasta && <DialogoExcluirPasta pasta={pasta} aoFechar={() => setDialogoPasta(null)} aoExcluida={() => setPastaAtual(null)} />}
     </div>
   );
 }

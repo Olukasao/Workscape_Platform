@@ -10,6 +10,7 @@ export interface PostAcervo {
   criadoEm: string;
   atualizadoEm: string;
   fixado: boolean;
+  pastaId: number | null;
   largura: number | null;
   altura: number | null;
   tamanho: number;
@@ -19,6 +20,12 @@ export interface PostAcervo {
   curtidas: number;
   curtiu: boolean;
   podeEditar: boolean;
+}
+export interface PastaAcervo {
+  id: number;
+  nome: string;
+  total: number;
+  capa: { tipo: "imagem" | "video"; url: string } | null;
 }
 interface Lista { itens: PostAcervo[]; expiraEm: number }
 
@@ -35,6 +42,43 @@ export function useAcervo() {
     refetchInterval: 90_000,
     staleTime: 30_000,
     retry: false,
+  });
+}
+
+const CHAVE_PASTAS = ["acervo", "pastas"] as const;
+
+export function usePastas() {
+  return useQuery({
+    queryKey: CHAVE_PASTAS,
+    queryFn: async () => (await api.get<{ itens: PastaAcervo[] }>("/acervo/pastas")).data.itens,
+    refetchInterval: 90_000,
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
+export function useCriarPasta() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (nome: string) => (await api.post<PastaAcervo>("/acervo/pastas", { nome })).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE_PASTAS }),
+  });
+}
+
+export function useRenomearPasta() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: number; nome: string }) => (await api.patch<{ id: number; nome: string }>(`/acervo/pastas/${v.id}`, { nome: v.nome })).data,
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVE_PASTAS }),
+  });
+}
+
+export function useExcluirPasta() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => { await api.delete(`/acervo/pastas/${id}`); return id; },
+    // as publicações da pasta voltam para a raiz: recarrega as duas listas
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: CHAVE_PASTAS }), qc.invalidateQueries({ queryKey: CHAVE })]),
   });
 }
 
@@ -57,26 +101,33 @@ const ordenar = (itens: PostAcervo[]) => [...itens].sort((a, b) => Number(b.fixa
 export function usePublicar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { arquivo: File; legenda: string; largura?: number; altura?: number }) => {
+    mutationFn: async (v: { arquivo: File; legenda: string; largura?: number; altura?: number; pastaId?: number | null }) => {
       const form = new FormData();
+      if (v.pastaId) form.append("pastaId", String(v.pastaId));
       form.append("legenda", v.legenda);
       if (v.largura) form.append("largura", String(v.largura));
       if (v.altura) form.append("altura", String(v.altura));
       form.append("arquivo", v.arquivo);
       return (await api.post<PostAcervo>("/acervo/posts", form, { timeout: 15 * 60_000 })).data;
     },
-    onSuccess: (novo) => trocar(qc, (itens) => ordenar([novo, ...itens.filter((p) => p.id !== novo.id)])),
+    onSuccess: (novo) => {
+      trocar(qc, (itens) => ordenar([novo, ...itens.filter((p) => p.id !== novo.id)]));
+      void qc.invalidateQueries({ queryKey: CHAVE_PASTAS });
+    },
   });
 }
 
 export function useEditar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { id: number; legenda?: string; fixado?: boolean }) => {
+    mutationFn: async (v: { id: number; legenda?: string; fixado?: boolean; pastaId?: number | null }) => {
       const { id, ...corpo } = v;
       return (await api.patch<PostAcervo>(`/acervo/posts/${id}`, corpo)).data;
     },
-    onSuccess: (p) => trocar(qc, (itens) => ordenar(itens.map((x) => (x.id === p.id ? p : x)))),
+    onSuccess: (p) => {
+      trocar(qc, (itens) => ordenar(itens.map((x) => (x.id === p.id ? p : x))));
+      void qc.invalidateQueries({ queryKey: CHAVE_PASTAS });
+    },
   });
 }
 
@@ -84,7 +135,10 @@ export function useExcluir() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => { await api.delete(`/acervo/posts/${id}`); return id; },
-    onSuccess: (id) => trocar(qc, (itens) => itens.filter((p) => p.id !== id)),
+    onSuccess: (id) => {
+      trocar(qc, (itens) => itens.filter((p) => p.id !== id));
+      void qc.invalidateQueries({ queryKey: CHAVE_PASTAS });
+    },
   });
 }
 

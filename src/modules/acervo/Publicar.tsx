@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { clsx } from "clsx";
 import { AlertTriangle, Check, FileVideo, ImagePlus, Loader2, UploadCloud, X } from "lucide-react";
 import { errorMessage } from "../../services/api";
-import { tamanhoLegivel, usePublicar } from "./api";
+import { tamanhoLegivel, usePastas, usePublicar } from "./api";
 
 type Estado = "espera" | "enviando" | "ok" | "erro";
 interface Item { id: number; arquivo: File; previa: string; tipo: "imagem" | "video"; largura?: number; altura?: number; estado: Estado; erro?: string }
@@ -31,8 +31,10 @@ function medir(arquivo: File, tipo: "imagem" | "video", url: string): Promise<{ 
 }
 
 /** Janela "Nova publicação": arraste ou escolha arquivos, escreva a legenda e publique. */
-export default function Publicar({ aoFechar }: { aoFechar: () => void }) {
+export default function Publicar({ aoFechar, pastaInicial = null }: { aoFechar: () => void; pastaInicial?: number | null }) {
   const publicar = usePublicar();
+  const { data: pastas = [] } = usePastas();
+  const [pastaId, setPastaId] = useState<number | null>(pastaInicial);
   const [itens, setItens] = useState<Item[]>([]);
   const [legenda, setLegenda] = useState("");
   const [arrastando, setArrastando] = useState(false);
@@ -87,7 +89,7 @@ export default function Publicar({ aoFechar }: { aoFechar: () => void }) {
     for (const item of itensRef.current.filter((i) => i.estado !== "ok")) {
       marcar(item.id, { estado: "enviando", erro: undefined });
       try {
-        await publicar.mutateAsync({ arquivo: item.arquivo, legenda: legenda.trim(), largura: item.largura, altura: item.altura });
+        await publicar.mutateAsync({ arquivo: item.arquivo, legenda: legenda.trim(), pastaId, largura: item.largura, altura: item.altura });
         marcar(item.id, { estado: "ok" });
       } catch (e) {
         falhou = true;
@@ -146,6 +148,16 @@ export default function Publicar({ aoFechar }: { aoFechar: () => void }) {
           <textarea value={legenda} onChange={(e) => setLegenda(e.target.value)} maxLength={2200} rows={4} placeholder="Conte o que é, para qual campanha, onde usar… Use #hashtags para a equipe achar depois." disabled={enviando} />
           <small>{legenda.length}/2200</small>
         </label>
+
+        {pastas.length > 0 && (
+          <label className="ac-campo">
+            <span>Pasta</span>
+            <select className="ac-entrada" value={pastaId ?? ""} onChange={(e) => setPastaId(e.target.value ? Number(e.target.value) : null)} disabled={enviando}>
+              <option value="">Sem pasta (início do Acervo)</option>
+              {pastas.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+            </select>
+          </label>
+        )}
 
         <footer>
           <button type="button" className="ac-botao suave" onClick={fechar} disabled={enviando}>Cancelar</button>

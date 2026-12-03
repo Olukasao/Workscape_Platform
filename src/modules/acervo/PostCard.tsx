@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { clsx } from "clsx";
-import { Check, Download, Heart, Maximize2, MoreHorizontal, Pencil, Pin, PinOff, Play, Trash2, X } from "lucide-react";
-import { dataCompleta, iniciais, matizDe, partesDaLegenda, tempoRelativo, urlMidia, useCurtir, useEditar, useExcluir, type PostAcervo } from "./api";
+import { Check, Download, Heart, Maximize2, FolderInput, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Play, Trash2, X } from "lucide-react";
+import { dataCompleta, iniciais, matizDe, partesDaLegenda, tempoRelativo, urlMidia, useCurtir, useEditar, useExcluir, usePastas, type PostAcervo } from "./api";
 
 /** Proporção da arte, com limites para que uma imagem muito alta ou muito larga não quebre a coluna. */
 const proporcao = (p: PostAcervo) => {
@@ -32,6 +32,8 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
   const [editando, setEditando] = useState(false);
   const [rascunho, setRascunho] = useState(post.legenda);
   const [confirma, setConfirma] = useState(false);
+  const [mover, setMover] = useState(false);
+  const { data: pastas = [] } = usePastas();
   const menuRef = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const hue = matizDe(post.autor.nome);
@@ -39,8 +41,8 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
 
   useEffect(() => {
     if (!menu) return;
-    const fora = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    const fora = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) { setMenu(false); setMover(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setMover(false); } };
     document.addEventListener("mousedown", fora);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", fora); document.removeEventListener("keydown", esc); };
@@ -66,11 +68,27 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
             </button>
             {menu && (
               <div className="ac-popover" role="menu">
+                {mover ? (
+                  <>
+                    <p className="ac-popover-titulo">Mover para</p>
+                    <button role="menuitem" type="button" disabled={post.pastaId == null} onClick={() => { setMenu(false); setMover(false); editar.mutate({ id: post.id, pastaId: null }); }}>
+                      <FolderOpen size={15} /> Sem pasta{post.pastaId == null && <Check size={14} className="ac-atual" />}
+                    </button>
+                    {pastas.map((f) => (
+                      <button key={f.id} role="menuitem" type="button" disabled={post.pastaId === f.id} onClick={() => { setMenu(false); setMover(false); editar.mutate({ id: post.id, pastaId: f.id }); }}>
+                        <FolderOpen size={15} /> <span className="ac-popover-nome">{f.nome}</span>{post.pastaId === f.id && <Check size={14} className="ac-atual" />}
+                      </button>
+                    ))}
+                    {pastas.length === 0 && <p className="ac-popover-vazio">Crie uma pasta no topo da página.</p>}
+                  </>
+                ) : (<>
                 <button role="menuitem" type="button" onClick={() => { setMenu(false); setRascunho(post.legenda); setEditando(true); }}><Pencil size={15} /> Editar legenda</button>
                 <button role="menuitem" type="button" onClick={() => { setMenu(false); editar.mutate({ id: post.id, fixado: !post.fixado }); }}>
                   {post.fixado ? <><PinOff size={15} /> Desafixar</> : <><Pin size={15} /> Fixar no topo</>}
                 </button>
+                <button role="menuitem" type="button" onClick={() => setMover(true)}><FolderInput size={15} /> Mover para pasta…</button>
                 <button role="menuitem" type="button" className="perigo" onClick={() => { setMenu(false); setConfirma(true); }}><Trash2 size={15} /> Excluir</button>
+                </>)}
               </div>
             )}
           </div>
