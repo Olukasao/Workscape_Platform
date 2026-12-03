@@ -11,6 +11,7 @@ export interface PostAcervo {
   atualizadoEm: string;
   fixado: boolean;
   pastaId: number | null;
+  marca?: string | null;
   largura: number | null;
   altura: number | null;
   tamanho: number;
@@ -106,9 +107,10 @@ const ordenar = (itens: PostAcervo[]) => [...itens].sort((a, b) => Number(b.fixa
 export function usePublicar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { arquivo: File; legenda: string; largura?: number; altura?: number; pastaId?: number | null }) => {
+    mutationFn: async (v: { arquivo: File; legenda: string; largura?: number; altura?: number; pastaId?: number | null; marca?: string | null }) => {
       const form = new FormData();
       if (v.pastaId) form.append("pastaId", String(v.pastaId));
+      if (v.marca) form.append("marca", v.marca);
       form.append("legenda", v.legenda);
       if (v.largura) form.append("largura", String(v.largura));
       if (v.altura) form.append("altura", String(v.altura));
@@ -125,7 +127,7 @@ export function usePublicar() {
 export function useEditar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { id: number; legenda?: string; fixado?: boolean; pastaId?: number | null }) => {
+    mutationFn: async (v: { id: number; legenda?: string; fixado?: boolean; pastaId?: number | null; marca?: string | null }) => {
       const { id, ...corpo } = v;
       return (await api.patch<PostAcervo>(`/acervo/posts/${id}`, corpo)).data;
     },

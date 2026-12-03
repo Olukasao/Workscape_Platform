@@ -54,3 +54,11 @@ export function aplicarRefino<T extends { id: number; nomeOriginal: string; cria
   if (r.ordem === "curtidas") return lista.sort((a, b) => b.curtidas - a.curtidas || b.id - a.id);
   return lista.sort((a, b) => Number(b.fixado) - Number(a.fixado) || b.id - a.id);
 }
+
+/** Empresas do grupo que podem marcar uma publicação (mesmas chaves do servidor). */
+export type Marca = "acessanet" | "projecta";
+export const MARCAS: Array<{ id: Marca; nome: string }> = [
+  { id: "acessanet", nome: "AcessaNet" },
+  { id: "projecta", nome: "Projecta Empreendimentos" },
+];
+export const nomeDaMarca = (id: string | null | undefined) => MARCAS.find((m) => m.id === id)?.nome ?? "";

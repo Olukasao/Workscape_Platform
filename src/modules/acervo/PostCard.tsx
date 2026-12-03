@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { clsx } from "clsx";
-import { Check, Download, Heart, Maximize2, FolderInput, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Play, Trash2, X } from "lucide-react";
+import { Building2, Check, Download, Heart, Maximize2, FolderInput, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Play, Trash2, X } from "lucide-react";
+import { MARCAS, nomeDaMarca } from "./formatos";
 import { dataCompleta, iniciais, matizDe, partesDaLegenda, tempoRelativo, urlMidia, useCurtir, useEditar, useExcluir, usePastas, type PostAcervo } from "./api";
 
 /** Proporção da arte, com limites para que uma imagem muito alta ou muito larga não quebre a coluna. */
@@ -37,6 +38,7 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
   const [rascunho, setRascunho] = useState(post.legenda);
   const [confirma, setConfirma] = useState(false);
   const [mover, setMover] = useState(false);
+  const [empresa, setEmpresa] = useState(false);
   const { data: pastas = [] } = usePastas();
   const menuRef = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -47,8 +49,8 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
 
   useEffect(() => {
     if (!menu) return;
-    const fora = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) { setMenu(false); setMover(false); } };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setMover(false); } };
+    const fora = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) { setMenu(false); setMover(false); setEmpresa(false); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); setMover(false); setEmpresa(false); } };
     document.addEventListener("mousedown", fora);
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", fora); document.removeEventListener("keydown", esc); };
@@ -74,7 +76,19 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
             </button>
             {menu && (
               <div className="ac-popover" role="menu">
-                {mover ? (
+                {empresa ? (
+                  <>
+                    <p className="ac-popover-titulo">Empresa</p>
+                    <button role="menuitem" type="button" disabled={!post.marca} onClick={() => { setMenu(false); setEmpresa(false); editar.mutate({ id: post.id, marca: null }); }}>
+                      <Building2 size={15} /> Sem empresa{!post.marca && <Check size={14} className="ac-atual" />}
+                    </button>
+                    {MARCAS.map((m) => (
+                      <button key={m.id} role="menuitem" type="button" disabled={post.marca === m.id} onClick={() => { setMenu(false); setEmpresa(false); editar.mutate({ id: post.id, marca: m.id }); }}>
+                        <Building2 size={15} /> <span className="ac-popover-nome">{m.nome}</span>{post.marca === m.id && <Check size={14} className="ac-atual" />}
+                      </button>
+                    ))}
+                  </>
+                ) : mover ? (
                   <>
                     <p className="ac-popover-titulo">Mover para</p>
                     <button role="menuitem" type="button" disabled={post.pastaId == null} onClick={() => { setMenu(false); setMover(false); editar.mutate({ id: post.id, pastaId: null }); }}>
@@ -93,6 +107,7 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
                   {post.fixado ? <><PinOff size={15} /> Desafixar</> : <><Pin size={15} /> Fixar no topo</>}
                 </button>
                 <button role="menuitem" type="button" onClick={() => setMover(true)}><FolderInput size={15} /> Mover para pasta…</button>
+                <button role="menuitem" type="button" onClick={() => setEmpresa(true)}><Building2 size={15} /> Empresa…</button>
                 <button role="menuitem" type="button" className="perigo" onClick={() => { setMenu(false); setConfirma(true); }}><Trash2 size={15} /> Excluir</button>
                 </>)}
               </div>

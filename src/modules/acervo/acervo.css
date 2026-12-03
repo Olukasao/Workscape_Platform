@@ -253,3 +253,10 @@ select.ac-entrada { color-scheme: dark; }
 .ac-chip:focus-visible { outline: 2px solid var(--ac-ion); outline-offset: 2px; }
 
 .ac-topo-acoes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* abas por empresa */
+.ac-empresas { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.ac-empresas button { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(160, 182, 255, 0.1); box-shadow: inset 0 0 0 1px var(--ac-linha-forte); color: var(--ac-suave); font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: background-color 180ms, color 180ms; }
+.ac-empresas button:hover { color: var(--ac-tinta); }
+.ac-empresas button.on { color: #07102e; background: linear-gradient(135deg, #8fe3ff, #9d8cff 70%, #ffb3d1); box-shadow: none; }
+.ac-empresas small { font-size: 0.74rem; opacity: 0.75; }

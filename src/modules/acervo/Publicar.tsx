@@ -3,6 +3,7 @@ import { clsx } from "clsx";
 import { AlertTriangle, Check, FileVideo, ImagePlus, Loader2, UploadCloud, X } from "lucide-react";
 import { errorMessage } from "../../services/api";
 import { tamanhoLegivel, usePastas, usePublicar } from "./api";
+import { MARCAS } from "./formatos";
 
 type Estado = "espera" | "enviando" | "ok" | "erro";
 interface Item { id: number; arquivo: File; previa: string; tipo: "imagem" | "video"; largura?: number; altura?: number; estado: Estado; erro?: string }
@@ -35,6 +36,7 @@ export default function Publicar({ aoFechar, pastaInicial = null }: { aoFechar: 
   const publicar = usePublicar();
   const { data: pastas = [] } = usePastas();
   const [pastaId, setPastaId] = useState<number | null>(pastaInicial);
+  const [marca, setMarca] = useState<string>("");
   const [itens, setItens] = useState<Item[]>([]);
   const [legenda, setLegenda] = useState("");
   const [arrastando, setArrastando] = useState(false);
@@ -89,7 +91,7 @@ export default function Publicar({ aoFechar, pastaInicial = null }: { aoFechar: 
     for (const item of itensRef.current.filter((i) => i.estado !== "ok")) {
       marcar(item.id, { estado: "enviando", erro: undefined });
       try {
-        await publicar.mutateAsync({ arquivo: item.arquivo, legenda: legenda.trim(), pastaId, largura: item.largura, altura: item.altura });
+        await publicar.mutateAsync({ arquivo: item.arquivo, legenda: legenda.trim(), pastaId, marca: marca || null, largura: item.largura, altura: item.altura });
         marcar(item.id, { estado: "ok" });
       } catch (e) {
         falhou = true;
@@ -147,6 +149,14 @@ export default function Publicar({ aoFechar, pastaInicial = null }: { aoFechar: 
           <span>Legenda{itens.length > 1 ? " (a mesma para todas)" : ""}</span>
           <textarea value={legenda} onChange={(e) => setLegenda(e.target.value)} maxLength={2200} rows={4} placeholder="Conte o que é, para qual campanha, onde usar… Use #hashtags para a equipe achar depois." disabled={enviando} />
           <small>{legenda.length}/2200</small>
+        </label>
+
+        <label className="ac-campo">
+          <span>Empresa</span>
+          <select className="ac-entrada" value={marca} onChange={(e) => setMarca(e.target.value)} disabled={enviando}>
+            <option value="">Sem empresa</option>
+            {MARCAS.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
         </label>
 
         {pastas.length > 0 && (

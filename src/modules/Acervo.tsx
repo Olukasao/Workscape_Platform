@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clsx } from "clsx";
-import { AlertTriangle, ChevronRight, Sparkles, FolderOpen, ImagePlus, Images, Orbit, Pencil, RefreshCw, Search, Trash2, Video, X } from "lucide-react";
+import { AlertTriangle, Building2, ChevronRight, Sparkles, FolderOpen, ImagePlus, Images, Orbit, Pencil, RefreshCw, Search, Trash2, Video, X } from "lucide-react";
 import { errorMessage } from "../services/api";
 import Galaxia from "./acervo/Galaxia";
 import { passosTourAcervo, TOUR_ACERVO } from "../tour/passosAcervo";
@@ -10,7 +10,7 @@ import { DialogoExcluirPasta, DialogoPasta, NovaPastaCartao, PastaCartao } from 
 import PostCard from "./acervo/PostCard";
 import Publicar from "./acervo/Publicar";
 import Visualizador from "./acervo/Visualizador";
-import { aplicarRefino, extensaoDe, REFINO_PADRAO, refinoAtivo, type Refino } from "./acervo/formatos";
+import { aplicarRefino, extensaoDe, MARCAS, REFINO_PADRAO, refinoAtivo, type Refino } from "./acervo/formatos";
 import { useAcervo, usePastas, usePodePublicar } from "./acervo/api";
 import "./acervo/acervo.css";
 
@@ -28,6 +28,7 @@ export default function Acervo() {
   const [colunas, setColunas] = useState(3);
   const [rolador, setRolador] = useState<HTMLElement | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("tudo");
+  const [empresa, setEmpresa] = useState<string>("todas");
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<number | null>(null);
   const [publicando, setPublicando] = useState(false);
@@ -73,9 +74,20 @@ export default function Acervo() {
   const pasta = pastas.find((f) => f.id === pastaAtual) ?? null;
   const buscando = busca.trim() !== "";
   // dentro de uma pasta, só o que é dela; na raiz, só o que está solto; a busca olha o Acervo inteiro
-  const escopo = useMemo(
+  const escopoPasta = useMemo(
     () => (buscando ? todos : todos.filter((p) => (pasta ? p.pastaId === pasta.id : p.pastaId == null || !pastas.some((f) => f.id === p.pastaId)))),
     [todos, buscando, pasta, pastas],
+  );
+  // abas por empresa: só aparecem as que têm publicação (e "Sem empresa" quando há as duas situações)
+  const abasEmpresa = useMemo(() => {
+    const com = MARCAS.filter((m) => escopoPasta.some((p) => p.marca === m.id));
+    const sem = escopoPasta.some((p) => !p.marca);
+    return com.length === 0 ? [] : [...com.map((m) => ({ id: m.id as string, nome: m.nome })), ...(sem ? [{ id: "sem", nome: "Sem empresa" }] : [])];
+  }, [escopoPasta]);
+  const empresaAtiva = empresa === "todas" || abasEmpresa.some((a) => a.id === empresa) ? empresa : "todas";
+  const escopo = useMemo(
+    () => (empresaAtiva === "todas" ? escopoPasta : escopoPasta.filter((p) => (empresaAtiva === "sem" ? !p.marca : p.marca === empresaAtiva))),
+    [escopoPasta, empresaAtiva],
   );
   const visiveis = useMemo(() => {
     const q = sem(busca.trim());
@@ -145,6 +157,17 @@ export default function Acervo() {
         )}
 
         {mostrarPastas && todos.some((p) => p.pastaId == null) && <h2 className="ac-subtitulo">Publicações</h2>}
+
+        {abasEmpresa.length > 0 && (
+          <div className="ac-empresas" role="tablist" aria-label="Empresa">
+            {[{ id: "todas", nome: "Todas as empresas" }, ...abasEmpresa].map((a) => (
+              <button key={a.id} type="button" role="tab" aria-selected={empresaAtiva === a.id} className={clsx(empresaAtiva === a.id && "on")} onClick={() => setEmpresa(a.id)}>
+                {a.id !== "todas" && a.id !== "sem" && <Building2 size={14} />} {a.nome}
+                <small>{a.id === "todas" ? escopoPasta.length : escopoPasta.filter((p) => (a.id === "sem" ? !p.marca : p.marca === a.id)).length}</small>
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="ac-barra" data-tour="acervo-barra">
           <div className="ac-filtros" role="tablist" aria-label="Tipo de mídia">
