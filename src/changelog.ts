@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.10",
+    data: "2026-12-03",
+    itens: [
+      "Acervo: imagens muito altas ou muito largas não ficam mais cortadas nos cards. Elas aparecem inteiras.",
+    ],
+  },
+  {
     versao: "0.7.9",
     data: "2026-12-03",
     itens: [
