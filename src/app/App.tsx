@@ -37,6 +37,7 @@ import {
   GraduationCap,
   Bot,
   Building2,
+  Sparkles,
 } from "lucide-react";
 import {
   useSession,
@@ -68,6 +69,7 @@ const SuporteRemoto = lazy(carregar.SuporteRemoto);
 const RoteadorCliente = lazy(carregar.RoteadorCliente);
 const Marketing = lazy(carregar.Marketing);
 const RoteadorPublico = lazy(carregar.RoteadorPublico);
+const Acervo = lazy(carregar.Acervo);
 const Escritorio3D = lazy(carregar.Escritorio3D);
 const Cursos = lazy(carregar.Cursos);
 const Chamados = lazy(carregar.Chamados);
@@ -371,6 +373,7 @@ function Shell() {
         ...(pode("cursos") ? [{ path: "/cursos", label: "Cursos", icon: GraduationCap }] : []),
         ...(pode("marketing") ? [{ path: "/marketing", label: "Marketing", icon: Megaphone }] : []),
         ...(pode("marketing") ? [{ path: "/roteador-publico", label: "Roteador público", icon: RouterIcon }] : []),
+        ...(pode("acervo") ? [{ path: "/acervo", label: "Acervo", icon: Sparkles, galaxia: true }] : []),
       ],
     },
     {
@@ -384,7 +387,7 @@ function Shell() {
     },
   ];
   // Função do setor: quem não tem o módulo liberado volta ao Início se abrir o endereço na mão ou por um atalho.
-  const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing", "retiradas"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
+  const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing", "acervo", "retiradas"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
   const rotaBloqueada = (!!moduloDaRota && !pode(moduloDaRota)) || (path.startsWith("/roteador-publico") && !pode("marketing"));
   useEffect(() => {
     if (rotaBloqueada) navigate("/", { replace: true });
@@ -498,6 +501,7 @@ function Shell() {
                     <Route path="/resumo" element={resumoDestacado ? <JanelaEmOutraTela kind="resumo" /> : <Resumo />} />
                     <Route path="/marketing" element={<Marketing />} />
                     <Route path="/roteador-publico" element={<RoteadorPublico />} />
+                    <Route path="/acervo" element={<Acervo />} />
                     {escritorioOk ? <Route path="/escritorio" element={<Escritorio3D />} /> : null}
                     <Route path="/cursos/*" element={<Cursos />} />
                     <Route path="/chamados" element={<Chamados />} />

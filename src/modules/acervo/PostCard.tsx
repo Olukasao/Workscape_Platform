@@ -1,0 +1,143 @@
+import { memo, useEffect, useRef, useState } from "react";
+import { clsx } from "clsx";
+import { Check, Download, Heart, Maximize2, MoreHorizontal, Pencil, Pin, PinOff, Play, Trash2, X } from "lucide-react";
+import { dataCompleta, iniciais, matizDe, partesDaLegenda, tempoRelativo, urlMidia, useCurtir, useEditar, useExcluir, type PostAcervo } from "./api";
+
+/** Proporção da arte, com limites para que uma imagem muito alta ou muito larga não quebre a coluna. */
+const proporcao = (p: PostAcervo) => {
+  if (!p.largura || !p.altura) return p.tipo === "video" ? 16 / 9 : 4 / 5;
+  return Math.min(1.9, Math.max(0.6, p.largura / p.altura));
+};
+
+function Legenda({ texto, aoTag }: { texto: string; aoTag: (tag: string) => void }) {
+  const [aberta, setAberta] = useState(false);
+  const longa = texto.length > 140 || texto.split("\n").length > 3;
+  return (
+    <div className="ac-legenda">
+      <p className={clsx(longa && !aberta && "curta")}>
+        {partesDaLegenda(texto).map((p, i) =>
+          p.tag ? <button key={i} type="button" className="ac-tag" onClick={() => aoTag(p.tag!)}>{p.t}</button> : <span key={i}>{p.t}</span>,
+        )}
+      </p>
+      {longa && <button type="button" className="ac-mais" onClick={() => setAberta((v) => !v)}>{aberta ? "ver menos" : "ver mais"}</button>}
+    </div>
+  );
+}
+
+function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: number; aoAbrir: (p: PostAcervo) => void; aoTag: (tag: string) => void }) {
+  const curtir = useCurtir();
+  const editar = useEditar();
+  const excluir = useExcluir();
+  const [menu, setMenu] = useState(false);
+  const [editando, setEditando] = useState(false);
+  const [rascunho, setRascunho] = useState(post.legenda);
+  const [confirma, setConfirma] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const hue = matizDe(post.autor.nome);
+  const ocupado = editar.isPending || excluir.isPending;
+
+  useEffect(() => {
+    if (!menu) return;
+    const fora = (e: MouseEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    document.addEventListener("mousedown", fora);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", fora); document.removeEventListener("keydown", esc); };
+  }, [menu]);
+
+  const salvar = () => {
+    editar.mutate({ id: post.id, legenda: rascunho.trim() }, { onSuccess: () => setEditando(false) });
+  };
+
+  return (
+    <article className={clsx("ac-card", post.fixado && "fixado")} style={{ ["--i" as string]: Math.min(indice, 11) }}>
+      <header className="ac-autor">
+        <span className="ac-avatar" style={{ ["--hue" as string]: hue }} aria-hidden="true">{iniciais(post.autor.nome)}</span>
+        <div className="ac-autor-txt">
+          <strong>{post.autor.nome}</strong>
+          <time dateTime={post.criadoEm} title={dataCompleta(post.criadoEm)}>{tempoRelativo(post.criadoEm)}</time>
+        </div>
+        {post.fixado && <span className="ac-fixo" title="Fixada no topo"><Pin size={13} /> Fixada</span>}
+        {post.podeEditar && (
+          <div className="ac-menu" ref={menuRef}>
+            <button type="button" className="ac-icone" aria-label="Opções da publicação" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+              <MoreHorizontal size={18} />
+            </button>
+            {menu && (
+              <div className="ac-popover" role="menu">
+                <button role="menuitem" type="button" onClick={() => { setMenu(false); setRascunho(post.legenda); setEditando(true); }}><Pencil size={15} /> Editar legenda</button>
+                <button role="menuitem" type="button" onClick={() => { setMenu(false); editar.mutate({ id: post.id, fixado: !post.fixado }); }}>
+                  {post.fixado ? <><PinOff size={15} /> Desafixar</> : <><Pin size={15} /> Fixar no topo</>}
+                </button>
+                <button role="menuitem" type="button" className="perigo" onClick={() => { setMenu(false); setConfirma(true); }}><Trash2 size={15} /> Excluir</button>
+              </div>
+            )}
+          </div>
+        )}
+      </header>
+
+      <button
+        type="button"
+        className="ac-midia"
+        style={{ aspectRatio: String(proporcao(post)) }}
+        onClick={() => aoAbrir(post)}
+        onPointerEnter={() => { void video.current?.play().catch(() => {}); }}
+        onPointerLeave={() => { video.current?.pause(); }}
+        aria-label={`Abrir ${post.tipo === "video" ? "vídeo" : "imagem"} de ${post.autor.nome}${post.legenda ? `: ${post.legenda.slice(0, 80)}` : ""}`}
+      >
+        {post.tipo === "video" ? (
+          <>
+            <video ref={video} src={`${urlMidia(post.url)}#t=0.1`} muted loop playsInline preload="metadata" />
+            <span className="ac-play" aria-hidden="true"><Play size={22} fill="currentColor" /></span>
+          </>
+        ) : (
+          <img src={urlMidia(post.url)} alt={post.legenda ? post.legenda.slice(0, 120) : `Arte de ${post.autor.nome}`} loading="lazy" decoding="async" />
+        )}
+        <span className="ac-ampliar" aria-hidden="true"><Maximize2 size={15} /></span>
+      </button>
+
+      <div className="ac-acoes">
+        <button
+          type="button"
+          className={clsx("ac-curtir", post.curtiu && "on")}
+          aria-pressed={post.curtiu}
+          aria-label={post.curtiu ? "Remover curtida" : "Curtir"}
+          onClick={() => curtir.mutate(post.id)}
+        >
+          <Heart size={19} fill={post.curtiu ? "currentColor" : "none"} />
+          <span>{post.curtidas > 0 ? post.curtidas : "Curtir"}</span>
+        </button>
+        <a className="ac-baixar" href={urlMidia(post.urlDownload)} download={post.nomeOriginal} aria-label={`Baixar ${post.nomeOriginal}`}>
+          <Download size={18} /> <span>Baixar</span>
+        </a>
+      </div>
+
+      {editando ? (
+        <div className="ac-edicao">
+          <textarea value={rascunho} onChange={(e) => setRascunho(e.target.value)} maxLength={2200} rows={4} aria-label="Legenda" autoFocus />
+          <div className="ac-edicao-botoes">
+            <button type="button" className="ac-botao suave" onClick={() => setEditando(false)} disabled={ocupado}><X size={15} /> Cancelar</button>
+            <button type="button" className="ac-botao" onClick={salvar} disabled={ocupado}><Check size={15} /> Salvar</button>
+          </div>
+          {editar.isError && <p className="ac-erro" role="alert">Não foi possível salvar a legenda.</p>}
+        </div>
+      ) : post.legenda ? (
+        <Legenda texto={post.legenda} aoTag={aoTag} />
+      ) : null}
+
+      {confirma && (
+        <div className="ac-confirma" role="alertdialog" aria-label="Confirmar exclusão">
+          <p>Excluir esta publicação? O arquivo some do Acervo para todos.</p>
+          <div>
+            <button type="button" className="ac-botao suave" onClick={() => setConfirma(false)} disabled={ocupado}>Manter</button>
+            <button type="button" className="ac-botao perigo" onClick={() => excluir.mutate(post.id)} disabled={ocupado}>{excluir.isPending ? "Excluindo…" : "Excluir"}</button>
+          </div>
+          {excluir.isError && <p className="ac-erro" role="alert">Não foi possível excluir. Tente de novo.</p>}
+        </div>
+      )}
+    </article>
+  );
+}
+
+export default memo(PostCard);

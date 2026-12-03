@@ -1,3 +1,4 @@
+import "../../styles/acervo-nav.css";
 import type { ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
@@ -15,6 +16,8 @@ export type NavEntry = {
   badge?: number;
   /** Efeito de brilho na linha inteira (destaque de uma aba nova ou importante). */
   suave?: boolean;
+  /** Céu de estrelas cintilando na linha inteira (usado pelo Acervo). */
+  galaxia?: boolean;
   /** Selo de texto curto ao lado do nome (ex.: "NOVO"). Vira um pontinho quando a barra está recolhida. */
   tag?: string;
 };
@@ -46,7 +49,7 @@ function NavList({
         const on = active(i.path);
         return (
           <button
-            className={clsx("nav-item", on && "active", i.suave && "nav-item--suave")}
+            className={clsx("nav-item", on && "active", i.suave && "nav-item--suave", i.galaxia && "nav-item--galaxia")}
             data-tip={i.label}
             data-tour={`nav${i.path.replace(/\//g, "-")}`}
             aria-label={i.label}
