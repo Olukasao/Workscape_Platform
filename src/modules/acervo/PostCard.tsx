@@ -53,7 +53,7 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
   };
 
   return (
-    <article className={clsx("ac-card", post.fixado && "fixado")} style={{ ["--i" as string]: Math.min(indice, 11) }}>
+    <article data-tour={indice === 0 ? "acervo-post" : undefined} className={clsx("ac-card", post.fixado && "fixado")} style={{ ["--i" as string]: Math.min(indice, 11) }}>
       <header className="ac-autor">
         <span className="ac-avatar" style={{ ["--hue" as string]: hue }} aria-hidden="true">{iniciais(post.autor.nome)}</span>
         <div className="ac-autor-txt">

@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.8",
+    data: "2026-12-03",
+    itens: [
+      "Acervo: agora dá para organizar em pastas, mover publicações entre elas e publicar direto numa pasta.",
+      "Novos filtros: formato (MP4, MOV, PNG…), período, autor, fixadas, curtidas por mim e ordem.",
+      "Logo depois de atualizar, o Workspace abre o Acervo e mostra um tour guiado. O botão “Ver o tour” fica no topo da tela.",
+    ],
+  },
+  {
     versao: "0.7.7",
     data: "2026-12-03",
     itens: [

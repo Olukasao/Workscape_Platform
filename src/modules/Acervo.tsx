@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clsx } from "clsx";
-import { AlertTriangle, ChevronRight, FolderOpen, ImagePlus, Images, Orbit, Pencil, RefreshCw, Search, Trash2, Video, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, Sparkles, FolderOpen, ImagePlus, Images, Orbit, Pencil, RefreshCw, Search, Trash2, Video, X } from "lucide-react";
 import { errorMessage } from "../services/api";
 import Galaxia from "./acervo/Galaxia";
+import { passosTourAcervo, TOUR_ACERVO } from "../tour/passosAcervo";
+import { marcarVisto, useTour } from "../tour/tour";
+import { useSession } from "../stores/workspace";
 import { DialogoExcluirPasta, DialogoPasta, NovaPastaCartao, PastaCartao } from "./acervo/Pastas";
 import PostCard from "./acervo/PostCard";
 import Publicar from "./acervo/Publicar";
@@ -35,6 +38,13 @@ export default function Acervo() {
   const { data: pastas = [], isSuccess: pastasOk } = usePastas();
   const { data: eu } = usePodePublicar();
   const podePublicar = !!eu?.podePublicar;
+  const usuario = useSession((s) => s.user);
+  const iniciarTour = useTour((s) => s.iniciar);
+  const comecarTour = () => {
+    if (usuario) marcarVisto(TOUR_ACERVO, usuario.id, "convite");
+    setPastaAtual(null); setBusca(""); setFiltro("tudo");
+    iniciarTour(TOUR_ACERVO, passosTourAcervo);
+  };
 
   // o elemento que rola é o container da rota; o céu usa a altura dele
   useEffect(() => {
@@ -103,11 +113,14 @@ export default function Acervo() {
             <h1>Acervo</h1>
             <p>Artes e vídeos criados pelo nosso design, prontos para a equipe usar.</p>
           </div>
-          {podePublicar && (
-            <button type="button" className="ac-botao grande" onClick={() => setPublicando(true)}>
-              <ImagePlus size={18} /> Nova publicação
-            </button>
-          )}
+          <div className="ac-topo-acoes">
+            <button type="button" className="ac-botao suave" onClick={comecarTour}><Sparkles size={16} /> Ver o tour</button>
+            {podePublicar && (
+              <button type="button" className="ac-botao grande" data-tour="acervo-nova" onClick={() => setPublicando(true)}>
+                <ImagePlus size={18} /> Nova publicação
+              </button>
+            )}
+          </div>
         </header>
 
         {pasta && !buscando && (
@@ -125,7 +138,7 @@ export default function Acervo() {
         )}
 
         {mostrarPastas && (
-          <section className="ac-pastas" aria-label="Pastas">
+          <section className="ac-pastas" aria-label="Pastas" data-tour="acervo-pastas">
             {pastas.map((f) => <PastaCartao key={f.id} pasta={f} aoAbrir={abrirPasta} />)}
             {podePublicar && <NovaPastaCartao aoClicar={() => setDialogoPasta("nova")} />}
           </section>
@@ -133,7 +146,7 @@ export default function Acervo() {
 
         {mostrarPastas && todos.some((p) => p.pastaId == null) && <h2 className="ac-subtitulo">Publicações</h2>}
 
-        <div className="ac-barra">
+        <div className="ac-barra" data-tour="acervo-barra">
           <div className="ac-filtros" role="tablist" aria-label="Tipo de mídia">
             {FILTROS.map(([id, nome, Icone]) => (
               <button key={id} type="button" role="tab" aria-selected={filtro === id} className={clsx(filtro === id && "on")} onClick={() => setFiltro(id)}>
@@ -153,7 +166,7 @@ export default function Acervo() {
         </div>
 
         {todos.length > 0 && (
-          <div className="ac-refino" role="group" aria-label="Filtros">
+          <div className="ac-refino" role="group" aria-label="Filtros" data-tour="acervo-refino">
             <label>Formato
               <select className="ac-sel" value={refino.formato} onChange={(e) => set("formato", e.target.value)}>
                 <option value="">Todos</option>

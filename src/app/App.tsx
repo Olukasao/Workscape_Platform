@@ -94,6 +94,9 @@ import AlarmeLembretes from "../components/AlarmeLembretes";
 import TourGuiado from "../components/TourGuiado";
 import ConviteTourIA from "../components/ConviteTourIA";
 import ConviteTourBgp from "../components/ConviteTourBgp";
+import BoasVindasAcervo from "../components/BoasVindasAcervo";
+import { TOUR_AGENDA_FIN } from "../tour/passosAgendaFinanceira";
+import { TOUR_REDE } from "../tour/passosRede";
 import BoasVindasAgendaFinanceira from "../components/BoasVindasAgendaFinanceira";
 import BoasVindasRede from "../components/BoasVindasRede";
 import UpdateBanner from "../components/UpdateBanner";
@@ -424,6 +427,10 @@ function Shell() {
       <ConviteTourBgp ativo={!!rede.data && !rede.data.negado} />
       <BoasVindasAgendaFinanceira ativo={agendaAllowed} />
       <BoasVindasRede ativo={!!rede.data && !rede.data.negado && !!rede.data.configurada} aguardarAgenda={agendaAllowed} />
+      <BoasVindasAcervo
+        ativo={pode("acervo")}
+        antes={[{ tour: TOUR_AGENDA_FIN, ativo: agendaAllowed }, { tour: TOUR_REDE, ativo: !!rede.data && !rede.data.negado && !!rede.data.configurada }]}
+      />
       <AvisosInternos />
       <TourGuiado />
       <div

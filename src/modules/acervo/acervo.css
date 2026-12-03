@@ -247,3 +247,5 @@ select.ac-entrada { color-scheme: dark; }
 .ac-chip.on { color: #07102e; background: linear-gradient(135deg, #bfeeff, #c9bfff); box-shadow: none; }
 .ac-chip.limpar { color: #ff9db1; }
 .ac-chip:focus-visible { outline: 2px solid var(--ac-ion); outline-offset: 2px; }
+
+.ac-topo-acoes { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
