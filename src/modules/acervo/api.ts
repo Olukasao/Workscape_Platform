@@ -6,7 +6,7 @@ export interface PostAcervo {
   id: number;
   tipo: "imagem" | "video";
   legenda: string;
-  autor: { id: number; nome: string };
+  autor: { id: number; nome: string; avatar?: string | null };
   criadoEm: string;
   atualizadoEm: string;
   fixado: boolean;
@@ -27,7 +27,7 @@ export interface PastaAcervo {
   total: number;
   capa: { tipo: "imagem" | "video"; url: string } | null;
 }
-interface Lista { itens: PostAcervo[]; expiraEm: number }
+interface Lista { itens: PostAcervo[]; avatares?: Record<string, string>; expiraEm: number }
 
 /** Endereço completo no servidor do Chat (dentro do app, "/api/..." sozinho apontaria para o próprio app). */
 export const urlMidia = (rel: string) => urlDoServidor(rel);
@@ -37,7 +37,12 @@ const CHAVE = ["acervo", "posts"] as const;
 export function useAcervo() {
   return useQuery({
     queryKey: CHAVE,
-    queryFn: async () => (await api.get<Lista>("/acervo/posts")).data,
+    queryFn: async () => {
+      const d = (await api.get<Lista>("/acervo/posts")).data;
+      // a foto de perfil vem uma vez por autor; aqui ela é entregue a cada publicação
+      const av = d.avatares ?? {};
+      return { ...d, itens: d.itens.map((p) => (av[p.autor.id] ? { ...p, autor: { ...p.autor, avatar: av[p.autor.id] } } : p)) };
+    },
     // os links assinados valem 6 h; recarregar de tempos em tempos também traz publicações novas
     refetchInterval: 90_000,
     staleTime: 30_000,

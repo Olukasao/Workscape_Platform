@@ -60,7 +60,7 @@ export default function Visualizador({ posts, indice, aoMudar, aoFechar, aoTag }
         <aside className="ac-viz-lado">
           <button type="button" className="ac-fechar" aria-label="Fechar" onClick={aoFechar}><X size={20} /></button>
           <div className="ac-autor">
-            <span className="ac-avatar" style={{ ["--hue" as string]: matizDe(post.autor.nome) }} aria-hidden="true">{iniciais(post.autor.nome)}</span>
+            <span className="ac-avatar" style={{ ["--hue" as string]: matizDe(post.autor.nome) }} aria-hidden="true">{post.autor.avatar ? <img src={post.autor.avatar} alt="" /> : iniciais(post.autor.nome)}</span>
             <div className="ac-autor-txt"><strong>{post.autor.nome}</strong><time dateTime={post.criadoEm}>{dataCompleta(post.criadoEm)}</time></div>
           </div>
           {post.legenda ? (
