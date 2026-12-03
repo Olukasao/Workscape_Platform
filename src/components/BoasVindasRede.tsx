@@ -29,7 +29,7 @@ export default function BoasVindasRede({ ativo, aguardarAgenda }: { ativo: boole
     const tentar = () => {
       if (feito.current) return;
       const agendaPendente = aguardarAgenda && !jaViu(TOUR_AGENDA_FIN, usuario.id, "convite") && !jaViu(TOUR_AGENDA_FIN, usuario.id, "visto");
-      if (useTour.getState().ativo || agendaPendente || document.querySelector(".aviso-af")) { t = window.setTimeout(tentar, REPETIR_MS); return; }
+      if (useTour.getState().ativo || agendaPendente || document.querySelector(".aviso-af, .lanc-app")) { t = window.setTimeout(tentar, REPETIR_MS); return; }
       feito.current = true;
       marcarVisto(TOUR_REDE, usuario.id, "convite");
       precarregarAnalisesRede(client, usuario.id); // as abas de análise demoram a ler: começa antes de o tour chegar nelas

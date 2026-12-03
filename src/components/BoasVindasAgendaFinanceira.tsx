@@ -29,14 +29,17 @@ export default function BoasVindasAgendaFinanceira({ ativo }: { ativo: boolean }
     if (!elegivel || !usuario || feito.current) return;
     // esquenta a fila no servidor (a primeira leitura do SGP leva alguns segundos) para a agenda já abrir com os números
     void clients.agenda.get("/agenda-financeira/agenda").catch(() => undefined);
-    const t = window.setTimeout(() => {
+    let t = 0;
+    const tentar = () => {
       if (feito.current) return;
+      if (document.querySelector(".lanc-app")) { t = window.setTimeout(tentar, 2000); return; } // o aviso do app Android vem primeiro
       if (!direto) { setAviso(true); return; }
       feito.current = true;
       marcarVisto(TOUR_AGENDA_FIN, usuario.id, "convite");
       navigate(DESTINO);
       iniciar(TOUR_AGENDA_FIN, passosTourAgendaFinanceira);
-    }, ATRASO_MS);
+    };
+    t = window.setTimeout(tentar, ATRASO_MS);
     return () => window.clearTimeout(t);
   }, [elegivel, direto, usuario, navigate, iniciar]);
 

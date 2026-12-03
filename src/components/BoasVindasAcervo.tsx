@@ -29,7 +29,7 @@ export default function BoasVindasAcervo({ ativo, antes }: { ativo: boolean; ant
     const tentar = () => {
       if (feito.current) return;
       const pendente = antesRef.current.some((a) => a.ativo && !jaViu(a.tour, usuario.id, "convite") && !jaViu(a.tour, usuario.id, "visto"));
-      if (useTour.getState().ativo || pendente || document.querySelector(".aviso-af")) { t = window.setTimeout(tentar, REPETIR_MS); return; }
+      if (useTour.getState().ativo || pendente || document.querySelector(".aviso-af, .lanc-app")) { t = window.setTimeout(tentar, REPETIR_MS); return; }
       feito.current = true;
       marcarVisto(TOUR_ACERVO, usuario.id, "convite");
       navigate("/acervo");
