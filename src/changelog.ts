@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.5",
+    data: "2026-12-03",
+    itens: [
+      "Roteador público: nova aba “Aceitaram ofertas”, com o nome de quem marcou a caixa de promoções e ofertas no Wi-Fi público.",
+      "Dá para buscar pelo nome e baixar a lista em planilha.",
+    ],
+  },
+  {
     versao: "0.7.4",
     data: "2026-12-03",
     itens: [

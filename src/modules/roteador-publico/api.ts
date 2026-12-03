@@ -33,3 +33,18 @@ export function useDetalheWifi(periodo: Periodo, de: string, ate: string) {
     retry: false,
   });
 }
+
+export interface LeadOferta { id: string; name: string; consentAt: string; registeredAt: string; ssid: string; visits: number; lastAccessAt: string | null }
+export interface Ofertas { generatedAt: string; total: number; items: LeadOferta[] }
+
+/** Quem aceitou promoções e ofertas no Wi-Fi público (só nomes; o chat só entrega a quem tem a área Marketing). */
+export function useOfertasWifi(ativo: boolean) {
+  return useQuery({
+    queryKey: ["roteador-publico", "ofertas"],
+    queryFn: async () => (await api.get<Ofertas>("/marketing/wifi/ofertas")).data,
+    enabled: ativo,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+    retry: false,
+  });
+}

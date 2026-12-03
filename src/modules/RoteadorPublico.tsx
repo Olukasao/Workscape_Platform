@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { clsx } from "clsx";
-import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Download, MousePointerClick, RefreshCw, Router, Search, Smartphone, UserPlus, Users, Wifi } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Download, MousePointerClick, RefreshCw, Router, Search, Megaphone, Smartphone, UserPlus, Users, Wifi } from "lucide-react";
 import { EmptyState, Panel, PageHeader, Skeleton } from "../components/ui/primitives";
 import { errorMessage } from "../services/api";
-import { useDetalheWifi, type DetalheWifi, type Periodo, type Ponto } from "./roteador-publico/api";
+import { useDetalheWifi, useOfertasWifi, type DetalheWifi, type Ofertas, type Periodo, type Ponto } from "./roteador-publico/api";
 import "./roteador-publico/roteadorPublico.css";
 
 const PERIODOS: [Periodo, string][] = [["today", "Hoje"], ["7d", "7 dias"], ["30d", "30 dias"], ["90d", "90 dias"], ["custom", "Personalizado"]];
@@ -187,7 +187,74 @@ function Conteudo({ d }: { d: DetalheWifi }) {
   );
 }
 
+function baixarOfertas(o: Ofertas) {
+  const aspas = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const linhas = [["Nome", "Aceitou em (Brasília)", "Cadastrado em", "Rede", "Acessos", "Último acesso"].map(aspas).join(";")];
+  for (const l of o.items) linhas.push([l.name, dataHora(l.consentAt), dataHora(l.registeredAt), l.ssid, l.visits, l.lastAccessAt ? dataHora(l.lastAccessAt) : ""].map(aspas).join(";"));
+  const url = URL.createObjectURL(new Blob(["\uFEFF" + linhas.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `aceitaram-ofertas-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/** Aba "Aceitaram ofertas": nomes de quem marcou a caixa de promoções e ofertas ao se cadastrar no Wi-Fi público. */
+function AceitaramOfertas() {
+  const { data: o, isLoading, error, isFetching, refetch } = useOfertasWifi(true);
+  const [busca, setBusca] = useState("");
+  const [limite, setLimite] = useState(50);
+  const mensagem = error ? errorMessage(error) : "";
+  const lista = useMemo(() => {
+    const q = busca.trim().toLowerCase();
+    return (o?.items ?? []).filter((l) => !q || l.name.toLowerCase().includes(q) || l.ssid.toLowerCase().includes(q));
+  }, [o, busca]);
+  if (isLoading) return <Skeleton lines={6} />;
+  if (mensagem) return <EmptyState icon={AlertTriangle} title="Não foi possível carregar a lista" tone="warn">{mensagem}</EmptyState>;
+  if (!o) return null;
+  const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: FUSO });
+  const hojeN = o.items.filter((l) => new Date(l.consentAt).toLocaleDateString("pt-BR", { timeZone: FUSO }) === hoje).length;
+  return (
+    <>
+      <div className="mk-kpis">
+        <Kpi icone={Megaphone} valor={num(o.total)} titulo="Aceitaram promoções e ofertas" apoio={`${num(hojeN)} hoje`} />
+        <Kpi icone={Clock} valor={o.items[0] ? dataHora(o.items[0].consentAt).slice(0, 10) : "—"} titulo="Último aceite" apoio={o.items[0] ? `${o.items[0].name} às ${hora(o.items[0].consentAt)}` : undefined} />
+      </div>
+      <Panel title={`Quem aceitou receber promoções e ofertas (${num(lista.length)})`}>
+        <div className="rp-tabela-barra">
+          <label className="rp-busca"><Search size={14} /><input type="search" placeholder="Buscar por nome ou rede…" value={busca} onChange={(e) => { setBusca(e.target.value); setLimite(50); }} /></label>
+          <span className="grow" />
+          <button type="button" className="btn btn--outline btn--sm" onClick={() => void refetch()} disabled={isFetching}><RefreshCw size={14} className={clsx(isFetching && "girando")} /> Atualizar</button>
+          <button type="button" className="btn btn--outline btn--sm" onClick={() => baixarOfertas(o)} disabled={!o.items.length}><Download size={14} /> Baixar planilha (CSV)</button>
+        </div>
+        {!lista.length ? <p className="mudo">Ninguém encontrado.</p> : (
+          <div className="rp-rolagem">
+            <table className="rp-tabela">
+              <thead><tr><th>Nome</th><th>Aceitou em</th><th>Cadastrado em</th><th>Rede</th><th>Acessos</th><th>Último acesso</th></tr></thead>
+              <tbody>
+                {lista.slice(0, limite).map((l) => (
+                  <tr key={l.id}>
+                    <td><b>{l.name || "—"}</b></td>
+                    <td className="nowrap">{dataHora(l.consentAt)}</td>
+                    <td className="nowrap">{dataHora(l.registeredAt).slice(0, 10)}</td>
+                    <td>{l.ssid}</td>
+                    <td>{num(l.visits)}</td>
+                    <td className="nowrap">{l.lastAccessAt ? dataHora(l.lastAccessAt) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {lista.length > limite && <button type="button" className="btn btn--outline btn--sm rp-mais" onClick={() => setLimite((n) => n + 100)}>Mostrar mais ({num(lista.length - limite)} restantes)</button>}
+      </Panel>
+      <p className="mk-nota">São as pessoas que marcaram a caixa “quero receber promoções e ofertas” ao se cadastrar no Wi-Fi público (e não desfizeram depois). A lista mostra só o nome; e-mail e telefone não aparecem aqui. Use apenas para contato de marketing combinado com o consentimento.</p>
+    </>
+  );
+}
+
 export default function RoteadorPublico() {
+  const [aba, setAba] = useState<"resumo" | "ofertas">("resumo");
   const [periodo, setPeriodo] = useState<Periodo>("30d");
   const [de, setDe] = useState(() => new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10));
   const [ate, setAte] = useState(() => new Date().toISOString().slice(0, 10));
@@ -196,6 +263,11 @@ export default function RoteadorPublico() {
   return (
     <div className="page marketing-page">
       <PageHeader icon={Router} title="Roteador público" description="Quem acessou o Wi-Fi público da AcessaNet: horários, totais e cada acesso." />
+      <div className="marketing-abas" role="tablist" aria-label="Roteador público">
+        <button role="tab" aria-selected={aba === "resumo"} className={clsx("marketing-aba", aba === "resumo" && "on")} onClick={() => setAba("resumo")}><Wifi size={15} />Acessos</button>
+        <button role="tab" aria-selected={aba === "ofertas"} className={clsx("marketing-aba", aba === "ofertas" && "on")} onClick={() => setAba("ofertas")}><Megaphone size={15} />Aceitaram ofertas</button>
+      </div>
+      {aba === "ofertas" ? <div className="mk-site"><AceitaramOfertas /></div> : (
       <div className="mk-site">
         <div className="mk-barra">
           <div className="mk-periodos" role="tablist" aria-label="Período">
@@ -215,6 +287,7 @@ export default function RoteadorPublico() {
           <EmptyState icon={AlertTriangle} title="Não foi possível carregar os dados do Wi-Fi público" tone="warn">{mensagem}</EmptyState>
         ) : d ? <Conteudo d={d} /> : null}
       </div>
+      )}
     </div>
   );
 }
