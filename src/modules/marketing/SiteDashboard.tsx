@@ -140,6 +140,25 @@ function Conteudo({ d }: { d: ResumoSite }) {
           </ul>
         </Panel>
       </div>
+      {d.wifi.sessionsToday !== undefined && (
+        <>
+          <h3 className="mk-subtitulo">Wi-Fi público: quem acessou</h3>
+          <div className="mk-kpis">
+            <Kpi icone={Users} valor={num(d.wifi.uniqueVisitorsInRange ?? 0)} titulo="Pessoas diferentes" apoio="no período" />
+            <Kpi icone={Wifi} valor={num(d.wifi.uniqueDevicesInRange ?? 0)} titulo="Aparelhos diferentes" apoio={`${num(d.wifi.authorizedInRange ?? 0)} sessões liberadas`} />
+            <Kpi icone={MousePointerClick} valor={num(d.wifi.sessionsToday ?? 0)} titulo="Sessões hoje" apoio={`${num(d.wifi.sessions7d ?? 0)} em 7 dias · ${num(d.wifi.sessions30d ?? 0)} em 30 dias`} />
+            <Kpi icone={Clock} valor={num(d.wifi.sessionsTotal ?? 0)} titulo="Sessões desde o início" apoio={`${num(d.wifi.visitorsTotal)} cadastros`} />
+          </div>
+          <div className="mk-duas">
+            <Panel title="Wi-Fi público: novos cadastros por dia"><Colunas pontos={d.wifi.visitorsByDay ?? []} vazio="Nenhum cadastro no período." /></Panel>
+            <Panel title="Wi-Fi público: sessões por hora (UTC)"><Horas pontos={d.wifi.sessionsByHour ?? []} /></Panel>
+          </div>
+          <div className="mk-duas">
+            <Panel title="Por antena (MAC)"><Barras pontos={d.wifi.byAntenna ?? []} vazio="Sem dados no período." /></Panel>
+            <Panel title="Por rede (SSID)"><Barras pontos={d.wifi.bySsid ?? []} vazio="Sem dados no período." /></Panel>
+          </div>
+        </>
+      )}
       <p className="mk-nota">“Clientes” são pessoas que entraram na Central do Cliente do site. Visitas anônimas ao site institucional ainda não são medidas. As datas seguem o horário do servidor (UTC). Os números não incluem nomes, CPF, e-mail nem telefone.</p>
     </>
   );

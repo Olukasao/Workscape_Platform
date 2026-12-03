@@ -10,7 +10,7 @@ export interface ResumoSite {
   tickets: { openedInRange: number; openedByDay: Ponto[]; secondCopies: number; invoiceQueries: number; connectionQueries: number; paymentPromises: number };
   contracts: { total: number; marketingOptIn: number; byStatus: Ponto[]; byPlan: Ponto[]; byCity: Ponto[]; byDay: Ponto[] };
   planLeads: { total: number; byPlan: Ponto[]; byDay: Ponto[] };
-  wifi: { visitorsTotal: number; visitorsInRange: number; marketingLeads: number; sessionsInRange: number; sessionsByDay: Ponto[] };
+  wifi: { visitorsTotal: number; visitorsInRange: number; marketingLeads: number; sessionsInRange: number; sessionsByDay: Ponto[]; sessionsToday?: number; sessions7d?: number; sessions30d?: number; sessionsTotal?: number; uniqueVisitorsInRange?: number; uniqueDevicesInRange?: number; authorizedInRange?: number; sessionsByHour?: Ponto[]; byAntenna?: Ponto[]; bySsid?: Ponto[]; visitorsByDay?: Ponto[] };
   forms: { jobApplications: number; bugReports: number; bugReportsByStatus: Ponto[] };
 }
 export type Periodo = "today" | "7d" | "30d" | "90d" | "custom";
