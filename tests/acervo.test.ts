@@ -41,3 +41,29 @@ describe("Acervo: funções de exibição", () => {
     vi.useRealTimers();
   });
 });
+
+import { aplicarRefino, REFINO_PADRAO, refinoAtivo } from "../src/modules/acervo/formatos";
+describe("refino do Acervo", () => {
+  const dia = 86_400_000;
+  const agora = Date.parse("2026-12-03T12:00:00Z");
+  const mk = (id: number, nome: string, idadeDias: number, extra = {}) => ({ id, nomeOriginal: nome, criadoEm: new Date(agora - idadeDias * dia).toISOString(), autor: { id: 1 }, fixado: false, curtiu: false, curtidas: 0, ...extra });
+  const base = [mk(1, "a.mp4", 40), mk(2, "b.PNG", 5, { autor: { id: 2 }, curtidas: 3 }), mk(3, "c.mov", 0.2, { fixado: true, curtiu: true, curtidas: 1 })];
+  it("sem filtro mantém tudo, fixadas primeiro", () => {
+    expect(aplicarRefino(base, REFINO_PADRAO, agora).map((p) => p.id)).toEqual([3, 2, 1]);
+    expect(refinoAtivo(REFINO_PADRAO)).toBe(false);
+  });
+  it("filtra por formato sem diferenciar maiúsculas", () => {
+    expect(aplicarRefino(base, { ...REFINO_PADRAO, formato: "png" }, agora).map((p) => p.id)).toEqual([2]);
+  });
+  it("filtra por período, autor, fixadas e curtidas", () => {
+    expect(aplicarRefino(base, { ...REFINO_PADRAO, periodo: "hoje" }, agora).map((p) => p.id)).toEqual([3]);
+    expect(aplicarRefino(base, { ...REFINO_PADRAO, periodo: "30d" }, agora).map((p) => p.id)).toEqual([3, 2]);
+    expect(aplicarRefino(base, { ...REFINO_PADRAO, autor: 2 }, agora).map((p) => p.id)).toEqual([2]);
+    expect(aplicarRefino(base, { ...REFINO_PADRAO, fixadas: true }, agora).map((p) => p.id)).toEqual([3]);
+    expect(aplicarRefino(base, { ...REFINO_PADRAO, curtidas: true }, agora).map((p) => p.id)).toEqual([3]);
+  });
+  it("ordena por mais antigas e mais curtidas", () => {
+    expect(aplicarRefino(base, { ...REFINO_PADRAO, ordem: "antigas" }, agora).map((p) => p.id)).toEqual([1, 2, 3]);
+    expect(aplicarRefino(base, { ...REFINO_PADRAO, ordem: "curtidas" }, agora).map((p) => p.id)).toEqual([2, 3, 1]);
+  });
+});

@@ -27,3 +27,30 @@ export function matizDe(nome: string) {
 export function partesDaLegenda(texto: string): Array<{ t: string; tag?: string }> {
   return texto.split(/(#[\p{L}\p{N}_]+)/u).filter(Boolean).map((t) => (t.startsWith("#") ? { t, tag: t.toLowerCase() } : { t }));
 }
+
+export interface Refino {
+  formato: string; // "" = todos; senão a extensão (mp4, mov, png…)
+  periodo: "" | "hoje" | "7d" | "30d";
+  autor: number | 0;
+  fixadas: boolean;
+  curtidas: boolean;
+  ordem: "recentes" | "antigas" | "curtidas";
+}
+export const REFINO_PADRAO: Refino = { formato: "", periodo: "", autor: 0, fixadas: false, curtidas: false, ordem: "recentes" };
+export const refinoAtivo = (r: Refino) => r.formato !== "" || r.periodo !== "" || r.autor !== 0 || r.fixadas || r.curtidas || r.ordem !== "recentes";
+export const extensaoDe = (nome: string) => (nome.split(".").pop() ?? "").toLowerCase();
+
+/** Aplica formato, período, autor, fixadas, "que curtí" e a ordem escolhida. */
+export function aplicarRefino<T extends { id: number; nomeOriginal: string; criadoEm: string; autor: { id: number }; fixado: boolean; curtiu: boolean; curtidas: number }>(itens: T[], r: Refino, agora = Date.now()): T[] {
+  const dias = r.periodo === "hoje" ? 1 : r.periodo === "7d" ? 7 : r.periodo === "30d" ? 30 : 0;
+  const corte = dias ? agora - dias * 86_400_000 : 0;
+  const lista = itens.filter((p) =>
+    (!r.formato || extensaoDe(p.nomeOriginal) === r.formato) &&
+    (!corte || new Date(p.criadoEm).getTime() >= corte) &&
+    (!r.autor || p.autor.id === r.autor) &&
+    (!r.fixadas || p.fixado) &&
+    (!r.curtidas || p.curtiu));
+  if (r.ordem === "antigas") return lista.sort((a, b) => a.id - b.id);
+  if (r.ordem === "curtidas") return lista.sort((a, b) => b.curtidas - a.curtidas || b.id - a.id);
+  return lista.sort((a, b) => Number(b.fixado) - Number(a.fixado) || b.id - a.id);
+}

@@ -7,6 +7,7 @@ import { DialogoExcluirPasta, DialogoPasta, NovaPastaCartao, PastaCartao } from 
 import PostCard from "./acervo/PostCard";
 import Publicar from "./acervo/Publicar";
 import Visualizador from "./acervo/Visualizador";
+import { aplicarRefino, extensaoDe, REFINO_PADRAO, refinoAtivo, type Refino } from "./acervo/formatos";
 import { useAcervo, usePastas, usePodePublicar } from "./acervo/api";
 import "./acervo/acervo.css";
 
@@ -27,6 +28,7 @@ export default function Acervo() {
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<number | null>(null);
   const [publicando, setPublicando] = useState(false);
+  const [refino, setRefino] = useState<Refino>(REFINO_PADRAO);
   const [pastaAtual, setPastaAtual] = useState<number | null>(null);
   const [dialogoPasta, setDialogoPasta] = useState<"nova" | "renomear" | "excluir" | null>(null);
   const { data, isLoading, error, refetch, isFetching } = useAcervo();
@@ -67,8 +69,11 @@ export default function Acervo() {
   );
   const visiveis = useMemo(() => {
     const q = sem(busca.trim());
-    return escopo.filter((p) => (filtro === "tudo" || p.tipo === filtro) && (!q || sem(`${p.legenda} ${p.autor.nome}`).includes(q)));
-  }, [escopo, filtro, busca]);
+    return aplicarRefino(escopo.filter((p) => (filtro === "tudo" || p.tipo === filtro) && (!q || sem(`${p.legenda} ${p.autor.nome}`).includes(q))), refino);
+  }, [escopo, filtro, busca, refino]);
+  const formatos = useMemo(() => [...new Set(escopo.filter((p) => filtro === "tudo" || p.tipo === filtro).map((p) => extensaoDe(p.nomeOriginal)))].sort(), [escopo, filtro]);
+  const autores = useMemo(() => [...new Map(escopo.map((p) => [p.autor.id, p.autor.nome])).entries()], [escopo]);
+  const set = <K extends keyof Refino>(k: K, v: Refino[K]) => setRefino((r) => ({ ...r, [k]: v }));
   const indiceAberto = aberto == null ? -1 : visiveis.findIndex((p) => p.id === aberto);
   const contagem = { imagem: escopo.filter((p) => p.tipo === "imagem").length, video: escopo.filter((p) => p.tipo === "video").length };
 
@@ -147,6 +152,38 @@ export default function Acervo() {
           </button>
         </div>
 
+        {todos.length > 0 && (
+          <div className="ac-refino" role="group" aria-label="Filtros">
+            <label>Formato
+              <select className="ac-sel" value={refino.formato} onChange={(e) => set("formato", e.target.value)}>
+                <option value="">Todos</option>
+                {formatos.map((f) => <option key={f} value={f}>{f.toUpperCase()}</option>)}
+              </select>
+            </label>
+            <label>Período
+              <select className="ac-sel" value={refino.periodo} onChange={(e) => set("periodo", e.target.value as Refino["periodo"])}>
+                <option value="">Qualquer data</option><option value="hoje">Hoje</option><option value="7d">Últimos 7 dias</option><option value="30d">Últimos 30 dias</option>
+              </select>
+            </label>
+            {autores.length > 1 && (
+              <label>Autor
+                <select className="ac-sel" value={refino.autor} onChange={(e) => set("autor", Number(e.target.value))}>
+                  <option value={0}>Todos</option>
+                  {autores.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+                </select>
+              </label>
+            )}
+            <label>Ordem
+              <select className="ac-sel" value={refino.ordem} onChange={(e) => set("ordem", e.target.value as Refino["ordem"])}>
+                <option value="recentes">Mais recentes</option><option value="antigas">Mais antigas</option><option value="curtidas">Mais curtidas</option>
+              </select>
+            </label>
+            <button type="button" className={clsx("ac-chip", refino.fixadas && "on")} aria-pressed={refino.fixadas} onClick={() => set("fixadas", !refino.fixadas)}>Fixadas</button>
+            <button type="button" className={clsx("ac-chip", refino.curtidas && "on")} aria-pressed={refino.curtidas} onClick={() => set("curtidas", !refino.curtidas)}>Curtidas por mim</button>
+            {refinoAtivo(refino) && <button type="button" className="ac-chip limpar" onClick={() => setRefino(REFINO_PADRAO)}><X size={13} /> Limpar filtros</button>}
+          </div>
+        )}
+
         {isLoading ? (
           <div className="ac-grade" aria-busy="true" aria-label="Carregando">
             {[1.25, 0.8, 1, 1.5, 0.9, 1.1].map((r, i) => <div key={i} className="ac-esqueleto" style={{ aspectRatio: String(1 / r) }} />)}
@@ -177,7 +214,7 @@ export default function Acervo() {
               <>
                 <h2>Nada encontrado</h2>
                 <p>Nenhuma publicação combina com a busca ou o filtro escolhido.</p>
-                <button type="button" className="ac-botao suave" onClick={() => { setBusca(""); setFiltro("tudo"); }}>Limpar busca e filtro</button>
+                <button type="button" className="ac-botao suave" onClick={() => { setBusca(""); setFiltro("tudo"); setRefino(REFINO_PADRAO); }}>Limpar busca e filtros</button>
               </>
             )}
           </div>
