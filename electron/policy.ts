@@ -171,6 +171,7 @@ export function conversationTarget(target: string) {
     target === "/atendimento" ||
     target === "/rede" ||
     target === "/settings" ||
+    target === "/acervo" ||
     /^\/agenda\?os=\d+&data=\d{4}-\d{2}-\d{2}$/.test(target)
   );
 }
