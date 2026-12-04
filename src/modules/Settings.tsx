@@ -112,12 +112,12 @@ export default function Settings() {
             <span className="section-icon"><Snowflake size={17} /></span>
             <div>
               <h2 id="natal-title">Enfeites de Natal</h2>
-              <p>Neve caindo pelo Workspace e o Papai Noel com as renas passando na Início, até o Dia de Reis.</p>
+              <p>Neve caindo pelo Workspace, até o Dia de Reis.</p>
             </div>
           </div>
           <label className="settings-check">
             <input type="checkbox" checked={natal} onChange={(e) => setNatal(e.target.checked)} />
-            <span>Mostrar neve e renas</span>
+            <span>Mostrar a neve</span>
           </label>
         </section>
       ) : null}

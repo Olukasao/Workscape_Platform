@@ -14,7 +14,7 @@ export const changelog: ChangelogEntry[] = [
     data: "2026-12-04",
     itens: [
       "Nova logo da AcessaNet, com o gorro de Natal, no Workspace e no ícone da barra do Windows.",
-      "Clima de Natal: neve caindo pelo Workspace e o Papai Noel com as renas passando na Início. Quem preferir pode desligar em Configurações > Enfeites de Natal.",
+      "Clima de Natal: neve caindo pelo Workspace. Quem preferir pode desligar em Configurações > Enfeites de Natal.",
     ],
   },
   {

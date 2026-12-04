@@ -52,7 +52,7 @@ export const usePreferences = create(
     /** Botão flutuante do Assistente em todas as telas. */
     assistenteFlutuante: boolean;
     setAssistenteFlutuante: (value: boolean) => void;
-    /** Enfeites de Natal (neve e renas), só na época de Natal. */
+    /** Enfeites de Natal (neve caindo), só na época de Natal. */
     natal: boolean;
     setNatal: (value: boolean) => void;
     /** Cor de destaque em hexadecimal (#rrggbb). */
