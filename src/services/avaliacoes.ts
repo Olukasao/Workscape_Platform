@@ -16,6 +16,10 @@ export interface AvaliacaoItem {
   /** Nome do cliente que avaliou (vazio se o site não conhece). */
   cliente?: string;
   destaque?: boolean;
+  /** Quando o aviso vai com o resumo do chamado (nota < 5): texto pronto, situação e último comentário do SGP. */
+  resumo?: string;
+  chamadoStatus?: string;
+  comentarioChamado?: string;
 }
 
 export const casas = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }));
@@ -47,10 +51,11 @@ export function useAvaliacoesFeed() {
     const compartilhada = ({ item }: { item?: AvaliacaoItem } = {}) => {
       if (!item) return;
       const estrelas = "★".repeat(item.nota) + "☆".repeat(5 - item.nota);
-      const title = `Avaliação do atendimento: ${estrelas}`;
-      const body = [item.cliente ? `Cliente: ${item.cliente}` : "", item.comentario ? `“${item.comentario}”` : "Cliente avaliou o atendimento", item.tecnico ? `Técnico: ${item.tecnico}` : ""].filter(Boolean).join(" — ");
+      const title = item.resumo ? `Avaliação baixa: ${estrelas}${item.chamadoStatus ? ` · chamado ${item.chamadoStatus.toLowerCase()}` : ""}` : `Avaliação do atendimento: ${estrelas}`;
+      const corpoResumo = item.resumo ? [item.cliente || "", item.comentarioChamado || item.comentario || ""].filter(Boolean).join(" — ").slice(0, 480) : "";
+      const body = corpoResumo || [item.cliente ? `Cliente: ${item.cliente}` : "", item.comentario ? `“${item.comentario}”` : "Cliente avaliou o atendimento", item.tecnico ? `Técnico: ${item.tecnico}` : ""].filter(Boolean).join(" — ");
       const target = pode("chamados") ? "/chamados?aba=avaliacoes" : "/";
-      useNotices.getState().add({ id: `avaliacao-enviada:${item.protocolo}:${Date.now()}`, title, body, target, time: new Date().toISOString() });
+      useNotices.getState().add({ id: `avaliacao-enviada:${item.protocolo}:${Date.now()}`, title, body: item.resumo ?? body, target, time: new Date().toISOString() });
       void window.desktop?.notify({ title, body, target, context: "Avaliação do atendimento", kind: "system", size: "grande", tone: item.nota <= 2 ? "crit" : item.nota === 3 ? "warn" : "info" });
     };
     socket.on("avaliacoes:notificada", compartilhada);

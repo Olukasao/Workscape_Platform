@@ -376,6 +376,11 @@ function Avaliacoes() {
     onSuccess: (dados, protocolo) => setResumoCh({ protocolo, dados }),
     onError: (e, protocolo) => setResumoCh({ protocolo, erro: errorMessage(e) }),
   });
+  const notificarResumo = useMutation({
+    mutationFn: async (protocolo: string) => (await api.post<{ ok: boolean; alcancados: number }>("/chamados/avaliacoes/notificar", { protocolo, comResumo: true })).data,
+    onSuccess: (r, protocolo) => setAviso({ protocolo, texto: r.alcancados ? `Aviso com o resumo enviado para ${r.alcancados} ${r.alcancados === 1 ? "pessoa online" : "pessoas online"}.` : "Enviado, mas ninguém está online agora." }),
+    onError: (e, protocolo) => setAviso({ protocolo, texto: errorMessage(e), erro: true }),
+  });
   const copiar = (protocolo: string, texto: string) => {
     void navigator.clipboard.writeText(texto).then(() => { setCopiado(protocolo); setTimeout(() => setCopiado((c) => (c === protocolo ? null : c)), 2500); });
   };
@@ -493,9 +498,19 @@ function Avaliacoes() {
                             {resumoCh.dados.comentarioAutor ? ` · último comentário de ${resumoCh.dados.comentarioAutor}` : ""}
                           </p>
                           <pre className="aval-resumo-texto">{resumoCh.dados.texto}</pre>
-                          <button type="button" className="aval-destacar" style={{ marginLeft: 0 }} onClick={() => copiar(i.protocolo, resumoCh.dados!.texto)}>
-                            {copiado === i.protocolo ? <><Check size={14} aria-hidden="true" /> Copiado</> : <><Copy size={14} aria-hidden="true" /> Copiar texto</>}
-                          </button>
+                          <div className="aval-acoes" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                            <button type="button" className="aval-destacar" style={{ marginLeft: 0 }} onClick={() => copiar(i.protocolo, resumoCh.dados!.texto)}>
+                              {copiado === i.protocolo ? <><Check size={14} aria-hidden="true" /> Copiado</> : <><Copy size={14} aria-hidden="true" /> Copiar texto</>}
+                            </button>
+                            {d.podeDestacar ? (
+                              <button type="button" className="aval-destacar" style={{ marginLeft: 0 }} disabled={notificarResumo.isPending && notificarResumo.variables === i.protocolo}
+                                title="Manda de novo a notificação desta avaliação para quem está online, agora com o resumo do chamado"
+                                onClick={() => { setAviso(null); notificarResumo.mutate(i.protocolo); }}>
+                                <Bell size={14} aria-hidden="true" /> {notificarResumo.isPending && notificarResumo.variables === i.protocolo ? "Enviando…" : "Notificar de novo com o resumo"}
+                              </button>
+                            ) : null}
+                            {aviso?.protocolo === i.protocolo ? <span role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "aval-acao-erro" : "aval-acao-ok"}>{aviso.texto}</span> : null}
+                          </div>
                         </div>
                       ) : null}
                     </div>
