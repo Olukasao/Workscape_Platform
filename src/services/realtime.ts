@@ -231,6 +231,15 @@ export function useRealtime() {
       useNotices.getState().add({ id: `escritorio:${Date.now()}`, title: titulo, body, target, time: new Date().toISOString() });
       void window.desktop?.notify({ title: titulo, body, target, context: "Escritório", kind: "system", tone: "info" });
     };
+    // Conteúdo novo no Acervo: aviso para todos (menos quem publicou), que leva à aba Acervo.
+    const acervoNovo = (e: { id?: number; autorId?: number | string; autor?: string; legenda?: string; total?: number }) => {
+      if (String(e?.autorId) === String(user.id)) return;
+      const n = Number(e?.total) || 1;
+      const titulo = n > 1 ? `Acervo: ${n} artes novas` : "Acervo: arte nova";
+      const body = `${String(e?.autor ?? "O designer").slice(0, 60)} publicou${e?.legenda ? `: ${String(e.legenda).slice(0, 100)}` : " algo novo no Acervo."}`;
+      useNotices.getState().add({ id: `acervo:${e?.id ?? Date.now()}`, title: titulo, body, target: "/acervo", time: new Date().toISOString() });
+      void window.desktop?.notify({ title: titulo, body, target: "/acervo", context: "Acervo", kind: "system", tone: "novo" });
+    };
     const ligarDoMapa = async (e: { numero?: string; nome?: string }) => {
       const numero = String(e?.numero ?? "").replace(/\D/g, "");
       if (!numero) return;
@@ -252,7 +261,8 @@ export function useRealtime() {
       .on("olt_onu_nao_autorizada", onuNaoAutorizada)
       .on("olt_evento_massa", eventoMassa)
       .on("escritorio_ligar", ligarDoMapa)
-      .on("escritorio_aviso", avisoEscritorio);
+      .on("escritorio_aviso", avisoEscritorio)
+      .on("acervo_novo", acervoNovo);
     const events = [
       "user_status_changed",
       "direct_message_status",
@@ -286,7 +296,8 @@ export function useRealtime() {
         .off("olt_onu_nao_autorizada", onuNaoAutorizada)
         .off("olt_evento_massa", eventoMassa)
         .off("escritorio_ligar", ligarDoMapa)
-        .off("escritorio_aviso", avisoEscritorio);
+        .off("escritorio_aviso", avisoEscritorio)
+        .off("acervo_novo", acervoNovo);
       events.forEach((e) => socket.off(e, invalidate));
       window.removeEventListener("online", online);
       window.removeEventListener("offline", onDisconnect);

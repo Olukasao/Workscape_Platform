@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.18",
+    data: "2026-12-04",
+    itens: [
+      "Quando sai conteúdo novo no Acervo, todo mundo recebe um aviso na hora, que leva direto para a aba.",
+    ],
+  },
+  {
     versao: "0.7.17",
     data: "2026-12-04",
     itens: [
