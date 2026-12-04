@@ -50,6 +50,11 @@
 !macro customInstall
   ; Compatibilidade com ferramentas internas que ainda consultam InstallDir.
   WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" "InstallDir" "$INSTDIR"
+  ; O Windows guarda o ícone antigo do atalho/barra de tarefas. Pede para reler os ícones depois de instalar
+  ; (SHCNE_ASSOCCHANGED), para o ícone novo aparecer sem desafixar e fixar de novo. Falha aqui nunca bloqueia a instalação.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  nsExec::Exec /TIMEOUT=8000 '"$SYSDIR\ie4uinit.exe" -show'
+  Pop $0
 !macroend
 
 !macro customInstallMode

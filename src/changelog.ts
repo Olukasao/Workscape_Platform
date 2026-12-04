@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.17",
+    data: "2026-12-04",
+    itens: [
+      "Depois de cada atualização, o Windows passa a trocar sozinho o ícone do Workspace na barra de tarefas (antes podia ficar o ícone antigo até desafixar e fixar de novo).",
+    ],
+  },
+  {
     versao: "0.7.16",
     data: "2026-12-04",
     itens: [
