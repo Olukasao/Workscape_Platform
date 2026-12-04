@@ -3,6 +3,7 @@ import { corrigirTipoFigurinha } from '../../utils/tipoMensagemAnexo';
 import { ChevronDown, Info, LoaderCircle, Music, Paperclip, Search, SendHorizontal, X } from 'lucide-react';
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import api from '../../services/api';
+import { podeReavisar } from '../../../services/reaviso';
 import styles from '../../styles/Chat.module.css';
 import NocDashboardResumo from './NocDashboardResumo';
 import EmojiPickerButton from './EmojiPickerButton';
@@ -904,6 +905,16 @@ export default function MensagensGrupo({
       mostrarFeedbackFavorito(err.response?.data?.error || 'Não foi possível reagir.');
     } finally {
       setReacaoAtualizandoId(null);
+    }
+  };
+
+  const reavisarMensagem = async (msg) => {
+    setMenuMensagemAbertoId(null);
+    try {
+      const { data } = await api.post(`/reaviso/mensagem/${Number(msg?.id)}`, {}, { headers: { Authorization: `Bearer ${token}` } });
+      mostrarFeedbackFavorito(data?.pessoas > 1 ? `Avisado de novo (${data.pessoas} pessoas).` : 'Avisado de novo.');
+    } catch (err) {
+      mostrarFeedbackFavorito(err.response?.data?.error || 'Não foi possível avisar de novo.');
     }
   };
 
@@ -2495,6 +2506,11 @@ export default function MensagensGrupo({
                                       onClick={() => copiarTextoMensagem(msg)}
                                     >
                                       Copiar texto
+                                    </button>
+                                  )}
+                                  {podeReavisar(usuario_atual?.nome) && (
+                                    <button type="button" className={styles.moreMenuItem} onClick={() => reavisarMensagem(msg)}>
+                                      🔔 Avisar de novo (som alto)
                                     </button>
                                   )}
                                   <button

@@ -1,3 +1,4 @@
+import { tocarSomAlto } from "./reaviso";
 import { ligarPara } from "./ramais";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -240,6 +241,19 @@ export function useRealtime() {
       useNotices.getState().add({ id: `acervo:${e?.id ?? Date.now()}`, title: titulo, body, target: "/acervo", time: new Date().toISOString() });
       void window.desktop?.notify({ title: titulo, body, target: "/acervo", context: "Acervo", kind: "system", tone: "novo" });
     };
+    // O Lucas pediu para avisar de novo: mesma notificação da mensagem, de novo, com som alto (sem checar se a conversa está aberta).
+    const reavisoMensagem = (m: { id?: number; tipo?: string; remetente_id?: number; remetente_nome?: string; grupo_id?: number; grupo_nome?: string; preview?: string }) => {
+      const grupo = m?.tipo === "grupo";
+      const peer = grupo ? m.grupo_id : m.remetente_id;
+      if (!Number.isInteger(Number(peer)) || Number(peer) <= 0) return;
+      const sender = String(m.remetente_nome || "").trim();
+      const title = (grupo ? sender || m.grupo_nome || "Mensagem no grupo" : sender || "Nova mensagem").slice(0, 120);
+      const body = String(m.preview || "Nova mensagem").slice(0, 480);
+      const target = `/chat?${grupo ? "grupo" : "conversa"}=${peer}`;
+      useNotices.getState().add({ id: `reaviso:${m.id}:${Date.now()}`, title, body, target, time: new Date().toISOString() });
+      void tocarSomAlto();
+      void window.desktop?.notify({ title, body, target, sender: sender.slice(0, 120) || undefined, context: grupo ? `em ${String(m.grupo_nome || "grupo").slice(0, 100)}` : "Lembrete da mensagem", kind: grupo ? "group" : "direct", tone: "warn" });
+    };
     const ligarDoMapa = async (e: { numero?: string; nome?: string }) => {
       const numero = String(e?.numero ?? "").replace(/\D/g, "");
       if (!numero) return;
@@ -262,7 +276,8 @@ export function useRealtime() {
       .on("olt_evento_massa", eventoMassa)
       .on("escritorio_ligar", ligarDoMapa)
       .on("escritorio_aviso", avisoEscritorio)
-      .on("acervo_novo", acervoNovo);
+      .on("acervo_novo", acervoNovo)
+      .on("reaviso_mensagem", reavisoMensagem);
     const events = [
       "user_status_changed",
       "direct_message_status",
@@ -297,7 +312,8 @@ export function useRealtime() {
         .off("olt_evento_massa", eventoMassa)
         .off("escritorio_ligar", ligarDoMapa)
         .off("escritorio_aviso", avisoEscritorio)
-        .off("acervo_novo", acervoNovo);
+        .off("acervo_novo", acervoNovo)
+        .off("reaviso_mensagem", reavisoMensagem);
       events.forEach((e) => socket.off(e, invalidate));
       window.removeEventListener("online", online);
       window.removeEventListener("offline", onDisconnect);

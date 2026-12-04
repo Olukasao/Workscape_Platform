@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell, Wifi, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell, Wifi, ShieldAlert, Copy, Check, FileText } from "lucide-react";
 import { api, errorMessage } from "../services/api";
 import { useSession } from "../stores/workspace";
 import { Button } from "../components/ui/button";
@@ -329,6 +329,10 @@ function Retencao() {
   );
 }
 
+interface ResumoChamado {
+  protocolo: string; ocorrenciaId: number; link: string; cliente: string; status: string; tipo: string; encerradoEm: string;
+  comentario: string; comentarioAutor: string; comentarioData: string; texto: string; nota: number;
+}
 interface RelatorioAvaliacoes {
   periodo: string;
   resumo: { total: number; media: number | null; comComentario: number; distribuicao: Record<string, number> };
@@ -364,6 +368,17 @@ function Avaliacoes() {
       void cliente.invalidateQueries({ queryKey: ["avaliacoes", "destaques"] });
     },
   });
+  // Avaliação abaixo de 5: situação do chamado no SGP + último comentário, no texto que a equipe cola nos grupos.
+  const [resumoCh, setResumoCh] = useState<{ protocolo: string; dados?: ResumoChamado; erro?: string } | null>(null);
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const buscarResumo = useMutation({
+    mutationFn: async (protocolo: string) => (await api.get<ResumoChamado>(`/chamados/avaliacoes/${encodeURIComponent(protocolo)}/resumo`)).data,
+    onSuccess: (dados, protocolo) => setResumoCh({ protocolo, dados }),
+    onError: (e, protocolo) => setResumoCh({ protocolo, erro: errorMessage(e) }),
+  });
+  const copiar = (protocolo: string, texto: string) => {
+    void navigator.clipboard.writeText(texto).then(() => { setCopiado(protocolo); setTimeout(() => setCopiado((c) => (c === protocolo ? null : c)), 2500); });
+  };
   const [aviso, setAviso] = useState<{ protocolo: string; texto: string; erro?: boolean } | null>(null);
   const notificar = useMutation({
     mutationFn: async (protocolo: string) => (await api.post<{ ok: boolean; alcancados: number }>("/chamados/avaliacoes/notificar", { protocolo })).data,
@@ -463,6 +478,28 @@ function Avaliacoes() {
                     <span>Técnico: <b>{i.tecnico || "não informado"}</b></span>
                     <span>Protocolo {i.protocolo || "—"}</span>
                   </div>
+                  {i.nota < 5 ? (
+                    <div className="aval-resumo-chamado">
+                      <button type="button" className="aval-destacar" style={{ marginLeft: 0 }} disabled={buscarResumo.isPending && buscarResumo.variables === i.protocolo}
+                        title="Busca o chamado no SGP: situação e último comentário da equipe"
+                        onClick={() => { if (resumoCh?.protocolo === i.protocolo) setResumoCh(null); else { setResumoCh(null); buscarResumo.mutate(i.protocolo); } }}>
+                        <FileText size={14} aria-hidden="true" /> {buscarResumo.isPending && buscarResumo.variables === i.protocolo ? "Buscando no SGP…" : resumoCh?.protocolo === i.protocolo ? "Esconder resumo" : "Resumo do chamado"}
+                      </button>
+                      {resumoCh?.protocolo === i.protocolo && resumoCh.erro ? <p role="alert" className="aval-acao-erro">{resumoCh.erro}</p> : null}
+                      {resumoCh?.protocolo === i.protocolo && resumoCh.dados ? (
+                        <div className="aval-resumo-box">
+                          <p className="aval-resumo-estado">
+                            Chamado <b>{resumoCh.dados.status || "sem status"}</b>{resumoCh.dados.tipo ? ` · ${resumoCh.dados.tipo}` : ""}
+                            {resumoCh.dados.comentarioAutor ? ` · último comentário de ${resumoCh.dados.comentarioAutor}` : ""}
+                          </p>
+                          <pre className="aval-resumo-texto">{resumoCh.dados.texto}</pre>
+                          <button type="button" className="aval-destacar" style={{ marginLeft: 0 }} onClick={() => copiar(i.protocolo, resumoCh.dados!.texto)}>
+                            {copiado === i.protocolo ? <><Check size={14} aria-hidden="true" /> Copiado</> : <><Copy size={14} aria-hidden="true" /> Copiar texto</>}
+                          </button>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {d.podeDestacar ? (
                     <div className="aval-acoes" role="group" aria-label="Ações do administrador">
                       <button type="button" className="aval-destacar" aria-pressed={!!i.destaque} disabled={destacar.isPending}
