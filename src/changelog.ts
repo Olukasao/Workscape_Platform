@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.15",
+    data: "2026-12-04",
+    itens: [
+      "O aviso de mensagens não lidas no ícone da barra do Windows virou uma bolinha vermelha (antes aparecia um segundo globo).",
+    ],
+  },
+  {
     versao: "0.7.14",
     data: "2026-12-04",
     itens: [

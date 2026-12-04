@@ -977,6 +977,23 @@ async function bootstrap() {
     clipboard.writeText(text);
     return true;
   });
+  // Selo de "não lidas" no canto do ícone da barra de tarefas: bolinha vermelha com borda branca.
+  // (Antes era o próprio ícone do app, e aparecia um segundo globo em cima do primeiro.)
+  const seloNaoLidas = (() => {
+    const t = 32, buf = Buffer.alloc(t * t * 4), c = (t - 1) / 2;
+    for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) {
+      const d = Math.hypot(x - c, y - c);
+      const cobre = Math.max(0, Math.min(1, 15.5 - d)); // borda suavizada
+      if (!cobre) continue;
+      const branco = d > 11.5 ? Math.min(1, d - 11.5) : 0; // anel branco por fora
+      const i = (y * t + x) * 4; // BGRA
+      buf[i] = Math.round(0x3a * (1 - branco) + 255 * branco);
+      buf[i + 1] = Math.round(0x2b * (1 - branco) + 255 * branco);
+      buf[i + 2] = Math.round(0xe5 * (1 - branco) + 255 * branco);
+      buf[i + 3] = Math.round(255 * cobre);
+    }
+    return nativeImage.createFromBitmap(buf, { width: t, height: t, scaleFactor: 2 });
+  })();
   handle("unread:set", (payload) => {
     const total = z.number().int().min(0).max(1000000).parse(payload);
     app.setBadgeCount(total);
@@ -986,7 +1003,7 @@ async function bootstrap() {
     win.setTitle(total ? `(${total}) ${nomeDoApp}` : nomeDoApp);
     if (process.platform === "win32")
       win.setOverlayIcon(
-        total ? icon : null,
+        total ? seloNaoLidas : null,
         total ? `${total} mensagens não lidas` : "",
       );
   });
