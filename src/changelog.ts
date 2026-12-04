@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.13",
+    data: "2026-12-04",
+    itens: [
+      "Acervo: a foto de perfil não some mais da publicação logo depois de publicar ou editar.",
+    ],
+  },
+  {
     versao: "0.7.12",
     data: "2026-12-03",
     itens: [

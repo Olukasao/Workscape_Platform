@@ -120,6 +120,13 @@ function trocar(qc: ReturnType<typeof useQueryClient>, fn: (itens: PostAcervo[])
   qc.setQueryData<Lista>(CHAVE, (atual) => (atual ? { ...atual, itens: fn(atual.itens) } : atual));
 }
 
+/** A resposta de publicar/editar não traz a foto de perfil (ela só vem na lista): reaproveita a que já está na tela. */
+function comFoto(novo: PostAcervo, itens: PostAcervo[]): PostAcervo {
+  if (novo.autor.avatar) return novo;
+  const foto = itens.find((p) => p.autor.id === novo.autor.id && p.autor.avatar)?.autor.avatar;
+  return foto ? { ...novo, autor: { ...novo.autor, avatar: foto } } : novo;
+}
+
 /** Pinned primeiro, depois do mais novo para o mais antigo (mesma ordem do servidor). */
 const ordenar = (itens: PostAcervo[]) => [...itens].sort((a, b) => Number(b.fixado) - Number(a.fixado) || b.id - a.id);
 
@@ -138,7 +145,8 @@ export function usePublicar() {
       return (await api.post<PostAcervo>("/acervo/posts", form, { timeout: 15 * 60_000 })).data;
     },
     onSuccess: (novo) => {
-      trocar(qc, (itens) => ordenar([novo, ...itens.filter((p) => p.id !== novo.id)]));
+      trocar(qc, (itens) => ordenar([comFoto(novo, itens), ...itens.filter((p) => p.id !== novo.id)]));
+      void qc.invalidateQueries({ queryKey: CHAVE }); // traz a foto de perfil também quando é a 1ª publicação da pessoa
       void qc.invalidateQueries({ queryKey: CHAVE_PASTAS });
     },
   });
@@ -152,7 +160,7 @@ export function useEditar() {
       return (await api.patch<PostAcervo>(`/acervo/posts/${id}`, corpo)).data;
     },
     onSuccess: (p) => {
-      trocar(qc, (itens) => ordenar(itens.map((x) => (x.id === p.id ? p : x))));
+      trocar(qc, (itens) => ordenar(itens.map((x) => (x.id === p.id ? comFoto(p, itens) : x))));
       void qc.invalidateQueries({ queryKey: CHAVE_PASTAS });
     },
   });
