@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Volume2, Server, ShieldCheck, Save, Moon, Sun, MonitorCog, Palette, CircleCheck, LoaderCircle, Settings2, ZoomIn, Minus, Plus, PanelLeftClose } from "lucide-react";
+import { Volume2, Server, ShieldCheck, Save, Moon, Sun, MonitorCog, Palette, CircleCheck, LoaderCircle, Settings2, ZoomIn, Minus, Plus, PanelLeftClose, Snowflake } from "lucide-react";
+import { epocaDeNatal } from "../components/natal/periodo";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServers, useSession, usePreferences } from "../stores/workspace";
@@ -18,7 +19,7 @@ import { defaultConfig } from "../../electron/policy";
 export default function Settings() {
   const { percent, setZoom } = useZoomPreference();
   const { config, save } = useServers(),
-    { theme, setTheme, themeAuto, setThemeAuto, accent, setAccent, darkBackground, setDarkBackground, autoHideSidebar, setAutoHideSidebar, assistenteFlutuante, setAssistenteFlutuante } = usePreferences(),
+    { theme, setTheme, themeAuto, setThemeAuto, accent, setAccent, darkBackground, setDarkBackground, autoHideSidebar, setAutoHideSidebar, assistenteFlutuante, setAssistenteFlutuante, natal, setNatal } = usePreferences(),
     clear = useSession((s) => s.clear),
     usuario = useSession((s) => s.user),
     { fundoPorUsuario, setFundo } = usePreferences(),
@@ -105,6 +106,21 @@ export default function Settings() {
           <span>Mostrar o botão flutuante do Assistente</span>
         </label>
       </section>
+      {epocaDeNatal() ? (
+        <section className="panel settings-section" aria-labelledby="natal-title">
+          <div className="section-title">
+            <span className="section-icon"><Snowflake size={17} /></span>
+            <div>
+              <h2 id="natal-title">Enfeites de Natal</h2>
+              <p>Neve caindo pelo Workspace e o Papai Noel com as renas passando na Início, até o Dia de Reis.</p>
+            </div>
+          </div>
+          <label className="settings-check">
+            <input type="checkbox" checked={natal} onChange={(e) => setNatal(e.target.checked)} />
+            <span>Mostrar neve e renas</span>
+          </label>
+        </section>
+      ) : null}
       <UpdateSettings />
       {window.desktop?.reativarSom ? <SomDoWindows /> : null}
       {window.desktop?.testarConexao ? (

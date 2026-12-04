@@ -1,0 +1,32 @@
+/* Tema de Natal: neve sobre o Workspace inteiro e o trenó atravessando a Início. Nada aqui pega clique. */
+.natal-neve { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 45; }
+
+.natal-ceu { position: fixed; left: 0; right: 0; top: 64px; height: 170px; overflow: hidden; pointer-events: none; z-index: 44; }
+.natal-voo { position: absolute; left: 0; top: 10px; animation: natal-voo 16s linear forwards; will-change: transform; }
+.natal-treno { display: block; overflow: visible; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); animation: natal-sobe 3.2s ease-in-out infinite; }
+@keyframes natal-voo {
+  from { transform: translate3d(-620px, 40px, 0) rotate(-2deg); }
+  50% { transform: translate3d(calc(50vw - 280px), 0, 0) rotate(-4deg); }
+  to { transform: translate3d(calc(100vw + 40px), -30px, 0) rotate(-6deg); }
+}
+@keyframes natal-sobe { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+
+.natal-balanco { animation: natal-balanca 1.6s ease-in-out infinite; transform-origin: 50px 40px; }
+@keyframes natal-balanca { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
+
+.natal-rena { animation: natal-galope 0.5s ease-in-out infinite alternate; }
+.natal-rena:nth-of-type(2) { animation-delay: -0.17s; }
+.natal-rena:nth-of-type(3) { animation-delay: -0.33s; }
+@keyframes natal-galope { from { translate: 0 2px; } to { translate: 0 -4px; } }
+.natal-pernas path { stroke: #7a4a24; stroke-width: 4.4; stroke-linecap: round; fill: none; }
+.natal-pernas { transform-box: fill-box; transform-origin: top center; animation: natal-perna 0.5s ease-in-out infinite alternate; }
+.natal-pernas.b { animation-direction: alternate-reverse; }
+@keyframes natal-perna { from { rotate: -22deg; } to { rotate: 24deg; } }
+.natal-galhada { stroke: #6b4320; stroke-width: 3; stroke-linecap: round; fill: none; }
+.natal-nariz { fill: #ff2b3a; filter: drop-shadow(0 0 6px #ff3040) drop-shadow(0 0 12px rgba(255, 48, 64, 0.8)); animation: natal-brilho 0.9s ease-in-out infinite alternate; }
+@keyframes natal-brilho { from { opacity: 0.75; } to { opacity: 1; } }
+.natal-redea { stroke: #f5c542; stroke-width: 1.8; fill: none; opacity: 0.9; }
+.natal-rastro circle { fill: #ffe9a3; filter: drop-shadow(0 0 4px #ffd75e); animation: natal-pisca 0.7s ease-in-out infinite alternate; }
+@keyframes natal-pisca { from { opacity: 0.2; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) { .natal-ceu, .natal-neve { display: none; } }

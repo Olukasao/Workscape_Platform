@@ -31,6 +31,7 @@ import { useAccess, allowedIds } from "../services/access";
 import { Button } from "../components/ui/button";
 import HomeHighlightsCarousel from "../legacy/components/HomeHighlightsCarousel";
 import HomeBanner from "../legacy/components/HomeBanner";
+import Renas from "../components/natal/Renas";
 import AgendaTecnicosCard from "../legacy/components/AgendaTecnicosCard";
 import MassivoAlertCard from "../legacy/components/MassivoAlertCard";
 import AvaliacaoDestaqueCard from "../components/AvaliacaoDestaqueCard";
@@ -486,6 +487,7 @@ export default function Home() {
 
   return (
     <div className="page home-page intranet-home">
+      <Renas />
       <div className="home-carousel">
         <HomeHighlightsCarousel
           motions={NOVIDADES_MOTIONS}

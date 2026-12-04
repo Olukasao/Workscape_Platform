@@ -132,6 +132,7 @@ import {
   PageSkeleton,
 } from "../components/ui/primitives";
 import FundoUsuario from "../components/FundoUsuario";
+import Neve from "../components/natal/Neve";
 const Dashboard = lazy(carregar.Dashboard);
 const Chat = lazy(carregar.Chat);
 const Navegador = lazy(carregar.Navegador);
@@ -480,6 +481,7 @@ function Shell() {
         </div>
         <main className="main">
           <FundoUsuario userId={user?.id} />
+          <Neve />
           <Topbar
             section={current?.label || "Ferramentas"}
             sectionIcon={current?.icon || Wrench}

@@ -52,6 +52,9 @@ export const usePreferences = create(
     /** Botão flutuante do Assistente em todas as telas. */
     assistenteFlutuante: boolean;
     setAssistenteFlutuante: (value: boolean) => void;
+    /** Enfeites de Natal (neve e renas), só na época de Natal. */
+    natal: boolean;
+    setNatal: (value: boolean) => void;
     /** Cor de destaque em hexadecimal (#rrggbb). */
     accent: string;
     darkBackground: "marinho" | "grafite" | "preto";
@@ -82,6 +85,8 @@ export const usePreferences = create(
       themeAuto: false,
       assistenteFlutuante: true,
       setAssistenteFlutuante: (assistenteFlutuante) => set({ assistenteFlutuante }),
+      natal: true,
+      setNatal: (natal) => set({ natal }),
       accent: "#2f6bff",
       darkBackground: "marinho",
       setThemeAuto: (themeAuto) => set({ themeAuto }),
