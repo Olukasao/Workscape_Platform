@@ -95,6 +95,7 @@ import TourGuiado from "../components/TourGuiado";
 import ConviteTourIA from "../components/ConviteTourIA";
 import ConviteTourBgp from "../components/ConviteTourBgp";
 import BoasVindasAcervo from "../components/BoasVindasAcervo";
+import { useAcervoNovos } from "../modules/acervo/useNovos";
 import LancamentoAppAndroid from "../components/LancamentoAppAndroid";
 import { TOUR_AGENDA_FIN } from "../tour/passosAgendaFinanceira";
 import { TOUR_REDE } from "../tour/passosRede";
@@ -325,6 +326,7 @@ function Shell() {
     return () => window.removeEventListener("keydown", key);
   }, [toggleSidebar]);
   const { pode } = useFuncoes();
+  const acervoNovos = useAcervoNovos(pode("acervo"), path === "/acervo" || path.startsWith("/acervo/"), user?.id);
   const allowed = allowedIds(access.data);
   const agendaAllowed =
     pode("agenda") &&
@@ -377,7 +379,7 @@ function Shell() {
         ...(pode("cursos") ? [{ path: "/cursos", label: "Cursos", icon: GraduationCap }] : []),
         ...(pode("marketing") ? [{ path: "/marketing", label: "Marketing", icon: Megaphone }] : []),
         ...(pode("marketing") ? [{ path: "/roteador-publico", label: "Roteador público", icon: RouterIcon }] : []),
-        ...(pode("acervo") ? [{ path: "/acervo", label: "Acervo", icon: Sparkles, galaxia: true }] : []),
+        ...(pode("acervo") ? [{ path: "/acervo", label: "Acervo", icon: Sparkles, galaxia: true, badge: acervoNovos }] : []),
       ],
     },
     {

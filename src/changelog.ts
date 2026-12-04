@@ -13,6 +13,7 @@ export const changelog: ChangelogEntry[] = [
     versao: "0.7.13",
     data: "2026-12-04",
     itens: [
+      "Acervo: quando alguém publica algo novo, aparece um número no menu Acervo avisando quantas publicações você ainda não viu. Ao abrir a aba, o aviso some.",
       "Acervo: a foto de perfil não some mais da publicação logo depois de publicar ou editar.",
     ],
   },
