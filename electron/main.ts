@@ -980,12 +980,13 @@ async function bootstrap() {
   // Selo de "não lidas" no canto do ícone da barra de tarefas: bolinha vermelha com borda branca.
   // (Antes era o próprio ícone do app, e aparecia um segundo globo em cima do primeiro.)
   const seloNaoLidas = (() => {
-    const t = 32, buf = Buffer.alloc(t * t * 4), c = (t - 1) / 2;
+    // Bolinha pequena no canto de baixo à direita da área do selo (o Windows desenha essa área sobre o ícone).
+    const t = 32, buf = Buffer.alloc(t * t * 4), cx = 21, cy = 21, raio = 9.5, anel = 7.5;
     for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) {
-      const d = Math.hypot(x - c, y - c);
-      const cobre = Math.max(0, Math.min(1, 15.5 - d)); // borda suavizada
+      const d = Math.hypot(x - cx, y - cy);
+      const cobre = Math.max(0, Math.min(1, raio - d)); // borda suavizada
       if (!cobre) continue;
-      const branco = d > 11.5 ? Math.min(1, d - 11.5) : 0; // anel branco por fora
+      const branco = d > anel ? Math.min(1, d - anel) : 0; // anel branco por fora
       const i = (y * t + x) * 4; // BGRA
       buf[i] = Math.round(0x3a * (1 - branco) + 255 * branco);
       buf[i + 1] = Math.round(0x2b * (1 - branco) + 255 * branco);

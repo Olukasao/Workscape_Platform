@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.16",
+    data: "2026-12-04",
+    itens: [
+      "A bolinha vermelha de mensagens não lidas no ícone da barra do Windows ficou menor.",
+      "Novo ícone do Workspace, com o globo de gorro de Natal e o nome AcessaNet.",
+    ],
+  },
+  {
     versao: "0.7.15",
     data: "2026-12-04",
     itens: [
