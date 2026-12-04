@@ -12,6 +12,7 @@ const IMAGENS = /\.(jpe?g|png|webp|gif)$/i;
 const VIDEOS = /\.(mp4|m4v|mov|webm)$/i;
 const MAX_IMAGEM = 40 * 1024 * 1024;
 const MAX_VIDEO = 400 * 1024 * 1024;
+const POR_PUBLICACAO = 10;
 let proximoId = 1;
 
 function medir(arquivo: File, tipo: "imagem" | "video", url: string): Promise<{ largura?: number; altura?: number }> {
@@ -39,6 +40,7 @@ export default function Publicar({ aoFechar, pastaInicial = null }: { aoFechar: 
   const [marca, setMarca] = useState<string>("");
   const [itens, setItens] = useState<Item[]>([]);
   const [legenda, setLegenda] = useState("");
+  const [juntar, setJuntar] = useState(true); // várias artes = uma publicação com carrossel
   const [arrastando, setArrastando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -88,14 +90,19 @@ export default function Publicar({ aoFechar, pastaInicial = null }: { aoFechar: 
     setEnviando(true);
     const marcar = (id: number, p: Partial<Item>) => setItens((atual) => atual.map((i) => (i.id === id ? { ...i, ...p } : i)));
     let falhou = false;
-    for (const item of itensRef.current.filter((i) => i.estado !== "ok")) {
-      marcar(item.id, { estado: "enviando", erro: undefined });
+    const pendentesAgora = itensRef.current.filter((i) => i.estado !== "ok");
+    // com "juntar": grupos de até 10 arquivos por publicação; sem: um arquivo por publicação
+    const grupos: Item[][] = [];
+    const tam = juntar ? POR_PUBLICACAO : 1;
+    for (let k = 0; k < pendentesAgora.length; k += tam) grupos.push(pendentesAgora.slice(k, k + tam));
+    for (const grupo of grupos) {
+      grupo.forEach((item) => marcar(item.id, { estado: "enviando", erro: undefined }));
       try {
-        await publicar.mutateAsync({ arquivo: item.arquivo, legenda: legenda.trim(), pastaId, marca: marca || null, largura: item.largura, altura: item.altura });
-        marcar(item.id, { estado: "ok" });
+        await publicar.mutateAsync({ arquivos: grupo.map((i) => ({ arquivo: i.arquivo, largura: i.largura, altura: i.altura })), legenda: legenda.trim(), pastaId, marca: marca || null });
+        grupo.forEach((item) => marcar(item.id, { estado: "ok" }));
       } catch (e) {
         falhou = true;
-        marcar(item.id, { estado: "erro", erro: errorMessage(e) });
+        grupo.forEach((item) => marcar(item.id, { estado: "erro", erro: errorMessage(e) }));
       }
     }
     setEnviando(false);
@@ -145,8 +152,20 @@ export default function Publicar({ aoFechar, pastaInicial = null }: { aoFechar: 
           </ul>
         )}
 
+        {pendentes > 1 && (
+          <label className="ac-juntar">
+            <input type="checkbox" checked={juntar} onChange={(e) => setJuntar(e.target.checked)} disabled={enviando} />
+            <span>
+              <strong>Juntar em uma só publicação (carrossel)</strong>
+              <small>{juntar
+                ? `${pendentes} arquivos viram ${Math.ceil(pendentes / POR_PUBLICACAO)} publicaç${Math.ceil(pendentes / POR_PUBLICACAO) > 1 ? "ões" : "ão"}, com a 1ª como capa. Quem abrir passa de uma para outra e baixa todas ou só uma.`
+                : `Cada arquivo vira uma publicação separada (${pendentes} no total).`}</small>
+            </span>
+          </label>
+        )}
+
         <label className="ac-campo">
-          <span>Legenda{itens.length > 1 ? " (a mesma para todas)" : ""}</span>
+          <span>Legenda{itens.length > 1 ? (juntar ? " (da publicação)" : " (a mesma para todas)") : ""}</span>
           <textarea value={legenda} onChange={(e) => setLegenda(e.target.value)} maxLength={2200} rows={4} placeholder="Conte o que é, para qual campanha, onde usar… Use #hashtags para a equipe achar depois." disabled={enviando} />
           <small>{legenda.length}/2200</small>
         </label>
@@ -172,7 +191,7 @@ export default function Publicar({ aoFechar, pastaInicial = null }: { aoFechar: 
         <footer>
           <button type="button" className="ac-botao suave" onClick={fechar} disabled={enviando}>Cancelar</button>
           <button type="button" className="ac-botao" onClick={() => void enviar()} disabled={enviando || pendentes === 0}>
-            {enviando ? <><Loader2 size={16} className="girar" /> Publicando…</> : !nenhumaFalha ? "Tentar de novo" : `Publicar${pendentes > 1 ? ` ${pendentes} arquivos` : ""}`}
+            {enviando ? <><Loader2 size={16} className="girar" /> Publicando…</> : !nenhumaFalha ? "Tentar de novo" : `Publicar${pendentes > 1 ? (juntar ? ` carrossel com ${Math.min(pendentes, POR_PUBLICACAO)} arquivos` : ` ${pendentes} arquivos`) : ""}`}
           </button>
         </footer>
       </div>

@@ -2,6 +2,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../services/api";
 import { urlDoServidor } from "../cursos/api";
 
+/** Uma imagem ou vídeo da publicação (carrossel). A publicação sempre tem pelo menos uma. */
+export interface MidiaAcervo {
+  id: number;
+  tipo: "imagem" | "video";
+  url: string;
+  urlDownload: string;
+  nomeOriginal: string;
+  tamanho: number;
+  largura: number | null;
+  altura: number | null;
+}
 export interface PostAcervo {
   id: number;
   tipo: "imagem" | "video";
@@ -18,6 +29,10 @@ export interface PostAcervo {
   nomeOriginal: string;
   url: string;
   urlDownload: string;
+  /** Servidor novo: todas as mídias, na ordem. Servidor antigo não manda (a publicação tem 1 só). */
+  midias?: MidiaAcervo[];
+  /** .zip com todas as mídias (só quando há mais de uma). */
+  urlZip?: string | null;
   curtidas: number;
   curtiu: boolean;
   podeEditar: boolean;
@@ -31,6 +46,10 @@ export interface PastaAcervo {
 interface Lista { itens: PostAcervo[]; avatares?: Record<string, string>; expiraEm: number }
 
 /** Endereço completo no servidor do Chat (dentro do app, "/api/..." sozinho apontaria para o próprio app). */
+/** Mídias do post em ordem; publicações antigas viram uma lista de 1. */
+export const midiasDe = (p: PostAcervo): MidiaAcervo[] =>
+  p.midias?.length ? p.midias : [{ id: 0, tipo: p.tipo, url: p.url, urlDownload: p.urlDownload, nomeOriginal: p.nomeOriginal, tamanho: p.tamanho, largura: p.largura, altura: p.altura }];
+
 export const urlMidia = (rel: string) => urlDoServidor(rel);
 
 const CHAVE = ["acervo", "posts"] as const;
@@ -107,14 +126,15 @@ const ordenar = (itens: PostAcervo[]) => [...itens].sort((a, b) => Number(b.fixa
 export function usePublicar() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (v: { arquivo: File; legenda: string; largura?: number; altura?: number; pastaId?: number | null; marca?: string | null }) => {
+    // vários arquivos no mesmo envio viram UMA publicação com carrossel (a 1ª é a capa)
+    mutationFn: async (v: { arquivos: Array<{ arquivo: File; largura?: number; altura?: number }>; legenda: string; pastaId?: number | null; marca?: string | null }) => {
       const form = new FormData();
       if (v.pastaId) form.append("pastaId", String(v.pastaId));
       if (v.marca) form.append("marca", v.marca);
       form.append("legenda", v.legenda);
-      if (v.largura) form.append("largura", String(v.largura));
-      if (v.altura) form.append("altura", String(v.altura));
-      form.append("arquivo", v.arquivo);
+      // largura/altura sempre uma por arquivo (0 = desconhecida), para manter a ordem
+      for (const a of v.arquivos) { form.append("largura", String(a.largura ?? 0)); form.append("altura", String(a.altura ?? 0)); }
+      for (const a of v.arquivos) form.append("arquivo", a.arquivo);
       return (await api.post<PostAcervo>("/acervo/posts", form, { timeout: 15 * 60_000 })).data;
     },
     onSuccess: (novo) => {

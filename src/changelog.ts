@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.12",
+    data: "2026-12-03",
+    itens: [
+      "Acervo: a janela da imagem ampliada não fica mais cortada em cima e embaixo, mesmo com a tela pequena.",
+      "Acervo: agora dá para juntar várias imagens numa só publicação, como carrossel. Ao abrir, passe de uma para outra e baixe todas de uma vez ou só a que quiser.",
+    ],
+  },
+  {
     versao: "0.7.11",
     data: "2026-12-03",
     itens: [

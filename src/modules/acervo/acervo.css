@@ -265,3 +265,27 @@ select.ac-entrada { color-scheme: dark; }
 
 /* janelas montadas direto no corpo da página: sem fundo nem altura própria, só carregam as cores */
 .acervo.ac-fora { position: static; min-height: 0; background: transparent; isolation: auto; }
+
+/* carrossel */
+.ac-carrossel { position: absolute; right: 10px; top: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; color: #fff; background: rgba(8, 12, 34, 0.65); backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); z-index: 2; }
+.ac-slide-num { position: absolute; right: 16px; top: 14px; padding: 4px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; color: #fff; background: rgba(8, 12, 34, 0.65); backdrop-filter: blur(8px); box-shadow: 0 0 0 1px var(--ac-linha-forte); }
+.ac-pontos { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; justify-content: center; gap: 7px; pointer-events: none; }
+.ac-pontos button { pointer-events: auto; width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.45); cursor: pointer; transition: transform 160ms, background-color 160ms; }
+.ac-pontos button:hover { background: rgba(255, 255, 255, 0.8); }
+.ac-pontos button.on { background: #fff; transform: scale(1.35); box-shadow: 0 0 10px rgba(118, 134, 255, 0.9); }
+.ac-miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+.ac-miniaturas button { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: pointer; background: #03050f; opacity: 0.7; box-shadow: 0 0 0 1px var(--ac-linha); transition: opacity 160ms, box-shadow 160ms, transform 160ms; }
+.ac-miniaturas button:hover { opacity: 1; transform: translateY(-1px); }
+.ac-miniaturas button.on { opacity: 1; box-shadow: 0 0 0 2px #7f92ff, 0 0 16px -2px rgba(118, 134, 255, 0.8); }
+.ac-miniaturas img, .ac-miniaturas video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ac-miniaturas span { position: absolute; left: 4px; bottom: 3px; font-size: 0.7rem; font-weight: 800; color: #fff; text-shadow: 0 1px 3px #000; }
+.ac-miniaturas .ac-mini-v { position: absolute; right: 4px; top: 4px; color: #fff; filter: drop-shadow(0 1px 2px #000); }
+.ac-viz-contagem { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.ac-link { border: 0; padding: 0; background: none; color: #a9b8ff; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.ac-link:hover { color: #fff; text-decoration: underline; }
+.ac-juntar { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: rgba(160, 182, 255, 0.07); box-shadow: inset 0 0 0 1px var(--ac-linha); cursor: pointer; }
+.ac-juntar input { margin-top: 3px; accent-color: #7f92ff; width: 17px; height: 17px; flex: none; }
+.ac-juntar span { display: grid; gap: 3px; }
+.ac-juntar strong { font-size: 0.9rem; color: #fff; }
+.ac-juntar small { font-size: 0.8rem; line-height: 1.45; color: var(--ac-suave); }
+@media (prefers-reduced-motion: reduce) { .ac-pontos button, .ac-miniaturas button { transition: none; } }

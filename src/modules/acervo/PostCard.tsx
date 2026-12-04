@@ -1,8 +1,8 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { clsx } from "clsx";
-import { Building2, Check, Download, Heart, Maximize2, FolderInput, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Play, Trash2, X } from "lucide-react";
+import { Building2, Check, Copy, Download, Heart, Maximize2, FolderInput, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Play, Trash2, X } from "lucide-react";
 import { MARCAS, nomeDaMarca } from "./formatos";
-import { dataCompleta, iniciais, matizDe, partesDaLegenda, tempoRelativo, urlMidia, useCurtir, useEditar, useExcluir, usePastas, type PostAcervo } from "./api";
+import { dataCompleta, iniciais, matizDe, midiasDe, partesDaLegenda, tempoRelativo, urlMidia, useCurtir, useEditar, useExcluir, usePastas, type PostAcervo } from "./api";
 
 /** Proporção da arte, com limites para que uma imagem muito alta ou muito larga não quebre a coluna. */
 const LIM_MIN = 0.6;
@@ -45,6 +45,7 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
   // Artes antigas sem largura/altura gravadas: a proporção real vem da própria imagem quando carrega.
   const [medida, setMedida] = useState<number | null>(null);
   const hue = matizDe(post.autor.nome);
+  const total = midiasDe(post).length;
   const ocupado = editar.isPending || excluir.isPending;
 
   useEffect(() => {
@@ -133,6 +134,7 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
         ) : (
           <img src={urlMidia(post.url)} alt={post.legenda ? post.legenda.slice(0, 120) : `Arte de ${post.autor.nome}`} loading="lazy" decoding="async" onLoad={(e) => { if (!post.largura || !post.altura) setMedida(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight); }} />
         )}
+        {total > 1 && <span className="ac-carrossel" title={`${total} imagens nesta publicação`}><Copy size={13} aria-hidden="true" /> {total}</span>}
         <span className="ac-ampliar" aria-hidden="true"><Maximize2 size={15} /></span>
       </button>
 
@@ -147,8 +149,8 @@ function PostCard({ post, indice, aoAbrir, aoTag }: { post: PostAcervo; indice: 
           <Heart size={19} fill={post.curtiu ? "currentColor" : "none"} />
           <span>{post.curtidas > 0 ? post.curtidas : "Curtir"}</span>
         </button>
-        <a className="ac-baixar" href={urlMidia(post.urlDownload)} download={post.nomeOriginal} aria-label={`Baixar ${post.nomeOriginal}`}>
-          <Download size={18} /> <span>Baixar</span>
+        <a className="ac-baixar" href={urlMidia(total > 1 && post.urlZip ? post.urlZip : post.urlDownload)} download={total > 1 ? `acervo-${post.id}.zip` : post.nomeOriginal} aria-label={total > 1 ? `Baixar as ${total} imagens` : `Baixar ${post.nomeOriginal}`}>
+          <Download size={18} /> <span>{total > 1 ? `Baixar ${total}` : "Baixar"}</span>
         </a>
       </div>
 
