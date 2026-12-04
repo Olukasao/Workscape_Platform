@@ -112,7 +112,7 @@ export function Sidebar({
         aria-label="Acessa Workspace início"
       >
         <span className="brand-logo">
-          <img src={logo} alt="" width={877} height={327} />
+          <img src={logo} alt="" width={877} height={444} />
         </span>
         {rotuloEmpresaSobLogo(user?.empresa_nome) ? (
           <span className="brand-sub">{rotuloEmpresaSobLogo(user?.empresa_nome)}</span>

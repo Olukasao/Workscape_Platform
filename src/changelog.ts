@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.14",
+    data: "2026-12-04",
+    itens: [
+      "Nova logo da AcessaNet, com o gorro de Natal, no Workspace e no ícone da barra do Windows.",
+    ],
+  },
+  {
     versao: "0.7.13",
     data: "2026-12-04",
     itens: [

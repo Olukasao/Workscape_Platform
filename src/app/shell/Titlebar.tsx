@@ -12,7 +12,7 @@ export function Titlebar() {
     >
       <span className="titlebar-brand">
         <span className="titlebar-globe" aria-hidden="true">
-          <img src={logo} alt="" width={877} height={327} />
+          <img src={logo} alt="" width={877} height={444} />
         </span>
         <span>
           <strong>AcessaNet</strong> Workspace
