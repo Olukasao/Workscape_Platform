@@ -14,6 +14,7 @@ export const changelog: ChangelogEntry[] = [
     data: "2026-12-04",
     itens: [
       "O aviso de mensagens não lidas no ícone da barra do Windows virou uma bolinha vermelha (antes aparecia um segundo globo).",
+      "O globo com gorro de Natal também aparece no Chat e nos Avisos internos.",
     ],
   },
   {
