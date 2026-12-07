@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { abrirSgpNoWorkspace } from "../services/navegadorInterno";
 import { ClipboardCheck } from "lucide-react";
 import { useContratacoes, descreverPedido, type Contratacao } from "../services/contratacoes";
+import { mostrarAviso, useAvisos } from "../stores/avisos";
 import LixeiraDeArraste, { sobreLixeira } from "./LixeiraDeArraste";
 
 // Botão flutuante das contratações pendentes do site (como no Chat Interno): arrastável,
@@ -46,7 +47,6 @@ export default function ContratacoesFlutuante() {
   const { conectado, pendentes, itens, novos } = useContratacoes();
   const [aberto, setAberto] = useState(false);
   const [precadastroAberto, setPrecadastroAberto] = useState(false);
-  const [avisos, setAvisos] = useState<(Contratacao & { aviso: string })[]>([]);
   const [chamando, setChamando] = useState(false);
   const [posicao, setPosicao] = useState<Ponto>(lerPosicao);
   const [arrastando, setArrastando] = useState(false);
@@ -76,14 +76,12 @@ export default function ContratacoesFlutuante() {
     const recentes = novos.filter((id) => !vistos.current.has(id));
     if (!recentes.length) return;
     recentes.forEach((id) => vistos.current.add(id));
-    const pedidos = itens.filter((i) => recentes.includes(i.id)).map((i) => ({ ...i, aviso: `${i.id}-${Date.now()}` }));
+    const pedidos = itens.filter((i) => recentes.includes(i.id)).map((i) => ({ ...i, aviso: `contratacao:${i.id}-${Date.now()}` }));
     if (!pedidos.length) return;
-    setAvisos((atuais) => [...pedidos, ...atuais].slice(0, 4));
+    // O aviso cai de cima com mola e um brilho passa por ele; a pilha de avisos cuida do tempo na tela.
+    pedidos.forEach((p) => mostrarAviso({ id: p.aviso, titulo: "Nova contratação no site", texto: p.cliente, detalhe: descreverPedido(p), nivel: "atencao", duracaoMs: AVISO_MS, entrada: "cima", brilho: true, aoClicar: () => setAberto(true) }));
     setChamando(true);
-    const timer = setTimeout(() => {
-      setAvisos((atuais) => atuais.filter((a) => !pedidos.some((p) => p.aviso === a.aviso)));
-      setChamando(false);
-    }, AVISO_MS);
+    const timer = setTimeout(() => setChamando(false), AVISO_MS);
     timers.current.push(timer);
   }, [novos, itens]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -116,7 +114,7 @@ export default function ContratacoesFlutuante() {
       setArrastando(false);
       setSobre(false);
       setAberto(false);
-      setAvisos([]);
+      useAvisos.getState().fila.filter((a) => a.id.startsWith("contratacao:")).forEach((a) => useAvisos.getState().dispensar(a.id));
       try { sessionStorage.setItem(DISPENSADA_KEY, "1"); } catch { /* vale só até recarregar */ }
       setDispensada(true);
       return;
@@ -161,25 +159,6 @@ export default function ContratacoesFlutuante() {
     <>
     <LixeiraDeArraste visivel={arrastando} ativa={sobre} texto="Tirar da tela (volta na próxima sessão)" />
     <div className={classes} style={estilo}>
-      {avisos.length > 0 && (
-        <div className="contratacoes-toasts" role="status" aria-live="polite">
-          {avisos.map((aviso) => (
-            <button
-              type="button"
-              key={aviso.aviso}
-              className="contratacoes-toast"
-              onClick={() => {
-                setAberto(true);
-                setAvisos((atuais) => atuais.filter((a) => a.aviso !== aviso.aviso));
-              }}
-            >
-              <strong>Nova contratação no site</strong>
-              <span>{aviso.cliente}</span>
-              <small>{descreverPedido(aviso)}</small>
-            </button>
-          ))}
-        </div>
-      )}
       {aberto && (
         <section className="contratacoes-panel" aria-label="Contratações pendentes">
           <header>

@@ -1,3 +1,4 @@
+import { mostrarAviso, dispensarAviso, useAvisos } from "../stores/avisos";
 import { tocarSomAlto } from "./reaviso";
 import { ligarPara } from "./ramais";
 import { useEffect, useState } from "react";
@@ -136,6 +137,8 @@ export function useRealtime() {
       const body = `${(e.semEnergia ?? 0).toLocaleString("pt-BR")} sem energia e ${(e.loss ?? 0).toLocaleString("pt-BR")} em LOSS (+${(e.aumento ?? 0).toLocaleString("pt-BR")} agora)${e.olts?.length ? " · " + e.olts.join(", ") : ""}`.slice(0, 480);
       useNotices.getState().add({ id: `olt:massa:${Date.now()}`, title: "Muitos clientes afetados na rede", body, target: "/rede", time: new Date().toISOString() });
       void window.desktop?.notify({ title: `${total.toLocaleString("pt-BR")} clientes afetados`.slice(0, 120), body, target: "/rede", kind: "system", context: "Rede · OLT", tone: "crit" });
+      // Crítico: fica na tela, com a borda pulsando devagar, até alguém dispensar.
+      mostrarAviso({ id: "olt:massa", titulo: "clientes afetados na rede", texto: body, numero: total, nivel: "critico", duracaoMs: 0, aoClicar: () => { window.location.hash = "#/rede"; } });
     };
     const incidenteNovo = (i: { id?: string; tipo?: string; olt?: string; pon?: string; slotPon?: string; cto?: string; dispositivosAtivos?: number | null; totalDispositivos?: number | null }) => {
       void query.invalidateQueries({ queryKey: ["rede"] });
@@ -144,6 +147,7 @@ export function useRealtime() {
       const afetados = typeof i.dispositivosAtivos === "number" ? ` — ${resumoCurto({ tipo: i.tipo ?? "", dispositivosAtivos: i.dispositivosAtivos, totalDispositivos: i.totalDispositivos ?? null })}` : "";
       const body = `${local}${afetados}`.slice(0, 480);
       useNotices.getState().add({ id: `olt:${i.id}`, title: `${titulo} na OLT Cloud`, body, target: "/rede", time: new Date().toISOString() });
+      if (i.tipo === "pon_loss" || i.tipo === "pon_down") mostrarAviso({ id: `olt:${i.id}`, titulo: `${titulo} na OLT Cloud`, texto: body, nivel: "critico", duracaoMs: 0, aoClicar: () => { window.location.hash = "#/rede"; } });
       void window.desktop?.notify({ title: titulo.slice(0, 120), body, target: "/rede", kind: "system", context: "Rede · OLT", tone: (({ pon_loss: "crit", pon_down: "crit", pon_no_power: "warn", cto_loss: "warn" } as Record<string, "crit" | "warn">)[i.tipo ?? ""]) ?? "info" });
     };
     // Queda normalizada: aviso verde "PON X voltou", com a duração total.
@@ -157,6 +161,10 @@ export function useRealtime() {
       const title = `${alvo} voltou`.slice(0, 120);
       const body = `${local} — ficou ${durou} fora${clientes}`.slice(0, 480);
       useNotices.getState().add({ id: `olt:voltou:${i.id}`, title, body, target: "/rede", time: new Date().toISOString() });
+      // O aviso crítico dessa queda sai da tela e dá lugar a um aviso curto de que voltou.
+      const eraCritico = useAvisos.getState().fila.some((a) => a.id === `olt:${i.id}`);
+      dispensarAviso(`olt:${i.id}`);
+      if (eraCritico) mostrarAviso({ id: `olt:voltou:${i.id}`, titulo: title, texto: body, nivel: "info", duracaoMs: 8000, aoClicar: () => { window.location.hash = "#/rede"; } });
       void window.desktop?.notify({ title, body, target: "/rede", kind: "system", context: "Rede · OLT", tone: "novo" });
     };
     // ONU instalada esperando autorização na OLT: aviso âmbar para quem acompanha a rede.

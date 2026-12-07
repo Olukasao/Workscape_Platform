@@ -16,7 +16,7 @@
   padding: 22px;
   background: var(--overlay);
   backdrop-filter: blur(8px);
-  animation: overlayEnter 160ms ease-out;
+  animation: overlayEnter 320ms ease-out;
 }
 
 .modal {
@@ -33,7 +33,7 @@
   background: var(--surface);
   color: var(--ink);
   box-shadow: var(--shadow-pop);
-  animation: modalEnter 220ms var(--ease-out);
+  animation: modalEnter 360ms cubic-bezier(0.34, 1.35, 0.64, 1);
 }
 /* Faixa de cor no topo: a primeira pista visual da urgência do aviso. */
 .modal::before {
@@ -571,3 +571,12 @@
   .footerActions { width: 100%; margin-left: 0; }
   .footerActions > button { flex: 1 1 100%; }
 }
+
+/* O botão principal "respira" (pulso suave) até alguém clicar; some ao passar o mouse. */
+.confirmButton:not(:disabled) { animation: respira 2.6s ease-in-out 900ms infinite; }
+.confirmButton:hover, .confirmButton:focus-visible { animation: none; }
+@keyframes respira {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent); }
+  50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--primary) 28%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) { .confirmButton { animation: none !important; } }

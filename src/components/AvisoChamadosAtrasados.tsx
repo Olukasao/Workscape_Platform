@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { addDays, today } from "../services/agenda";
 import { clients } from "../services/api";
 import { useSession } from "../stores/workspace";
+import { mostrarAviso } from "../stores/avisos";
 
 const DIAS = 7;
 const chaveDoDia = (hoje: string) => `workspace:chamados-atrasados:${hoje}`;
@@ -35,6 +36,16 @@ export default function AvisoChamadosAtrasados({ ativo }: { ativo: boolean }) {
         kind: "system",
         context: "Agenda de Técnicos",
         tone: "warn",
+      });
+      // Também na tela: o número sobe contando e o aviso balança. Fica 15 s (o do sistema continua para quem está em outro app).
+      mostrarAviso({
+        id: `chamados-atrasados:${hoje}`,
+        titulo: total === 1 ? "chamado atrasado" : "chamados atrasados",
+        texto: `Nos últimos ${DIAS} dias, ${total === 1 ? "1 ordem de serviço ficou" : `${total} ordens de serviço ficaram`} sem atendimento.`,
+        numero: total,
+        nivel: "atencao",
+        duracaoMs: 15000,
+        aoClicar: () => { window.location.hash = "#/dashboard"; },
       });
     }
   }, [consulta.data, jaAvisou, total, hoje]);

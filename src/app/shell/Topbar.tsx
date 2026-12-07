@@ -13,6 +13,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { clsx } from "clsx";
+import { AnimatePresence, motion } from "framer-motion";
+import { MOLA, DUR, EASE_OUT } from "../../services/movimento";
 import { useNotices, usePreferences, type User } from "../../stores/workspace";
 import { signOut } from "../../services/session";
 import { Avatar, Kbd, StatusDot } from "../../components/ui/primitives";
@@ -50,6 +52,13 @@ function NoticesMenu() {
   const unread = items.filter((n) => !n.read).length;
   const [open, setOpen] = useState(false);
   const ref = useDismiss(open, () => setOpen(false));
+  // O sino balança (badalo de ±12°) quando chega notificação nova.
+  const antes = useRef(unread);
+  const [balanco, setBalanco] = useState(0);
+  useEffect(() => {
+    if (unread > antes.current) setBalanco((n) => n + 1);
+    antes.current = unread;
+  }, [unread]);
   return (
     <div className="popover-anchor" ref={ref}>
       <button
@@ -60,15 +69,30 @@ function NoticesMenu() {
         title="Notificações"
         onClick={() => setOpen((v) => !v)}
       >
-        <Bell size={17} strokeWidth={1.8} />
+        <motion.span
+          key={balanco}
+          style={{ display: "inline-grid", transformOrigin: "50% 12%" }}
+          animate={balanco ? { rotate: [0, 14, -12, 9, -6, 3, 0] } : { rotate: 0 }}
+          transition={{ duration: 0.8, ease: "easeInOut" }}
+        >
+          <Bell size={17} strokeWidth={1.8} />
+        </motion.span>
         {unread > 0 && (
           <b className="notification-count" key={unread}>
             {unread > 99 ? "99+" : unread}
           </b>
         )}
       </button>
+      <AnimatePresence>
       {open && (
-        <div className="popover notices-popover" role="dialog" aria-label="Notificações recentes">
+        <motion.div
+          className="popover notices-popover"
+          role="dialog"
+          aria-label="Notificações recentes"
+          initial={{ opacity: 0, scale: 0.94, y: -6 }}
+          animate={{ opacity: 1, scale: 1, y: 0, transition: MOLA }}
+          exit={{ opacity: 0, scale: 0.96, y: -4, transition: { duration: DUR.rapida, ease: EASE_OUT } }}
+        >
           <div className="popover-head">
             <strong>Notificações</strong>
             {unread ? (
@@ -80,8 +104,13 @@ function NoticesMenu() {
           </div>
           {items.length ? (
             <ul className="popover-list">
-              {items.slice(0, 6).map((n) => (
-                <li key={n.id}>
+              {items.slice(0, 6).map((n, idx) => (
+                <motion.li
+                  key={n.id}
+                  className={Date.now() - new Date(n.time).getTime() < 2000 ? "item-novo" : undefined}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0, transition: { duration: DUR.media, ease: EASE_OUT, delay: 0.05 + idx * 0.025 } }}
+                >
                   <button
                     className={clsx(!n.read && "is-unread")}
                     onClick={() => {
@@ -96,7 +125,7 @@ function NoticesMenu() {
                     </span>
                     <time>{clock(n.time)}</time>
                   </button>
-                </li>
+                </motion.li>
               ))}
             </ul>
           ) : (
@@ -114,8 +143,9 @@ function NoticesMenu() {
             Ver todas as notificações
             <ChevronRight size={14} />
           </button>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

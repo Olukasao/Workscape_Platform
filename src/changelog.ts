@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.24",
+    data: "2026-12-07",
+    itens: [
+      "Os avisos na tela ficaram mais bonitos e organizados: aparecem num canto, no máximo três de cada vez, dá para arrastar para o lado para dispensar e uma barra mostra quanto tempo falta.",
+      "Avisos importantes balançam ao chegar e avisos de queda na rede ficam na tela, pulsando, até alguém dispensar.",
+      "O sino balança quando chega notificação nova, a lista abre com um movimento suave e o lembrete e a chamada recebida ganharam mais vida.",
+    ],
+  },
+  {
     versao: "0.7.23",
     data: "2026-12-07",
     itens: [

@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { MOLA, DUR, EASE_OUT } from "../services/movimento";
+import { CheckDesenhado } from "./motion/CheckDesenhado";
 import { AlarmClock, Check, Volume2, VolumeX } from "lucide-react";
 import { useSession } from "../stores/workspace";
 import { lembretesApi, useAlarmes, type Alarme } from "../services/lembretes";
@@ -81,39 +84,69 @@ export default function AlarmeLembretes() {
     return () => window.removeEventListener("keydown", esc);
   }, [atual, alternarMudo]);
 
-  if (!user || !atual) return null;
+  const [emCurso, setEmCurso] = useState<null | "concluir" | number>(null);
+  useEffect(() => { setEmCurso(null); }, [atual?.id]);
+  if (!user) return null;
 
   const resolver = async (acao: () => Promise<unknown>) => {
+    if (!atual) return;
     tirar(atual.id);
     if (atual.id < 0) return;
     try { await acao(); } catch { vistos.current.delete(atual.id); }
     void consultar();
   };
+  // Concluir desenha o check e adiar fecha um anel de tempo; só depois (450 ms) o card sai.
+  const confirmar = (tipo: "concluir" | number, acao: () => Promise<unknown>) => {
+    if (emCurso !== null) return;
+    setEmCurso(tipo);
+    window.setTimeout(() => void resolver(acao), 450);
+  };
 
   return (
-    <div className="alarme-card" role="alertdialog" aria-live="assertive" aria-label="Lembrete" aria-describedby="alarme-texto">
-      <div className="alarme-sino" aria-hidden="true"><AlarmClock size={26} /></div>
-      <div className="alarme-corpo">
-        <p className="alarme-rotulo">
-          {atual.disparou_em ? `Lembrete das ${atual.disparou_em.slice(11, 16)}` : "Lembrete"}
-          {fila.length > 1 ? <span className="alarme-mais">+{fila.length - 1}</span> : null}
-        </p>
-        <p id="alarme-texto" className="alarme-texto">{atual.texto}</p>
-        <div className="alarme-acoes">
-          <button type="button" className="alarme-concluir" onClick={() => resolver(() => lembretesApi.concluirAlarme(atual.id))}>
-            <Check size={17} aria-hidden="true" /> Concluir
-          </button>
-          <div className="alarme-soneca" role="group" aria-label="Adiar">
-            <span>Adiar</span>
-            {SONECAS.map((m) => (
-              <button key={m} type="button" onClick={() => resolver(() => lembretesApi.sonecaAlarme(atual.id, m))}>{m} min</button>
-            ))}
+    <AnimatePresence>
+      {atual ? (
+        <motion.div
+          key="alarme"
+          className="alarme-card"
+          role="alertdialog"
+          aria-live="assertive"
+          aria-label="Lembrete"
+          aria-describedby="alarme-texto"
+          initial={{ opacity: 0, y: -18, scale: 0.95, x: "-50%", filter: "blur(8px)" }}
+          animate={{ opacity: 1, y: 0, scale: 1, x: "-50%", filter: "blur(0px)", rotate: [0, -1.4, 1.4, -0.9, 0.9, 0], transition: { default: MOLA, filter: { duration: 0.3 }, rotate: { duration: 0.5, delay: 0.35 } } }}
+          exit={{ opacity: 0, y: -14, scale: 0.95, x: "-50%", transition: { duration: DUR.media, ease: EASE_OUT } }}
+        >
+          <div className="alarme-sino" aria-hidden="true"><AlarmClock size={26} /></div>
+          <div className="alarme-corpo">
+            <p className="alarme-rotulo">
+              {atual.disparou_em ? `Lembrete das ${atual.disparou_em.slice(11, 16)}` : "Lembrete"}
+              {fila.length > 1 ? <span className="alarme-mais">+{fila.length - 1}</span> : null}
+            </p>
+            <p id="alarme-texto" className="alarme-texto">{atual.texto}</p>
+            <div className="alarme-acoes">
+              <button type="button" className="alarme-concluir" onClick={() => confirmar("concluir", () => lembretesApi.concluirAlarme(atual.id))}>
+                {emCurso === "concluir" ? <CheckDesenhado size={17} /> : <Check size={17} aria-hidden="true" />} {emCurso === "concluir" ? "Feito" : "Concluir"}
+              </button>
+              <div className="alarme-soneca" role="group" aria-label="Adiar">
+                <span>Adiar</span>
+                {SONECAS.map((m) => (
+                  <button key={m} type="button" className={emCurso === m ? "is-contando" : undefined} onClick={() => confirmar(m, () => lembretesApi.sonecaAlarme(atual.id, m))}>
+                    {m} min
+                    {emCurso === m ? (
+                      <svg className="alarme-anel" viewBox="0 0 40 40" aria-hidden="true" preserveAspectRatio="none">
+                        <motion.rect x="1.5" y="1.5" width="37" height="37" rx="18" fill="none" stroke="currentColor" strokeWidth="2" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, ease: "linear" }} />
+                      </svg>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="alarme-mudo" onClick={alternarMudo} aria-pressed={mudo} title={mudo ? "Ativar o som (Esc)" : "Silenciar o som (Esc)"}>
+                {mudo ? <VolumeX size={17} aria-label="Som desligado" /> : <Volume2 size={17} aria-label="Som ligado" />}
+              </button>
+            </div>
           </div>
-          <button type="button" className="alarme-mudo" onClick={alternarMudo} aria-pressed={mudo} title={mudo ? "Ativar o som (Esc)" : "Silenciar o som (Esc)"}>
-            {mudo ? <VolumeX size={17} aria-label="Som desligado" /> : <Volume2 size={17} aria-label="Som ligado" />}
-          </button>
-        </div>
-      </div>
-    </div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }
