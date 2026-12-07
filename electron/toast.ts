@@ -27,6 +27,35 @@ const MARGIN = 10;
 const MAX = 3;
 const toasts: BrowserWindow[] = [];
 
+type Caixa = { x: number; y: number; width: number; height: number };
+const animacoes = new WeakMap<BrowserWindow, ReturnType<typeof setInterval>>();
+const suave = (k: number) => 1 - Math.pow(1 - k, 3);
+
+/** Move a janela até a nova posição em ~220 ms (os avisos de cima deslizam quando um de baixo some ou chega outro). */
+function moverSuave(t: BrowserWindow, alvo: Caixa) {
+  const antigo = animacoes.get(t);
+  if (antigo) clearInterval(antigo);
+  // Janela que ainda não apareceu entra direto no lugar: o movimento é só do conteúdo.
+  if (!t.isVisible()) { t.setBounds(alvo); return; }
+  const de = t.getBounds();
+  if (de.x === alvo.x && de.y === alvo.y && de.width === alvo.width && de.height === alvo.height) return;
+  const inicio = Date.now();
+  const DURACAO = 220;
+  const timer = setInterval(() => {
+    if (t.isDestroyed()) { clearInterval(timer); return; }
+    const k = Math.min(1, (Date.now() - inicio) / DURACAO);
+    const e = suave(k);
+    t.setBounds({
+      x: Math.round(de.x + (alvo.x - de.x) * e),
+      y: Math.round(de.y + (alvo.y - de.y) * e),
+      width: alvo.width,
+      height: alvo.height,
+    });
+    if (k >= 1) { clearInterval(timer); animacoes.delete(t); }
+  }, 16);
+  animacoes.set(t, timer);
+}
+
 function layout() {
   const area = screen.getPrimaryDisplay().workArea;
   // Empilha de baixo para cima; cada aviso tem a própria altura.
@@ -35,13 +64,15 @@ function layout() {
     if (t.isDestroyed()) return;
     const { width, height } = sizeOf(t);
     y -= height + GAP;
-    t.setBounds({ x: Math.round(area.x + area.width - width - MARGIN), y: Math.round(y), width, height });
+    moverSuave(t, { x: Math.round(area.x + area.width - width - MARGIN), y: Math.round(y), width, height });
   });
 }
 
 function close(t: BrowserWindow) {
   const i = toasts.indexOf(t);
   if (i >= 0) toasts.splice(i, 1);
+  const anim = animacoes.get(t);
+  if (anim) clearInterval(anim);
   if (!t.isDestroyed()) t.destroy();
   layout();
 }

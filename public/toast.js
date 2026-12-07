@@ -94,7 +94,70 @@
     barra.getAnimations().forEach((a) => a.pause());
   });
   $("toast").addEventListener("mouseleave", iniciar);
-  $("open").addEventListener("click", () => responder("open"));
+  // Arrastar para a direita dispensa o aviso (como no celular); soltar antes volta com uma mola.
+  const cartao = $("toast");
+  let x0 = null, dx = 0, arrastou = false;
+  cartao.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest("#close")) return;
+    x0 = e.clientX; dx = 0; arrastou = false;
+  });
+  cartao.addEventListener("pointermove", (e) => {
+    if (x0 === null) return;
+    dx = e.clientX - x0;
+    if (!arrastou && Math.abs(dx) > 6) {
+      arrastou = true;
+      cartao.setPointerCapture(e.pointerId);
+      cartao.classList.remove("volta");
+      cartao.classList.add("arrastando");
+      cartao.style.animation = "none";
+    }
+    if (!arrastou) return;
+    const x = dx < 0 ? dx * 0.2 : dx;
+    cartao.style.transform = `translateX(${x}px)`;
+    cartao.style.opacity = String(1 - Math.min(1, Math.max(0, x) / 260));
+  });
+  const soltar = () => {
+    if (x0 === null) return;
+    const foi = arrastou && dx > 90;
+    x0 = null;
+    if (!arrastou) return;
+    cartao.classList.remove("arrastando");
+    if (foi) {
+      clearTimeout(timer);
+      cartao.style.transform = "translateX(420px)";
+      cartao.style.opacity = "0";
+      cartao.classList.add("volta");
+      setTimeout(() => (location.hash = "close"), 180);
+    } else {
+      cartao.classList.add("volta");
+      cartao.style.transform = "";
+      cartao.style.opacity = "";
+    }
+    // O clique que vem logo depois de arrastar não pode abrir o aviso.
+    setTimeout(() => { arrastou = false; }, 0);
+  };
+  cartao.addEventListener("pointerup", soltar);
+  cartao.addEventListener("pointercancel", soltar);
+  $("open").addEventListener("click", (e) => {
+    if (arrastou) { e.preventDefault(); return; }
+    responder("open");
+  });
+  // Número no começo do título (ex.: "128 clientes afetados") sobe contando até o valor.
+  const casado = /^(\d[\d.]*)(\s.*)?$/.exec($("title").textContent);
+  if (casado && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const alvo = Number(casado[1].replace(/\./g, ""));
+    if (Number.isFinite(alvo) && alvo > 0 && alvo < 1e7) {
+      const resto = casado[2] || "";
+      const t0 = performance.now();
+      const passo = (agora) => {
+        const k = Math.min(1, (agora - t0) / 700);
+        const v = Math.round(alvo * (1 - Math.pow(1 - k, 3)));
+        $("title").textContent = v.toLocaleString("pt-BR") + resto;
+        if (k < 1) requestAnimationFrame(passo);
+      };
+      requestAnimationFrame(passo);
+    }
+  }
   $("close").addEventListener("click", (e) => {
     e.stopPropagation();
     responder("close");

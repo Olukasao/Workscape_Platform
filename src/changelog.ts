@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.25",
+    data: "2026-12-07",
+    itens: [
+      "Os avisos que aparecem no canto da tela, por cima de tudo, ficaram animados: entram com mola, o conteúdo aparece em sequência, um brilho passa pelo aviso e os números sobem contando.",
+      "Dá para arrastar o aviso para a direita para dispensar, e os avisos deslizam ao se reorganizar quando um some ou chega outro.",
+    ],
+  },
+  {
     versao: "0.7.24",
     data: "2026-12-07",
     itens: [
