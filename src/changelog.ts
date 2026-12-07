@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.22",
+    data: "2026-12-07",
+    itens: [
+      "O Workspace ficou mais fluido: as telas entram com um deslize suave, o menu lateral tem um destaque que desliza entre os itens e os números dos painéis sobem até o valor novo.",
+      "Os grupos do menu lateral podem ser recolhidos clicando no título, e as listas aparecem em cascata.",
+    ],
+  },
+  {
     versao: "0.7.18",
     data: "2026-12-04",
     itens: [

@@ -1,3 +1,4 @@
+import { NumeroAnimado } from "../components/motion/NumeroAnimado";
 import { propsRelatorio } from "../services/sgpLinks";
 import BotaoDestacar from "../components/BotaoDestacar";
 import { useEffect, useRef, useState } from "react";
@@ -206,7 +207,7 @@ export default function Dashboard() {
             >
               <i />
               {status}
-              {snapshot ? <span> · {format(snapshot.total)} ocorrências abertas</span> : null}
+              {snapshot ? <span> · <NumeroAnimado valor={snapshot.total} /> ocorrências abertas</span> : null}
               {snapshot ? (
                 <span className="connection-time">
                   {" "}
@@ -270,11 +271,11 @@ export default function Dashboard() {
               <dl>
                 <div>
                   <dt>Offline</dt>
-                  <dd>{format(network.offline)}</dd>
+                  <dd><NumeroAnimado valor={network.offline} /></dd>
                 </div>
                 <div>
                   <dt>Massivos</dt>
-                  <dd>{format(network.massive)}</dd>
+                  <dd><NumeroAnimado valor={network.massive} /></dd>
                 </div>
               </dl>
               <p className="network-state-foot">
@@ -311,7 +312,7 @@ export default function Dashboard() {
                       <StatusDot tone={tone} />
                       {label}
                     </dt>
-                    <dd>{format(value)}</dd>
+                    <dd><NumeroAnimado valor={value} /></dd>
                   </div>
                 ))}
               </dl>
@@ -365,7 +366,7 @@ export default function Dashboard() {
                           <StatusDot tone={toneOf[tone]} />
                           {label}
                         </dt>
-                        <dd>{format(value)}</dd>
+                        <dd><NumeroAnimado valor={value} /></dd>
                       </div>
                     );
                   })}
@@ -377,7 +378,7 @@ export default function Dashboard() {
                     onClick={() => dialog.current?.showModal()}
                   >
                     <Truck size={15} strokeWidth={1.9} />
-                    Em Andamento <strong>{format(snapshot?.running?.total)}</strong>
+                    Em Andamento <strong><NumeroAnimado valor={snapshot?.running?.total} /></strong>
                     <ChevronRight size={16} />
                   </button>
                 ) : null}
@@ -390,7 +391,7 @@ export default function Dashboard() {
                         : "ok"
                     }
                   >
-                    Em andamento <strong>{format(snapshot?.salesRunning)}</strong>
+                    Em andamento <strong><NumeroAnimado valor={snapshot?.salesRunning} /></strong>
                   </div>
                 ) : null}
               </section>

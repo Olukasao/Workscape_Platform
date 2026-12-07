@@ -1,13 +1,16 @@
 import "../../styles/acervo-nav.css";
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { clsx } from "clsx";
 import logo from "../../assets/brand/logo-acessanet.png";
 import type { User } from "../../stores/workspace";
 import { Avatar, Kbd, StatusDot } from "../../components/ui/primitives";
 import { precarregarRota } from "../prefetchRotas";
 import SituacaoUsuario from "../../components/SituacaoUsuario";
+import { SeloPop } from "../../components/motion/SeloPop";
+import { MOLA, DUR, EASE_OUT } from "../../services/movimento";
 
 export type NavEntry = {
   path: string;
@@ -59,6 +62,7 @@ function NavList({
             onFocus={() => precarregarRota(i.path)}
             aria-current={on ? "page" : undefined}
           >
+            {on ? <motion.span layoutId="nav-ativo" className="nav-ativo" aria-hidden="true" transition={MOLA} /> : null}
             <span className="nav-trace" aria-hidden="true" />
             <i.icon size={18} strokeWidth={on ? 2 : 1.75} />
             <span className="nav-text">{i.label}</span>
@@ -69,12 +73,53 @@ function NavList({
               </b>
             ) : null}
             {i.badge ? (
-              <b className="nav-badge">{i.badge > 99 ? "99+" : i.badge}</b>
+              <SeloPop className="nav-badge" valor={i.badge}>{i.badge > 99 ? "99+" : i.badge}</SeloPop>
             ) : null}
           </button>
         );
       })}
     </nav>
+  );
+}
+
+const CHAVE_GRUPOS = "workspace:nav-grupos-fechados";
+const lerFechados = (): string[] => {
+  try { return JSON.parse(localStorage.getItem(CHAVE_GRUPOS) || "[]"); } catch { return []; }
+};
+
+/** Grupo da barra lateral: o título recolhe/abre a lista com animação de altura; o grupo da página aberta nunca fica escondido. */
+function GrupoRecolhivel({ grupo, active, barraRecolhida }: { grupo: NavGroup; active: (path: string) => boolean; barraRecolhida: boolean }) {
+  const [fechados, setFechados] = useState<string[]>(lerFechados);
+  const [animando, setAnimando] = useState(false);
+  const temAtivo = grupo.entries.some((e) => active(e.path));
+  const aberto = barraRecolhida || temAtivo || !fechados.includes(grupo.label);
+  const alternar = () => {
+    const prox = fechados.includes(grupo.label) ? fechados.filter((x) => x !== grupo.label) : [...fechados, grupo.label];
+    setFechados(prox);
+    try { localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(prox)); } catch { /* sem armazenamento: só não lembra */ }
+  };
+  return (
+    <section className="nav-group" data-aberto={aberto || undefined}>
+      <button type="button" className="nav-label nav-label-botao" aria-expanded={aberto} onClick={alternar} disabled={temAtivo || barraRecolhida}>
+        <span>{grupo.label}</span>
+        <ChevronDown size={12} aria-hidden="true" />
+      </button>
+      <AnimatePresence initial={false}>
+        {aberto ? (
+          <motion.div
+            key="lista"
+            style={{ overflow: animando && !barraRecolhida ? "hidden" : "visible" }}
+            onAnimationStart={() => setAnimando(true)}
+            onAnimationComplete={() => setAnimando(false)}
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1, transition: { duration: DUR.lenta, ease: EASE_OUT } }}
+            exit={{ height: 0, opacity: 0, transition: { duration: DUR.media, ease: EASE_OUT } }}
+          >
+            <NavList entries={grupo.entries} active={active} label={grupo.label} />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+    </section>
   );
 }
 
@@ -132,10 +177,7 @@ export function Sidebar({
         {groups
           .filter((g) => g.entries.length > 0)
           .map((g) => (
-            <section className="nav-group" key={g.label}>
-              <span className="nav-label">{g.label}</span>
-              <NavList entries={g.entries} active={active} label={g.label} />
-            </section>
+            <GrupoRecolhivel key={g.label} grupo={g} active={active} barraRecolhida={collapsed} />
           ))}
       </div>
       <div className="sidebar-bottom">

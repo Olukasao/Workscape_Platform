@@ -74,13 +74,15 @@ export function TrendAreaChart({ series, height = 220, emptyLabel }: TrendAreaCh
 
         {series.map((item, seriesIndex) =>
           item.fill !== false && seriesIndex === 0 ? (
-            <path key={`${item.label}-area`} d={areaPath(item.data)} fill={`url(#${gradientId})`} stroke="none" />
+            <path key={`${item.label}-area`} className="trend-area" d={areaPath(item.data)} fill={`url(#${gradientId})`} stroke="none" />
           ) : null,
         )}
 
         {series.map((item) => (
           <path
             key={item.label}
+            className="trend-linha"
+            pathLength={1}
             d={linePath(item.data)}
             fill="none"
             stroke={item.color}

@@ -1,3 +1,4 @@
+import { NumeroAnimado } from "../components/motion/NumeroAnimado";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, ChevronDown, Clipboard, EyeOff, Eye, MessageSquareText, RadioTower, RefreshCw, ShieldAlert, Sparkles, Users } from "lucide-react";
@@ -148,10 +149,10 @@ function Panorama({ p }: { p: PanoramaRede }) {
         <span className="muted">{milhar(afetados)} de {milhar(p.total)} clientes afetados ({pct}%)</span>
       </div>
       <div className="rede-resumo">
-        <div data-tone="warn"><span>Sem energia</span><strong>{milhar(p.semEnergia)}</strong></div>
-        <div data-tone="crit"><span>LOSS (sem sinal)</span><strong>{milhar(p.loss)}</strong></div>
-        <div><span>Online</span><strong>{milhar(p.online)}</strong></div>
-        <div><span>PONs com clientes afetados</span><strong>{milhar(p.totalPons)}</strong></div>
+        <div data-tone="warn"><span>Sem energia</span><strong><NumeroAnimado valor={p.semEnergia} /></strong></div>
+        <div data-tone="crit"><span>LOSS (sem sinal)</span><strong><NumeroAnimado valor={p.loss} /></strong></div>
+        <div><span>Online</span><strong><NumeroAnimado valor={p.online} /></strong></div>
+        <div><span>PONs com clientes afetados</span><strong><NumeroAnimado valor={p.totalPons} /></strong></div>
       </div>
       {p.porOlt?.length ? (
         <div className="rede-olts">
@@ -275,11 +276,11 @@ export default function RedeOlt() {
           {panorama.data?.configurada ? <Panorama p={panorama.data} /> : null}
           <h2 className="rede-secao">Alertas ativos da OLT Cloud</h2>
           <div className="rede-resumo" data-tour="rede-resumo" aria-label="Resumo">
-            <div><span>Incidentes ativos</span><strong>{visiveis.length}</strong></div>
-            <div data-tone="crit"><span>Quedas de PON</span><strong>{por("pon_loss") + por("pon_down")}</strong></div>
-            <div data-tone="warn"><span>Quedas de CTO</span><strong>{por("cto_loss")}</strong></div>
-            <div data-tone="info"><span>Sem energia</span><strong>{por("no_power") + por("cto_no_power") + por("pon_no_power")}</strong></div>
-            <div><span>Clientes afetados</span><strong>{afetados}</strong></div>
+            <div><span>Incidentes ativos</span><strong><NumeroAnimado valor={visiveis.length} /></strong></div>
+            <div data-tone="crit"><span>Quedas de PON</span><strong><NumeroAnimado valor={por("pon_loss") + por("pon_down")} /></strong></div>
+            <div data-tone="warn"><span>Quedas de CTO</span><strong><NumeroAnimado valor={por("cto_loss")} /></strong></div>
+            <div data-tone="info"><span>Sem energia</span><strong><NumeroAnimado valor={por("no_power") + por("cto_no_power") + por("pon_no_power")} /></strong></div>
+            <div><span>Clientes afetados</span><strong><NumeroAnimado valor={afetados} /></strong></div>
           </div>
           {ignorados.length || verIgnorados ? (
             <div className="rede-ignorados-barra">

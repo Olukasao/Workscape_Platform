@@ -97,7 +97,7 @@ function ChamadosDoSite() {
               <thead>
                 <tr><th>Protocolo</th><th>Cliente</th><th>Assunto</th><th>Situação</th><th>Aberto em</th></tr>
               </thead>
-              <tbody>
+              <tbody className="cascata">
                 {lista.data.items.map((c) => (
                   <tr key={c.activityId} onClick={() => setSelecionado(c.protocol)} style={{ cursor: c.protocol ? "pointer" : "default" }}>
                     <td>{c.protocol || "—"}</td>

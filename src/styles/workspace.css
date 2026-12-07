@@ -1270,8 +1270,41 @@ small {
 }
 .nav-item.active {
   color: #fff;
-  background: linear-gradient(90deg, rgba(47, 107, 255, 0.24), rgba(47, 107, 255, 0.04));
 }
+/* Fundo do item ativo: uma peça só que desliza entre os itens (layoutId no Sidebar.tsx). */
+.nav-ativo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--r-md);
+  background: linear-gradient(90deg, rgba(47, 107, 255, 0.24), rgba(47, 107, 255, 0.04));
+  pointer-events: none;
+}
+.nav-item > svg,
+.nav-item > .nav-text,
+.nav-item > .nav-tag { position: relative; z-index: 1; }
+/* Micro-hover do ícone: sobe 1 px e inclina 3°. */
+.nav-item > svg { transition: color var(--dur-1), transform var(--dur-2) var(--ease-out); }
+.nav-item:hover > svg { transform: translateY(-1px) rotate(3deg); }
+.nav-item.active:hover > svg { transform: none; }
+/* Título do grupo como botão que recolhe/abre a lista. */
+.nav-label-botao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+}
+.nav-label-botao:hover:not(:disabled) { color: rgba(226, 235, 255, 0.7); }
+.nav-label-botao:disabled { cursor: default; }
+.nav-label-botao svg { transition: transform var(--dur-3) var(--ease-out); }
+.nav-label-botao[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.nav-label-botao:disabled svg,
+.collapsed .nav-label-botao svg { display: none; }
 .nav-item.active svg {
   color: var(--cyan-400);
 }
@@ -8226,3 +8259,42 @@ button.tool-card {
 :root[data-theme="claro"] .telefone-retorno-info, :root[data-theme="claro"] .telefone-retorno-vazio { color: #4a587a; }
 :root[data-theme="claro"] .telefone-retorno-botao { background: rgba(20, 33, 61, 0.09); }
 :root[data-theme="claro"] .telefone-retorno-botao:hover:not(:disabled) { background: rgba(20, 33, 61, 0.16); }
+
+/* ---------- Movimento: troca de páginas, listas em cascata, destaque de itens novos ---------- */
+.route-container { position: relative; }
+.rota-pagina { min-height: 100%; }
+@keyframes cascata-entra {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+/* Só os 12 primeiros itens entram em cascata (25 ms de intervalo); os demais aparecem direto. */
+.cascata > :nth-child(-n + 12) { animation: cascata-entra var(--dur-3) var(--ease-out) both; }
+.cascata > :nth-child(2) { animation-delay: 25ms; }
+.cascata > :nth-child(3) { animation-delay: 50ms; }
+.cascata > :nth-child(4) { animation-delay: 75ms; }
+.cascata > :nth-child(5) { animation-delay: 100ms; }
+.cascata > :nth-child(6) { animation-delay: 125ms; }
+.cascata > :nth-child(7) { animation-delay: 150ms; }
+.cascata > :nth-child(8) { animation-delay: 175ms; }
+.cascata > :nth-child(9) { animation-delay: 200ms; }
+.cascata > :nth-child(10) { animation-delay: 225ms; }
+.cascata > :nth-child(11) { animation-delay: 250ms; }
+.cascata > :nth-child(12) { animation-delay: 275ms; }
+/* Item que chegou em tempo real: realce que se apaga em 1 s. */
+@keyframes item-novo-realce {
+  from { box-shadow: inset 0 0 0 999px rgba(58, 214, 255, 0.22); }
+  to { box-shadow: inset 0 0 0 999px rgba(58, 214, 255, 0); }
+}
+.item-novo { animation: item-novo-realce 1s ease-out both; }
+/* Barras de métrica crescem ao aparecer. */
+@keyframes barra-cresce { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.metric-track > div { transform-origin: left; animation: barra-cresce 600ms var(--ease-out) both; }
+/* Gráfico de tendência: a linha é desenhada (pathLength) e a área aparece depois. */
+@keyframes trend-desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes trend-aparece { from { opacity: 0; } to { opacity: 1; } }
+.trend-linha { stroke-dasharray: 1; animation: trend-desenha 800ms var(--ease-out) both; }
+.trend-area { animation: trend-aparece 600ms ease-out 250ms both; }
+@media (prefers-reduced-motion: reduce) {
+  .cascata > *, .item-novo, .metric-track > div, .trend-linha, .trend-area { animation: none !important; }
+  .trend-linha { stroke-dasharray: none; }
+}

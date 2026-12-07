@@ -216,7 +216,7 @@ export default function Retiradas() {
           <div className="rt-scroll">
             <table className="rt-tabela">
               <thead><tr><th>CONTRATO</th><th>CLIENTE</th><th>POP / EMPRESA</th><th>PLANILHA</th><th>STATUS</th></tr></thead>
-              <tbody>
+              <tbody className="cascata">
                 {lista.map((o) => (
                   <tr key={o.id} tabIndex={0} onClick={() => setAberta(o.id)} onKeyDown={(e) => e.key === "Enter" && setAberta(o.id)} aria-label={`Abrir ordem ${o.contract}`}>
                     <td>{o.contract || "Sem contrato"}{repetido(o) ? <span className="rt-rep">Repetido nesta aba</span> : null}</td>

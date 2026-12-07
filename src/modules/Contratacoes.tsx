@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { CASCATA_MAX, CASCATA_PASSO_MS, DUR, EASE_OUT } from "../services/movimento";
 import { ClipboardCheck, Copy, ExternalLink, Search, WifiOff, X } from "lucide-react";
 import {
   grupoDoStatus,
@@ -217,11 +219,19 @@ export default function Contratacoes() {
               </tr>
             </thead>
             <tbody>
-              {lista.map((i) => {
+              <AnimatePresence>
+              {lista.map((i, pos) => {
                 const e = espera(i.criadoEm);
                 const tone = e.minutos >= 1440 ? "crit" : e.minutos >= 120 ? "warn" : "ok";
                 return (
-                  <tr key={i.id} className={novos.includes(i.id) ? "is-new" : ""}>
+                  <motion.tr
+                    key={i.id}
+                    layout="position"
+                    className={novos.includes(i.id) ? "is-new item-novo" : ""}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0, transition: { duration: DUR.lenta, ease: EASE_OUT, delay: Math.min(pos, CASCATA_MAX - 1) * (CASCATA_PASSO_MS / 1000) } }}
+                    exit={{ opacity: 0, scale: 0.97, x: -14, transition: { duration: DUR.media, ease: EASE_OUT } }}
+                  >
                     <td>
                       <span className="contratacoes-cliente">
                         <strong>{i.cliente || "Cliente não informado"}</strong>
@@ -258,9 +268,10 @@ export default function Contratacoes() {
                         <Copy size={15} />
                       </button>
                     </td>
-                  </tr>
+                  </motion.tr>
                 );
               })}
+              </AnimatePresence>
             </tbody>
           </table>
         ) : (

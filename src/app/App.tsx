@@ -1,6 +1,8 @@
 import { eventoNoTerminal } from "../services/terminalFoco";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
+import { PAGINA } from "../services/movimento";
 import {
   HashRouter,
   Navigate,
@@ -110,6 +112,8 @@ import { useAvaliacoesFeed } from "../services/avaliacoes";
 import { useTrocasWifiAviso } from "../services/trocasWifi";
 import { useSomWindows } from "../services/somWindows";
 import { useMarketingWifiAviso } from "../services/marketingWifi";
+/** Uma página = primeiro trecho da rota (/cursos/x → "cursos"), para sub-rotas não reanimarem a tela inteira. */
+const chaveDaPagina = (p: string) => p.split("/")[1] || "inicio";
 const Agenda = lazy(carregar.Agenda);
 const Profile = lazy(carregar.Profile);
 const Notifications = lazy(carregar.Notifications);
@@ -509,7 +513,10 @@ function Shell() {
                   className="route-container"
                   hidden={isChat || path === "/agenda" || path === "/navegador"}
                 >
-                  <Routes>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div key={chaveDaPagina(path)} className="rota-pagina" {...PAGINA}>
+                  <Suspense fallback={<PageSkeleton />}>
+                  <Routes location={loc}>
                     <Route path="/" element={<Home />} />
                     <Route path="/resumo" element={resumoDestacado ? <JanelaEmOutraTela kind="resumo" /> : <Resumo />} />
                     <Route path="/marketing" element={<Marketing />} />
@@ -576,6 +583,9 @@ function Shell() {
                     <Route path="/wiki/curso/:cursoId" element={<Tools />} />
                     <Route path="*" element={<Tools />} />
                   </Routes>
+                  </Suspense>
+                  </motion.div>
+                  </AnimatePresence>
                 </div>
                 {(navegadorVisited || path === "/navegador") && (
                   <div
@@ -955,13 +965,15 @@ function MainApp() {
   useApplicationZoom();
   return (
     <QueryClientProvider client={query}>
-      <HashRouter>
-        <ErrorBoundary>
-          <LegacyThemeBridge>
-            <SessionGate />
-          </LegacyThemeBridge>
-        </ErrorBoundary>
-      </HashRouter>
+      <MotionConfig reducedMotion="user">
+        <HashRouter>
+          <ErrorBoundary>
+            <LegacyThemeBridge>
+              <SessionGate />
+            </LegacyThemeBridge>
+          </ErrorBoundary>
+        </HashRouter>
+      </MotionConfig>
     </QueryClientProvider>
   );
 }

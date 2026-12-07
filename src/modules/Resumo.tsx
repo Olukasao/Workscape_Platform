@@ -33,9 +33,8 @@ import {
 } from "../components/ui/primitives";
 import { orderTone } from "./agendaStatus";
 import { useContratacoes } from "../services/contratacoes";
+import { NumeroAnimado } from "../components/motion/NumeroAnimado";
 
-const fmt = (n: number | null | undefined) =>
-  n == null ? "—" : n.toLocaleString("pt-BR");
 const stateTone: Record<string, Tone> = {
   ok: "ok",
   warning: "warn",
@@ -69,15 +68,15 @@ function NetworkBand() {
       <dl className="network-band-stats">
         <div>
           <dt>Offline</dt>
-          <dd>{fmt(network.offline)}</dd>
+          <dd><NumeroAnimado valor={network.offline} /></dd>
         </div>
         <div>
           <dt>Massivos</dt>
-          <dd>{fmt(network.massive)}</dd>
+          <dd><NumeroAnimado valor={network.massive} /></dd>
         </div>
         <div>
           <dt>Em campo</dt>
-          <dd>{fmt(snapshot?.running?.total)}</dd>
+          <dd><NumeroAnimado valor={snapshot?.running?.total} /></dd>
         </div>
         <div>
           <dt>Atualizado</dt>
@@ -133,7 +132,7 @@ function OperationalDashboard() {
               <div className="metric-track" aria-hidden="true">
                 <div style={{ width: `${(value / max) * 100}%` }} />
               </div>
-              <strong>{value}</strong>
+              <strong><NumeroAnimado valor={value} /></strong>
             </div>
           ))}
           <small className="muted">
@@ -241,7 +240,7 @@ export default function Resumo() {
         }
       />
       <NetworkBand />
-      <div className="metric-grid">
+      <div className="metric-grid cascata">
         {cards.map((c) => (
           <button
             className="metric-card"
@@ -254,7 +253,7 @@ export default function Resumo() {
             </span>
             <span className="metric-body">
               <span className="metric-label">{c.label}</span>
-              <strong>{c.value ?? "—"}</strong>
+              <strong><NumeroAnimado valor={c.value} /></strong>
               <small>{c.note}</small>
             </span>
             <ArrowUpRight size={16} className="metric-arrow" />
