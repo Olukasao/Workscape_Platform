@@ -26,11 +26,6 @@ extraResources:
 # Módulo de suporte remoto (programa de acesso remoto, só Windows), ligado ao nosso servidor interno.
   - from: resources/remote-win-x64
     to: remote
-# AcessaNet Microsip Audio Agent: app separado (sem janela) que toca nos PCs o áudio mandado pro bot
-# "Áudio AcessaNet" no chat. Gere com `npm run build:win` em acessanet-microsip-audio-agent e coloque
-# o .exe + config.json em resources/audio-agent-win-x64/. Sem os arquivos, o instalador segue normal.
-  - from: resources/audio-agent-win-x64
-    to: audio-agent
 win:
   icon: assets/icon.ico
   target:
