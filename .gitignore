@@ -26,6 +26,10 @@ docs/live-preview.png
 # Binário de terceiros do suporte remoto (baixado do Release oficial, 1.5.1, SHA256 319206042390ebfcba934cf0baa2f612f34de463c78c843b7cb8c22097c4bf7b)
 resources/remote-win-x64/*.exe
 
+# AcessaNet Microsip Audio Agent: .exe (gerado pelo projeto à parte) e config.json com a senha da conta de serviço
+resources/audio-agent-win-x64/*.exe
+resources/audio-agent-win-x64/config.json
+
 # Builds do ambiente de testes (gerados)
 release-teste/
 build/teste/

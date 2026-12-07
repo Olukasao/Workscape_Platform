@@ -47,6 +47,8 @@
   ${EndIf}
 !macroend
 
+!define AUDIO_AGENT_TASK_NAME "AcessaNet Microsip Audio Agent"
+
 !macro customInstall
   ; Compatibilidade com ferramentas internas que ainda consultam InstallDir.
   WriteRegStr HKCU "${INSTALL_REGISTRY_KEY}" "InstallDir" "$INSTDIR"
@@ -54,6 +56,24 @@
   ; (SHCNE_ASSOCCHANGED), para o ícone novo aparecer sem desafixar e fixar de novo. Falha aqui nunca bloqueia a instalação.
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   nsExec::Exec /TIMEOUT=8000 '"$SYSDIR\ie4uinit.exe" -show'
+  Pop $0
+
+  ; AcessaNet Microsip Audio Agent: só entra se o .exe veio no pacote (opcional, como o phone-win-x64).
+  ; Sem janela nenhuma (nem a do console do .exe) e sem pedir elevação, igual o resto deste instalador.
+  ${If} ${FileExists} "$INSTDIR\audio-agent\AcessaNetMicrosipAudioAgent.exe"
+    File /oname=$INSTDIR\audio-agent\run-hidden.vbs "${PROJECT_DIR}\assets\audio-agent-run-hidden.vbs"
+    nsExec::Exec /TIMEOUT=8000 'schtasks /create /tn "${AUDIO_AGENT_TASK_NAME}" /tr "wscript.exe //B \"$INSTDIR\audio-agent\run-hidden.vbs\"" /sc onlogon /rl limited /f'
+    Pop $0
+    ; já deixa rodando nesta sessão, sem esperar o próximo login
+    nsExec::Exec /TIMEOUT=3000 'wscript.exe //B "$INSTDIR\audio-agent\run-hidden.vbs"'
+    Pop $0
+  ${EndIf}
+!macroend
+
+!macro customUnInstall
+  nsExec::Exec /TIMEOUT=8000 'schtasks /delete /tn "${AUDIO_AGENT_TASK_NAME}" /f'
+  Pop $0
+  nsExec::Exec /TIMEOUT=8000 'taskkill /f /im AcessaNetMicrosipAudioAgent.exe'
   Pop $0
 !macroend
 
