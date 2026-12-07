@@ -66,23 +66,6 @@ function Treno() {
   );
 }
 
-/** Globo com chapéu de Papai Noel (selo que balança no canto da janela do site). */
-function GloboComChapeu() {
-  return (
-    <svg className="asn-globo-svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-      <defs>
-        <radialGradient id="asn-g" cx="35%" cy="30%" r="75%"><stop offset="0" stopColor="#7fb2ff" /><stop offset="0.55" stopColor="#2f6bff" /><stop offset="1" stopColor="#0a2275" /></radialGradient>
-      </defs>
-      <circle cx="32" cy="38" r="22" fill="url(#asn-g)" />
-      <path d="M18 34 Q24 26 31 31 Q34 36 28 42 Q22 46 19 42 Z M36 46 Q43 42 47 48 Q44 55 38 54 Z M38 26 Q44 24 47 30 Q43 33 39 31 Z" fill="#4fcf8a" opacity=".85" />
-      <ellipse cx="25" cy="29" rx="7" ry="4" fill="#fff" opacity=".25" transform="rotate(-30 25 29)" />
-      <path d="M15 28 C19 11 34 5 47 9 C41 15 43 22 49 27 Z" fill="#e8383d" />
-      <rect x="11" y="24" width="42" height="8" rx="4" fill="#fff" transform="rotate(-9 32 28)" />
-      <circle cx="48" cy="9" r="5.2" fill="#fff" />
-    </svg>
-  );
-}
-
 function Palco() {
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -230,7 +213,6 @@ export default function AvisoSiteNatal() {
               animate={{ opacity: 1, x: 0, rotate: 0, transition: { ...MOLA, delay: 0.3 } }}
             >
               <Palco />
-              <span className="asn-globo"><GloboComChapeu /></span>
             </motion.div>
           </motion.section>
         </motion.div>

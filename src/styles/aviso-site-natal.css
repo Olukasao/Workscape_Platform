@@ -133,15 +133,13 @@
 @keyframes asn-trota { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
 .asn-nariz { animation: asn-nariz 1s ease-in-out infinite; filter: drop-shadow(0 0 4px #ff3b3b); }
 @keyframes asn-nariz { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
-/* Globo com chapéu de Papai Noel no canto da janela do site. */
-.asn-globo { position: absolute; top: -26px; left: -24px; z-index: 4; pointer-events: none; animation: asn-balanca 3.4s ease-in-out infinite; transform-origin: 50% 80%; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); }
 @keyframes asn-balanca { 0%, 100% { rotate: -6deg; translate: 0 0; } 50% { rotate: 6deg; translate: 0 -4px; } }
 @media (max-width: 860px) {
   .asn-cartao { grid-template-columns: 1fr; padding: 40px 22px 24px; }
   .asn-palco { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .asn-treno, .asn-globo, .asn-treno-svg, .asn-rena, .asn-nariz, .asn-neve i, .asn-luzes b, .asn-texto h2 em, .asn-principal, .asn-principal::after, .asn-palco, .asn-progresso { animation: none !important; }
+  .asn-treno, .asn-treno-svg, .asn-rena, .asn-nariz, .asn-neve i, .asn-luzes b, .asn-texto h2 em, .asn-principal, .asn-principal::after, .asn-palco, .asn-progresso { animation: none !important; }
   .asn-progresso { transform: scaleX(1); }
   .asn-neve, .asn-treno { display: none; }
 }
