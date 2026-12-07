@@ -14,6 +14,7 @@ export const changelog: ChangelogEntry[] = [
     data: "2026-12-07",
     itens: [
       "Pré-cadastro (Pessoa física e Pessoa jurídica) agora tem atalhos no menu lateral, logo abaixo do Navegador, e também na barra do Navegador. Um clique abre o formulário do SGP, sem passar por Ferramentas.",
+      "O aviso do site de Natal ganhou o Papai Noel com as renas cruzando o cartão e o globo com chapéu de Papai Noel.",
     ],
   },
   {

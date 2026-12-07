@@ -123,12 +123,25 @@
 .asn-rotulo { position: absolute; left: 12px; bottom: 14px; padding: 5px 12px; border-radius: 999px; background: rgba(5, 11, 34, 0.8); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #fff; font-size: 12px; font-weight: 750; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
 .asn-progresso { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: linear-gradient(90deg, #3ad6ff, #3f78ff); transform-origin: left; animation: asn-enche linear forwards; }
 @keyframes asn-enche { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Papai Noel e as renas cruzam o cartão voando (a cada ~14 s), com um rastro de brilho. */
+.asn-treno { position: absolute; top: 14px; left: 0; z-index: 5; pointer-events: none; animation: asn-voa 14s linear 2.2s infinite; transform: translateX(-280px); }
+.asn-treno::before { content: ""; position: absolute; right: 250px; top: 46px; width: 140px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, rgba(255, 215, 106, 0.75)); filter: blur(1px); }
+.asn-treno-svg { display: block; filter: drop-shadow(0 4px 10px rgba(255, 215, 106, 0.35)); animation: asn-ondula 1.4s ease-in-out infinite; }
+@keyframes asn-voa { 0% { transform: translateX(-280px); } 55%, 100% { transform: translateX(1100px); } }
+@keyframes asn-ondula { 0%, 100% { translate: 0 0; rotate: -1.5deg; } 50% { translate: 0 -9px; rotate: 1.5deg; } }
+.asn-rena { animation: asn-trota 0.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes asn-trota { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
+.asn-nariz { animation: asn-nariz 1s ease-in-out infinite; filter: drop-shadow(0 0 4px #ff3b3b); }
+@keyframes asn-nariz { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+/* Globo com chapéu de Papai Noel no canto da janela do site. */
+.asn-globo { position: absolute; top: -26px; left: -24px; z-index: 4; pointer-events: none; animation: asn-balanca 3.4s ease-in-out infinite; transform-origin: 50% 80%; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); }
+@keyframes asn-balanca { 0%, 100% { rotate: -6deg; translate: 0 0; } 50% { rotate: 6deg; translate: 0 -4px; } }
 @media (max-width: 860px) {
   .asn-cartao { grid-template-columns: 1fr; padding: 40px 22px 24px; }
   .asn-palco { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .asn-neve i, .asn-luzes b, .asn-texto h2 em, .asn-principal, .asn-principal::after, .asn-palco, .asn-progresso { animation: none !important; }
+  .asn-treno, .asn-globo, .asn-treno-svg, .asn-rena, .asn-nariz, .asn-neve i, .asn-luzes b, .asn-texto h2 em, .asn-principal, .asn-principal::after, .asn-palco, .asn-progresso { animation: none !important; }
   .asn-progresso { transform: scaleX(1); }
-  .asn-neve { display: none; }
+  .asn-neve, .asn-treno { display: none; }
 }

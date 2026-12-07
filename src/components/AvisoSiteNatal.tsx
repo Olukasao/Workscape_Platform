@@ -34,6 +34,55 @@ const LAMPADAS = ["#ff5a5f", "#ffd76a", "#3ad6ff", "#7ee08a"];
 
 const entrada = { hidden: { opacity: 0, y: 18 }, show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE_OUT } } };
 
+
+/** Papai Noel no trenó puxado por duas renas (a da frente com o nariz vermelho). Desenho simples, voltado para a direita. */
+function Treno() {
+  const rena = (x: number, y: number, k: number, nariz: boolean) => (
+    <g transform={`translate(${x} ${y}) scale(${k})`} className="asn-rena">
+      <ellipse cx="0" cy="0" rx="17" ry="8.5" fill="#d9a066" />
+      <path d="M11 -3 Q18 -8 22 -18" stroke="#d9a066" strokeWidth="7" strokeLinecap="round" fill="none" />
+      <ellipse cx="25" cy="-20" rx="7.5" ry="5" fill="#e6b27a" transform="rotate(-18 25 -20)" />
+      <path d="M22 -24 L17 -37 M17 -37 L11 -35 M22 -24 L28 -39 M28 -39 L34 -37" stroke="#c98a4b" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <path d="M-10 6 L-15 25 M-5 7 L-1 25 M7 7 L3 25 M12 6 L16 24" stroke="#b9824a" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <circle cx="-2" cy="-4" r="1.2" fill="#fff" opacity=".6" />
+      {nariz ? <circle cx="31" cy="-19" r="2.8" fill="#ff3b3b" className="asn-nariz" /> : null}
+    </g>
+  );
+  return (
+    <svg className="asn-treno-svg" viewBox="0 0 250 96" width="250" height="96" aria-hidden="true">
+      <path d="M92 38 L128 46 M92 40 L176 48" stroke="#ffd76a" strokeWidth="1.2" opacity=".7" fill="none" />
+      {rena(192, 52, 0.95, true)}
+      {rena(138, 56, 0.85, false)}
+      <ellipse cx="26" cy="46" rx="12" ry="10" fill="#8a5a2e" />
+      <path d="M4 40 Q4 64 24 66 L74 66 Q88 64 92 44 L76 46 Q70 54 58 54 L24 54 Q12 54 8 40 Z" fill="#e23b3b" />
+      <path d="M0 74 Q46 80 92 72 Q102 70 99 58" stroke="#ffd76a" strokeWidth="3.4" strokeLinecap="round" fill="none" />
+      <circle cx="50" cy="44" r="10" fill="#e23b3b" />
+      <circle cx="50" cy="33" r="6.5" fill="#ffd9b5" />
+      <ellipse cx="50" cy="38" rx="6.5" ry="5.2" fill="#fff" />
+      <path d="M43 30 L50 14 L58 30 Z" fill="#e23b3b" />
+      <rect x="42.5" y="28.5" width="16" height="3.6" rx="1.8" fill="#fff" />
+      <circle cx="51" cy="13" r="3.4" fill="#fff" />
+    </svg>
+  );
+}
+
+/** Globo com chapéu de Papai Noel (selo que balança no canto da janela do site). */
+function GloboComChapeu() {
+  return (
+    <svg className="asn-globo-svg" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+      <defs>
+        <radialGradient id="asn-g" cx="35%" cy="30%" r="75%"><stop offset="0" stopColor="#7fb2ff" /><stop offset="0.55" stopColor="#2f6bff" /><stop offset="1" stopColor="#0a2275" /></radialGradient>
+      </defs>
+      <circle cx="32" cy="38" r="22" fill="url(#asn-g)" />
+      <path d="M18 34 Q24 26 31 31 Q34 36 28 42 Q22 46 19 42 Z M36 46 Q43 42 47 48 Q44 55 38 54 Z M38 26 Q44 24 47 30 Q43 33 39 31 Z" fill="#4fcf8a" opacity=".85" />
+      <ellipse cx="25" cy="29" rx="7" ry="4" fill="#fff" opacity=".25" transform="rotate(-30 25 29)" />
+      <path d="M15 28 C19 11 34 5 47 9 C41 15 43 22 49 27 Z" fill="#e8383d" />
+      <rect x="11" y="24" width="42" height="8" rx="4" fill="#fff" transform="rotate(-9 32 28)" />
+      <circle cx="48" cy="9" r="5.2" fill="#fff" />
+    </svg>
+  );
+}
+
 function Palco() {
   const [i, setI] = useState(0);
   useEffect(() => {
@@ -143,6 +192,7 @@ export default function AvisoSiteNatal() {
                 <i key={k} style={{ left: `${f.esq}%`, width: f.tam, height: f.tam, animationDuration: `${f.dur}s`, animationDelay: `${f.atraso}s`, ["--desvio" as string]: `${f.desvio}px` }} />
               ))}
             </div>
+            <div className="asn-treno" aria-hidden="true"><Treno /></div>
             <div className="asn-luzes" aria-hidden="true">
               {Array.from({ length: 18 }, (_, k) => (
                 <b key={k} style={{ background: LAMPADAS[k % 4], animationDelay: `${(k % 6) * 0.25}s`, top: `${Math.sin((k / 17) * Math.PI) * 8 + 2}px` }} />
@@ -180,6 +230,7 @@ export default function AvisoSiteNatal() {
               animate={{ opacity: 1, x: 0, rotate: 0, transition: { ...MOLA, delay: 0.3 } }}
             >
               <Palco />
+              <span className="asn-globo"><GloboComChapeu /></span>
             </motion.div>
           </motion.section>
         </motion.div>
