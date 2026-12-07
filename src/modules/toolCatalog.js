@@ -119,6 +119,7 @@ export const toolItems = [
     id: "solicitacoes-compras",
     group: "solicitacoes",
     title: "Minhas solicitações",
+    authenticated: true, // quem libera é o módulo de compras (permissões + Funções), não a lista de acessos rápidos
     description: "Pedidos de materiais e acompanhamento.",
     path: "/solicitacoes",
     icon: ShoppingCart,
@@ -129,6 +130,7 @@ export const toolItems = [
     id: "solicitacoes-compras",
     group: "solicitacoes",
     title: "Painel de compras",
+    authenticated: true, // quem libera é o módulo de compras (permissões + Funções), não a lista de acessos rápidos
     description: "Gestão de materiais conforme suas permissões.",
     path: "/solicitacoes-compras",
     icon: PackageCheck,

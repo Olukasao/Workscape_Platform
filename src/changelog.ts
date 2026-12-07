@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.29",
+    data: "2026-12-07",
+    itens: [
+      "Corrigido: a página de Compras não abria nem para quem tinha permissão.",
+      "A tela de permissões de Compras foi refeita: escolha a pessoa, o setor ou o cargo e clique no perfil de acesso.",
+      "Quem recebe qualquer permissão de Compras agora consegue entrar na página.",
+    ],
+  },
+  {
     versao: "0.7.28",
     data: "2026-12-07",
     itens: [
