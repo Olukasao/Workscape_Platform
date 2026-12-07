@@ -10,6 +10,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.28",
+    data: "2026-12-07",
+    itens: [
+      "Compras ganhou um item na barra lateral e a tela de pedidos foi redesenhada, com a linha do tempo de cada pedido.",
+      "Novo Pedido rápido com IA: escreva o que precisa ou tire uma foto do material e a IA monta o pedido para você conferir.",
+      "Você recebe no Chat Interno um aviso quando seu pedido muda de situação.",
+      "O administrador escolhe quais setores veem Compras em Administração > Funções.",
+    ],
+  },
+  {
     versao: "0.7.27",
     data: "2026-12-07",
     itens: [

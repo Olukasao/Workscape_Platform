@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bell,
   Boxes,
+  Camera,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -24,6 +25,7 @@ import {
   Receipt,
   Search,
   Send,
+  Sparkles,
   ShoppingCart,
   Trash2,
   Truck,
@@ -977,6 +979,128 @@ function QuotationComparisonCard({ quotes, onOpenQuote, onViewAll }) {
   );
 }
 
+
+const REQUEST_STEPS = [
+  { key: 'enviada', label: 'Enviada', statuses: ['aguardando_almoxarifado'] },
+  { key: 'analise', label: 'Em análise', statuses: ['em_analise', 'aguardando_informacoes', 'em_cotacao'] },
+  { key: 'aprovacao', label: 'Aprovação', statuses: ['aguardando_aprovacao', 'aprovada_para_compra'] },
+  { key: 'compra', label: 'Comprada', statuses: ['compra_realizada', 'recebida_parcialmente'] },
+  { key: 'fim', label: 'Entregue', statuses: ['concluida'] },
+];
+
+/** Posição do pedido na linha do tempo (-1 = rascunho, sem andamento ainda). */
+const getRequestStepIndex = (status) => REQUEST_STEPS.findIndex((step) => step.statuses.includes(status));
+
+/** Reduz a foto no próprio app (JPEG de até 1280 px) para o envio à IA ser rápido e leve. */
+const photoToJpegPayload = (file) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    resolve({ tipo: 'image/jpeg', dados: canvas.toDataURL('image/jpeg', 0.82).split(',')[1] });
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não consegui abrir essa foto.')); };
+  img.src = url;
+});
+
+/** Pede à IA para montar os itens do pedido a partir de texto e/ou foto. */
+async function requestAiDraft({ text, photo, headers }) {
+  const image = photo ? await photoToJpegPayload(photo) : undefined;
+  const { data } = await api.post('/purchase-requests/ai-draft', { text, image }, { headers, timeout: 60000 });
+  return data;
+}
+
+function AiDraftBox({ headers, onApply, compact = false, onCreate }) {
+  const [text, setText] = useState('');
+  const [photo, setPhoto] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const fileRef = useRef(null);
+
+  const run = async () => {
+    if (busy || (!text.trim() && !photo)) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = await requestAiDraft({ text: text.trim(), photo, headers });
+      onApply(result);
+      setText('');
+      setPhoto(null);
+      setMessage(`Pronto! ${result.items.length} item(ns) preenchido(s). Confira os dados antes de enviar.`);
+    } catch (err) {
+      setMessage(err.response?.data?.error || err.message || 'Não foi possível usar a IA agora.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className={`${styles.aiBox} ${compact ? styles.aiBoxCompact : ''}`}>
+      <div className={styles.aiBoxCopy}>
+        <h2><Sparkles size={compact ? 16 : 20} /> {compact ? 'Preencher com IA' : 'Pedido rápido com IA'}</h2>
+        {!compact && <p>Escreva o que você precisa ou tire uma foto do material. A IA monta o pedido e você só confere.</p>}
+      </div>
+      <div className={styles.aiBoxInput}>
+        <textarea
+          rows={compact ? 2 : 3}
+          value={text}
+          maxLength={1500}
+          placeholder="Ex.: preciso de 20 conectores SC/APC e 2 rolos de cabo drop para a próxima semana"
+          onChange={(event) => setText(event.target.value)}
+        />
+        <div className={styles.aiBoxActions}>
+          <button type="button" className={styles.aiPhotoButton} onClick={() => fileRef.current?.click()} disabled={busy}>
+            <Camera size={16} />
+            {photo ? 'Trocar foto' : 'Enviar foto'}
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" hidden onChange={(event) => { setPhoto(event.target.files?.[0] || null); event.target.value = ''; }} />
+          {photo && (
+            <span className={styles.aiPhotoChip}>
+              {photo.name}
+              <button type="button" aria-label="Remover foto" onClick={() => setPhoto(null)}><X size={13} /></button>
+            </span>
+          )}
+          <span className={styles.aiSpacer} />
+          {!compact && onCreate && (
+            <button type="button" className={styles.aiGhostButton} onClick={onCreate}>
+              <Plus size={16} />
+              Preencher manualmente
+            </button>
+          )}
+          <button type="button" className={styles.aiRunButton} onClick={run} disabled={busy || (!text.trim() && !photo)}>
+            {busy ? <Loader2 size={16} className={styles.spin} /> : <Sparkles size={16} />}
+            {busy ? 'Montando…' : 'Montar pedido'}
+          </button>
+        </div>
+        {message && <small className={styles.aiMessage}>{message}</small>}
+      </div>
+    </section>
+  );
+}
+
+function RequestTimeline({ status }) {
+  const current = getRequestStepIndex(status);
+  if (['rejeitada', 'cancelada'].includes(status)) {
+    return <span className={styles.timelineStopped}>{STATUS_LABELS[status]}</span>;
+  }
+  if (current < 0) return <span className={styles.timelineStopped}>Ainda não enviada</span>;
+  return (
+    <ol className={styles.timeline} aria-label="Andamento do pedido">
+      {REQUEST_STEPS.map((step, index) => (
+        <li key={step.key} className={index < current ? styles.stepDone : index === current ? styles.stepNow : ''}>
+          <i />
+          <span>{step.label}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function RequesterSummaryCard({ icon: Icon, title, value, accent, onClick }) {
   return (
     <button type="button" className={`${styles.requesterSummaryCard} ${styles[`accent_${accent}`] || ''}`} onClick={onClick}>
@@ -987,24 +1111,8 @@ function RequesterSummaryCard({ icon: Icon, title, value, accent, onClick }) {
   );
 }
 
-function NewRequestBanner({ onCreate }) {
-  return (
-    <section className={styles.requestBanner}>
-      <div className={styles.bannerCopy}>
-        <h2>Faça sua solicitação</h2>
-        <p>Preencha os dados do material que você precisa e nossa equipe fará a análise.</p>
-        <button type="button" className={styles.bannerButton} onClick={onCreate}>
-          <Plus size={17} />
-          Criar nova solicitação
-        </button>
-      </div>
-      <div className={styles.bannerIllustration} aria-hidden="true">
-        <span className={styles.bannerBox}><PackageCheck size={44} /></span>
-        <span className={styles.bannerChecklist}><ClipboardList size={52} /></span>
-        <span className={styles.bannerCheck}><CheckCircle2 size={26} /></span>
-      </div>
-    </section>
-  );
+function NewRequestBanner({ onCreate, onAi, headers }) {
+  return <AiDraftBox headers={headers} onApply={onAi} onCreate={onCreate} />;
 }
 
 function RequesterEmptyState({ onCreate }) {
@@ -1051,8 +1159,11 @@ function RequesterRecentList({ requests, total, expanded, onExpand, onOpen, onCr
                 <small>{formatDate(request.created_at)}</small>
                 <small>{request.items_count || 0} item(ns)</small>
               </span>
-              <span className={`${styles.statusBadge} ${styles[`status_${request.status}`] || ''}`}>
-                {STATUS_LABELS[request.status] || request.status}
+              <span className={styles.recentStatus}>
+                <span className={`${styles.statusBadge} ${styles[`status_${request.status}`] || ''}`}>
+                  {STATUS_LABELS[request.status] || request.status}
+                </span>
+                <RequestTimeline status={request.status} />
               </span>
               <ChevronRight size={18} />
             </button>
@@ -1581,6 +1692,32 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
 
   const openForm = () => {
     setForm(createEmptyRequestForm(user));
+    setError('');
+    setFormOpen(true);
+  };
+
+  /** Resultado da IA vira formulário já preenchido (os itens vazios do começo são trocados). */
+  const applyAiDraft = (result) => {
+    const aiItems = (result.items || []).map((item) => ({
+      ...createEmptyItem(),
+      description: item.description,
+      category_name: item.category_name || '',
+      requested_quantity: String(item.requested_quantity || 1),
+      unit: item.unit || 'unidade',
+      brand: item.brand || '',
+      model: item.model || '',
+      purchase_reason: item.purchase_reason || '',
+    }));
+    setForm((current) => {
+      const base = formOpen ? current : createEmptyRequestForm(user);
+      const kept = base.items.filter((item) => item.description.trim());
+      return {
+        ...base,
+        request_type: result.urgent && options.request_types.includes('urgente') ? 'urgente' : base.request_type,
+        justification: base.justification || result.justification || '',
+        items: [...kept, ...aiItems],
+      };
+    });
     setError('');
     setFormOpen(true);
   };
@@ -2332,7 +2469,7 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
             </div>
           )}
 
-          <NewRequestBanner onCreate={openForm} />
+          <NewRequestBanner onCreate={openForm} onAi={applyAiDraft} headers={headers} />
 
           <section className={styles.myRequestsHeader}>
             <div>
@@ -2438,6 +2575,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
                   <X size={19} />
                 </button>
               </div>
+
+              <AiDraftBox compact headers={headers} onApply={applyAiDraft} />
 
               <div className={styles.formGrid}>
                 <label>
@@ -3194,6 +3333,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
                 <X size={19} />
               </button>
             </div>
+
+            <AiDraftBox compact headers={headers} onApply={applyAiDraft} />
 
             <div className={styles.formGrid}>
               <label>

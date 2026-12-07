@@ -42,6 +42,7 @@ import {
   Building2,
   UserPlus,
   Sparkles,
+  ShoppingCart,
 } from "lucide-react";
 import {
   useSession,
@@ -60,6 +61,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { Button } from "../components/ui/button";
 import Login from "../modules/Login";
 import Settings from "../modules/Settings";
+import { useComprasAcesso } from "../services/comprasAcesso";
 import { useApplicationZoom } from "../services/useApplicationZoom";
 import { useAparencia } from "../services/aparencia";
 import { useRenovarSessao } from "../services/sessaoRenovacao";
@@ -336,6 +338,7 @@ function Shell() {
     return () => window.removeEventListener("keydown", key);
   }, [toggleSidebar]);
   const { pode } = useFuncoes();
+  const compras = useComprasAcesso(pode("compras"));
   const acervoNovos = useAcervoNovos(pode("acervo"), path === "/acervo" || path.startsWith("/acervo/"), user?.id);
   const allowed = allowedIds(access.data);
   const agendaAllowed =
@@ -369,6 +372,7 @@ function Shell() {
           ? [{ path: "/agenda", label: "Agenda de Técnicos", icon: CalendarDays }]
           : []),
         ...(pode("contratacoes") ? [{ path: "/contratacoes", label: "Contratações", icon: ClipboardCheck, badge: contratacoesPendentes }] : []),
+        ...(compras.visivel ? [{ path: "/solicitacoes", label: "Compras", icon: ShoppingCart, badge: compras.naoLidas }] : []),
         ...(pode("chamados") ? [{ path: "/chamados", label: "Chamados", icon: ClipboardList }] : []),
         ...(pode("retiradas") ? [{ path: "/retiradas", label: "Retiradas e Cancelamentos", icon: PackageMinus }] : []),
         ...(rede.data && !rede.data.negado
@@ -408,7 +412,7 @@ function Shell() {
   ];
   // Função do setor: quem não tem o módulo liberado volta ao Início se abrir o endereço na mão ou por um atalho.
   const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing", "acervo", "retiradas"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
-  const rotaBloqueada = (!!moduloDaRota && !pode(moduloDaRota)) || (path.startsWith("/roteador-publico") && !pode("marketing"));
+  const rotaBloqueada = (!!moduloDaRota && !pode(moduloDaRota)) || (path.startsWith("/roteador-publico") && !pode("marketing")) || (path.startsWith("/solicitacoes") && !pode("compras"));
   useEffect(() => {
     if (rotaBloqueada) navigate("/", { replace: true });
   }, [rotaBloqueada, navigate]);

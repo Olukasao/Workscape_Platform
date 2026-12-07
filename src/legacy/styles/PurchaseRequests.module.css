@@ -2223,3 +2223,180 @@ button.kpiCard {
     padding: 10px;
   }
 }
+
+/* ---- Redesenho: pedido rápido com IA e linha do tempo ---- */
+.spin { animation: spin 0.9s linear infinite; }
+
+.aiBox {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.6fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 16px;
+  padding: 24px 26px;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(139, 92, 246, 0.28), transparent 46%),
+    radial-gradient(circle at 100% 100%, rgba(18, 198, 244, 0.18), transparent 42%),
+    linear-gradient(135deg, #0d2140, #0a1a31);
+  box-shadow: 0 18px 44px rgba(7, 18, 36, 0.3);
+}
+
+.aiBoxCopy h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: clamp(1.25rem, 1.8vw, 1.6rem);
+  color: #fff;
+}
+
+.aiBoxCopy h2 svg { color: #b79cff; }
+
+.aiBoxCopy p {
+  margin: 10px 0 0;
+  color: var(--purchase-muted-strong);
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+.aiBoxInput { display: grid; gap: 10px; min-width: 0; }
+
+.aiBoxInput textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 74px;
+  box-sizing: border-box;
+  border: 1px solid rgba(139, 92, 246, 0.28);
+  border-radius: 14px;
+  background: rgba(5, 17, 32, 0.7);
+  color: var(--purchase-text);
+  font: inherit;
+  line-height: 1.5;
+  padding: 12px 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.aiBoxInput textarea:focus {
+  outline: none;
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25);
+}
+
+.aiBoxActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.aiSpacer { flex: 1; }
+
+.aiPhotoButton,
+.aiGhostButton,
+.aiRunButton {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 14px;
+}
+
+.aiPhotoButton,
+.aiGhostButton {
+  border: 1px solid var(--purchase-border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--purchase-muted-strong);
+}
+
+.aiPhotoButton:hover,
+.aiGhostButton:hover { border-color: var(--purchase-border-strong); color: #fff; }
+
+.aiRunButton {
+  border: 0;
+  background: linear-gradient(120deg, #8b5cf6, #2d8cff);
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(86, 93, 246, 0.4);
+}
+
+.aiRunButton:disabled,
+.aiPhotoButton:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
+
+.aiPhotoChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: rgba(18, 198, 244, 0.14);
+  color: var(--purchase-cyan);
+  font-size: 12px;
+  padding: 5px 6px 5px 11px;
+}
+
+.aiPhotoChip button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+}
+
+.aiMessage { color: var(--purchase-muted-strong); font-size: 13px; }
+
+.aiBoxCompact {
+  grid-template-columns: 1fr;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+
+.aiBoxCompact .aiBoxCopy h2 { font-size: 1rem; }
+
+.recentStatus { display: grid; justify-items: end; gap: 8px; }
+
+.timeline {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.timeline li {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 58px;
+  color: rgba(159, 176, 195, 0.6);
+  font-size: 10px;
+  text-align: center;
+}
+
+.timeline li i {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(159, 176, 195, 0.22);
+}
+
+.timeline li.stepDone i { background: var(--purchase-green); }
+.timeline li.stepDone { color: var(--purchase-muted); }
+.timeline li.stepNow i { background: linear-gradient(90deg, var(--purchase-cyan), var(--purchase-blue)); }
+.timeline li.stepNow { color: var(--purchase-cyan); font-weight: 700; }
+
+.timelineStopped { color: var(--purchase-muted); font-size: 12px; }
+
+@media (max-width: 900px) {
+  .aiBox { grid-template-columns: 1fr; }
+  .timeline li { width: 44px; }
+}
