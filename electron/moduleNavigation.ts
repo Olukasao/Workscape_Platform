@@ -46,6 +46,7 @@ const localRoutes = new Set([
   "/plantao-domingo",
   "/solicitacoes",
   "/solicitacoes-compras",
+  "/painel-almoxarifado",
   "/solicitacoes-internas",
   "/boas-praticas-duvidas",
   "/textos-atendimento",

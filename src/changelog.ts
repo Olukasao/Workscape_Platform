@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.31",
+    data: "2026-12-07",
+    itens: [
+      "Compras foi refeita do zero: tela nova para quem pede e Painel de compras novo para o almoxarifado e administradores.",
+      "Administradores marcam Aprovar, Pedir ajustes ou Reprovar (com o motivo), e quem pediu vê a resposta na hora, em destaque, e recebe aviso no Chat Interno.",
+      "O endereço antigo /painel-almoxarifado agora abre o Painel de compras, e Compras aparece nos acessos rápidos.",
+    ],
+  },
+  {
     versao: "0.7.30",
     data: "2026-12-07",
     itens: [

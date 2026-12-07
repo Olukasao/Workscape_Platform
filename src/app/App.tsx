@@ -80,6 +80,8 @@ const Escritorio3D = lazy(carregar.Escritorio3D);
 const Cursos = lazy(carregar.Cursos);
 const Chamados = lazy(carregar.Chamados);
 const Retiradas = lazy(carregar.Retiradas);
+const ComprasSolicitante = lazy(carregar.ComprasSolicitante);
+const ComprasPainel = lazy(carregar.ComprasPainel);
 import ContratacoesFlutuante from "../components/ContratacoesFlutuante";
 import AssistenteFlutuante from "../components/AssistenteFlutuante";
 import AvisoChamadosAtrasados from "../components/AvisoChamadosAtrasados";
@@ -539,6 +541,9 @@ function Shell() {
                     <Route path="/cursos/*" element={<Cursos />} />
                     <Route path="/chamados" element={<Chamados />} />
                     <Route path="/retiradas" element={<Retiradas />} />
+                    <Route path="/solicitacoes" element={<ComprasSolicitante />} />
+                    <Route path="/solicitacoes-compras" element={<ComprasPainel />} />
+                    <Route path="/painel-almoxarifado" element={<Navigate to="/solicitacoes-compras" replace />} />
                     <Route path="/contratacoes" element={<Contratacoes />} />
                     <Route path="/workspaces" element={<Workspaces />} />
                     <Route path="/assistente" element={<Assistente />} />
