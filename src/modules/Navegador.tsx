@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Globe, Home, RefreshCw, Network, Sparkles, Router, Activity, ChartLine, Headset, ZoomIn, ZoomOut, ExternalLink, PanelTopClose } from "lucide-react";
+import { ArrowLeft, ArrowRight, Globe, Home, RefreshCw, Network, Sparkles, Router, Activity, ChartLine, Headset, ZoomIn, ZoomOut, ExternalLink, PanelTopClose, UserPlus, Building } from "lucide-react";
 import { clsx } from "clsx";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../services/api";
 import type { BrowserSite, BrowserState } from "../../electron/browserTabs";
-import { EVENTO_SITE_NAVEGADOR } from "../services/navegadorInterno";
+import { EVENTO_SITE_NAVEGADOR, PRECADASTRO, abrirSgpNoWorkspace } from "../services/navegadorInterno";
+import { useNavigate } from "react-router-dom";
 import { JANELA_DESTACADA, destacar, reintegrar, podeDestacar } from "../services/janelaDestacada";
 import { useJanelaAbertaNaTela } from "../services/sobreposicao";
 import { medirAreaLivre } from "../services/areaLivre";
@@ -52,6 +53,7 @@ export default function Navegador({ active, paused }: { active: boolean; paused:
   const [states, setStates] = useState<Partial<Record<BrowserSite, BrowserState>>>({});
   const [draft, setDraft] = useState<string | null>(null);
   const area = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
   // Atalhos de outros módulos (ex.: Pré-cadastro) pedem para mostrar um site específico.
   useEffect(() => {
     const trocar = (e: Event) => { setSite((e as CustomEvent<BrowserSite>).detail); setDraft(null); };
@@ -138,6 +140,17 @@ export default function Navegador({ active, paused }: { active: boolean; paused:
             </button>
           ))}
         </div>
+        {window.desktop && SITES.some((s) => s.id === "sgp") ? (
+          <div className="navegador-precadastro" role="group" aria-label="Pré-cadastro no SGP">
+            <span>Pré-cadastro</span>
+            {PRECADASTRO.map((p) => (
+              <button key={p.id} type="button" title={`Pré-cadastro · ${p.rotulo}`} onClick={() => void abrirSgpNoWorkspace(p.url, navigate)}>
+                {p.id === "F" ? <UserPlus size={14} /> : <Building size={14} />}
+                {p.curto}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <form className="navegador-endereco" onSubmit={go}>
           <button type="button" aria-label="Voltar" disabled={!state?.canBack} onClick={() => act("back")}>
             <ArrowLeft size={16} />

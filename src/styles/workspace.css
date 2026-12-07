@@ -8432,3 +8432,9 @@ button.tool-card {
   .chamada-recebida-icone::before, .chamada-recebida-icone::after, .chamada-recebida-icone svg, .chamada-recebida .atender,
   .update-banner.is-required .update-banner-actions > button:first-child, .modal-backdrop:not(.is-drawer) > .update-banner.is-required { animation: none; }
 }
+
+/* Atalhos de Pré-cadastro na barra do Navegador. */
+.navegador-precadastro { display: inline-flex; align-items: center; gap: 6px; padding-left: 10px; margin-left: 4px; border-left: 1px solid var(--line-strong); }
+.navegador-precadastro > span { color: var(--ink-3); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.navegador-precadastro button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 1px solid rgba(47, 107, 255, 0.45); border-radius: 9px; background: rgba(47, 107, 255, 0.14); color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: background var(--dur-1), transform var(--dur-2) var(--ease-out); }
+.navegador-precadastro button:hover { background: rgba(47, 107, 255, 0.3); transform: translateY(-1px); }

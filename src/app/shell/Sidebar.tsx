@@ -23,6 +23,8 @@ export type NavEntry = {
   galaxia?: boolean;
   /** Selo de texto curto ao lado do nome (ex.: "NOVO"). Vira um pontinho quando a barra está recolhida. */
   tag?: string;
+  /** Em vez de abrir uma página, faz uma ação (ex.: abrir o Pré-cadastro no Navegador). O "path" só serve de identificador. */
+  aoClicar?: () => void;
 };
 
 /**
@@ -57,7 +59,7 @@ function NavList({
             data-tour={`nav${i.path.replace(/\//g, "-")}`}
             aria-label={i.label}
             key={i.path}
-            onClick={() => navigate(i.path)}
+            onClick={() => (i.aoClicar ? i.aoClicar() : navigate(i.path))}
             onPointerEnter={() => precarregarRota(i.path)}
             onFocus={() => precarregarRota(i.path)}
             aria-current={on ? "page" : undefined}

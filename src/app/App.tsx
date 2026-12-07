@@ -38,7 +38,9 @@ import {
   Megaphone,
   GraduationCap,
   Bot,
+  Building,
   Building2,
+  UserPlus,
   Sparkles,
 } from "lucide-react";
 import {
@@ -103,6 +105,7 @@ import { TOUR_AGENDA_FIN } from "../tour/passosAgendaFinanceira";
 import { TOUR_REDE } from "../tour/passosRede";
 import BoasVindasAgendaFinanceira from "../components/BoasVindasAgendaFinanceira";
 import BoasVindasRede from "../components/BoasVindasRede";
+import { PRECADASTRO, abrirSgpNoWorkspace } from "../services/navegadorInterno";
 import UpdateBanner from "../components/UpdateBanner";
 import PilhaAvisos from "../components/PilhaAvisos";
 import AvisoSiteNatal from "../components/AvisoSiteNatal";
@@ -376,6 +379,10 @@ function Shell() {
         ...(pode("atendimento") && window.desktop?.atendimentoEntrar ? [{ path: "/atendimento", label: "Atendimento", icon: Headset, badge: atdNaoLidas }] : []),
         ...(pode("terminal") && window.desktop ? [{ path: "/terminal", label: "Terminal", icon: SquareTerminal }] : []),
         ...(pode("navegador") ? [{ path: "/navegador", label: "Navegador", icon: Globe }] : []),
+        // Atalhos de Pré-cadastro (SGP) direto no menu: abrem no Navegador, na aba SGP, sem passar por Ferramentas.
+        ...(pode("navegador") && window.desktop
+          ? PRECADASTRO.map((p) => ({ path: `#precadastro-${p.id.toLowerCase()}`, label: `Pré-cadastro ${p.curto}`, icon: p.id === "F" ? UserPlus : Building, aoClicar: () => void abrirSgpNoWorkspace(p.url, navigate) }))
+          : []),
         ...(pode("suporte") && window.desktop ? [{ path: "/suporte", label: "Suporte T.I.", icon: Headset }] : []),
         ...(pode("roteador") && window.desktop?.roteadorAbrirPainel ? [{ path: "/roteador", label: "Roteador do cliente", icon: RouterIcon }] : []),
       ],

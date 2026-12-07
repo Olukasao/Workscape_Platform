@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.26",
+    data: "2026-12-07",
+    itens: [
+      "Pré-cadastro (Pessoa física e Pessoa jurídica) agora tem atalhos no menu lateral, logo abaixo do Navegador, e também na barra do Navegador. Um clique abre o formulário do SGP, sem passar por Ferramentas.",
+    ],
+  },
+  {
     versao: "0.7.25",
     data: "2026-12-07",
     itens: [
