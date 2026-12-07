@@ -26,6 +26,12 @@ extraResources:
 # Módulo de suporte remoto (programa de acesso remoto, só Windows), ligado ao nosso servidor interno.
   - from: resources/remote-win-x64
     to: remote
+# AcessaNet Microsip Audio Agent: sub-instalador de outro app (projeto acessanet-microsip-audio-agent,
+# `npm run build:win`), rodado em silêncio pelo instalador do Workspace. Usa o mesmo login já feito aqui
+# (lê o session.enc do Workspace) pra tocar em segundo plano os efeitos sonoros remotos. Sem o arquivo
+# aqui, o instalador do Workspace segue normal, sem esse recurso.
+  - from: resources/audio-agent-win-x64
+    to: audio-agent
 win:
   icon: assets/icon.ico
   target:
