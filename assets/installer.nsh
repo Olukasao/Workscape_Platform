@@ -58,8 +58,8 @@
 
   ; AcessaNet Microsip Audio Agent: só entra se o sub-instalador veio no pacote (opcional, como o
   ; phone-win-x64). Ele mesmo se registra pra abrir com o Windows; aqui só rodamos em silêncio.
-  ${If} ${FileExists} "$INSTDIR\audio-agent\AcessaNetMicrosipAudioAgent-Setup.exe"
-    nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\audio-agent\AcessaNetMicrosipAudioAgent-Setup.exe" /S'
+  ${If} ${FileExists} "$INSTDIR\resources\audio-agent\AcessaNetMicrosipAudioAgent-Setup.exe"
+    nsExec::Exec /TIMEOUT=60000 '"$INSTDIR\resources\audio-agent\AcessaNetMicrosipAudioAgent-Setup.exe" /S'
     Pop $0
   ${EndIf}
 !macroend
