@@ -8298,3 +8298,44 @@ button.tool-card {
   .cascata > *, .item-novo, .metric-track > div, .trend-linha, .trend-area { animation: none !important; }
   .trend-linha { stroke-dasharray: none; }
 }
+
+/* Barra de progresso do download da atualização: enche suavemente e tem um brilho correndo. */
+.update-progresso {
+  position: relative;
+  height: 14px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.12));
+  overflow: hidden;
+}
+.update-progresso-barra {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--cyan-400, #3ad6ff), var(--blue-500, #2f6bff));
+  transition: transform 500ms var(--ease-out);
+  overflow: hidden;
+}
+.update-progresso-barra::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: translateX(-100%);
+  animation: update-brilho 1.4s ease-in-out infinite;
+}
+.update-progresso > span {
+  position: absolute;
+  right: 7px;
+  top: 0;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
+  color: #fff;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.55);
+}
+@keyframes update-brilho { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .update-progresso-barra, .update-progresso-barra::after { transition: none; animation: none; }
+}

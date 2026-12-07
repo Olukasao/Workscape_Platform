@@ -1,3 +1,4 @@
+import { SeloPop } from '../../../components/motion/SeloPop';
 import { useEffect, useRef, useState } from 'react';
 import styles from '../../styles/Chat.module.css';
 import {
@@ -133,7 +134,7 @@ export default function Grupos({
 	            {formatarDataHoraListaChat(dataUltimaMensagem)}
 	          </p>
 	          {naoLidas > 0 && (
-	            <div className={styles.badgeNaoLido}>{formatarBadgeNaoLidas(naoLidas)}</div>
+	            <SeloPop className={styles.badgeNaoLido} valor={naoLidas}>{formatarBadgeNaoLidas(naoLidas)}</SeloPop>
 	          )}
 	          {grupo.tem_mencao && (
 	            <div className={styles.conversationMentionBadge} title="Você foi mencionado">

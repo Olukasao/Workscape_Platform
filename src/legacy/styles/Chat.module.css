@@ -4554,7 +4554,8 @@
 
 .typingIndicator {
   display: flex;
-  gap: 3px;
+  align-items: center;
+  gap: 4px;
   padding: 6px 10px;
   font-size: 11px;
   color: var(--text-secondary);
@@ -4576,12 +4577,15 @@
   animation-delay: 0.4s;
 }
 
+/* "Digitando": os três pontos pulsam (escala e brilho) em ondas. */
 @keyframes typingBounce {
   0%, 60%, 100% {
-    transform: translateY(0);
+    transform: scale(0.7);
+    opacity: 0.4;
   }
   30% {
-    transform: translateY(-10px);
+    transform: scale(1.25);
+    opacity: 1;
   }
 }
 
@@ -6364,4 +6368,33 @@
     opacity: 0;
     transform: rotate(var(--sales-spark-angle)) translateY(calc(var(--sales-spark-distance) * -1)) scaleY(0.18);
   }
+}
+
+/* Mensagem que acabou de chegar: sobe com uma mola leve. */
+@keyframes msgSobe {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.msgNova {
+  animation: msgSobe 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Botão de enviar: vira um retângulo arredondado, um pouco maior, quando há o que enviar. */
+.sendButton {
+  transition: width 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-radius 0.22s ease, background-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.sendButton svg {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sendButtonPronto {
+  width: 40px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px rgba(40, 191, 255, 0.35);
+}
+.sendButtonPronto svg {
+  transform: translateX(1px) rotate(-12deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .msgNova, .typingDot { animation: none; }
+  .sendButton, .sendButton svg { transition: none; }
 }

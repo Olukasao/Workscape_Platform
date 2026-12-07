@@ -1,3 +1,5 @@
+import { useMensagemNova } from './useMensagemNova';
+import { SeloPop } from '../../../components/motion/SeloPop';
 import { isChatVisible } from '../../../services/realtime';
 import { corrigirTipoFigurinha } from '../../utils/tipoMensagemAnexo';
 import { ChevronDown, LoaderCircle, Music, Paperclip, Phone, Search, SendHorizontal, Video, X } from 'lucide-react';
@@ -1843,6 +1845,7 @@ export default function MensagensDiretas({
     }
   }, [buscaAtiva]);
 
+  const ehMensagemNova = useMensagemNova(mensagens, conversa_id, !carregando);
   if (carregando) {
     return (
       <div className={styles.emptyChat}>
@@ -2160,11 +2163,11 @@ export default function MensagensDiretas({
               {renderDivisorData(msg, idx)}
               <div
                 ref={(element) => registrarMensagemRef(msg.id, element)}
-                className={
+                className={`${
                   msg.remetente_id === usuario_atual.id
                     ? styles.messageSent
                     : styles.messageReceived
-                }
+                }${ehMensagemNova(msg.id) ? ` ${styles.msgNova}` : ''}`}
               >
                 <div className={styles.messageGroup}>
                   <div
@@ -2466,7 +2469,7 @@ export default function MensagensDiretas({
           </button>
         )}
         <button
-          className={styles.sendButton}
+          className={`${styles.sendButton} ${novaMsg.trim() || pendingAttachments.length > 0 ? styles.sendButtonPronto : ''}`}
           onClick={enviarMensagem}
           disabled={enviandoMensagem || (!novaMsg.trim() && pendingAttachments.length === 0)}
         >

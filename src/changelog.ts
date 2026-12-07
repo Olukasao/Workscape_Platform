@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.23",
+    data: "2026-12-07",
+    itens: [
+      "No chat, a mensagem nova sobe com um movimento leve, o aviso de \"digitando\" pulsa, o contador de não lidas dá um pulinho quando muda e o botão de enviar muda de forma quando há texto.",
+      "No aviso de atualização, a barra de progresso enche suavemente e, quando termina, o sinal de pronto é desenhado na tela.",
+    ],
+  },
+  {
     versao: "0.7.22",
     data: "2026-12-07",
     itens: [

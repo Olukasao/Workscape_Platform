@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 import type { UpdateStatus } from "../../electron/updatePolicy";
 import { Button } from "./ui/button";
+import { CheckDesenhado } from "./motion/CheckDesenhado";
 
 /** Aviso global de atualização: aparece para todos quando uma versão nova está pronta (ou sendo baixada por ordem da TI). */
 export default function UpdateBanner() {
@@ -69,11 +70,16 @@ export default function UpdateBanner() {
     || (pronta ? `A versão ${pronta} está pronta. O aplicativo reinicia rapidamente para atualizar.` : "Baixando a atualização solicitada pela TI…");
   const conteudo = (
     <>
-      <span className="update-banner-icon" aria-hidden="true">{baixando ? <RefreshCw size={18} className="animate-spin" /> : <Download size={18} />}</span>
+      <span className="update-banner-icon" aria-hidden="true">{baixando ? <RefreshCw size={18} className="animate-spin" /> : pronta ? <CheckDesenhado size={18} /> : <Download size={18} />}</span>
       <div className="update-banner-text">
         <strong>{pronta ? "Atualização disponível" : "Atualização em andamento"}</strong>
         <span>{texto}</span>
-        {baixando ? <progress aria-label="Download da atualização" max={100} value={status.percent || 0} /> : null}
+        {baixando ? (
+          <div className="update-progresso" role="progressbar" aria-label="Download da atualização" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(status.percent || 0)}>
+            <div className="update-progresso-barra" style={{ transform: `scaleX(${Math.min(100, Math.max(0, status.percent || 0)) / 100})` }} />
+            <span>{Math.round(status.percent || 0)}%</span>
+          </div>
+        ) : null}
         {bloqueio === "ligacao" ? <span role="status">Você está em uma ligação. A atualização libera sozinha quando ela terminar.</span> : null}
         {bloqueio === "envio" ? <span role="status">Há um envio de arquivo em andamento. A atualização libera quando ele terminar.</span> : null}
         {!bloqueio && liberou ? <span role="status">Pronto: já pode atualizar.</span> : null}

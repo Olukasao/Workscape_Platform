@@ -1,3 +1,4 @@
+import { SeloPop } from '../../../components/motion/SeloPop';
 import { useEffect, useRef, useState } from 'react';
 import styles from '../../styles/Chat.module.css';
 import {
@@ -287,7 +288,7 @@ export default function ConversasDiretas({
                   {formatarDataHoraListaChat(dataUltimaMensagem)}
                 </p>
                 {conversa.nao_lidas > 0 && (
-                  <div className={styles.badgeNaoLido}>{conversa.nao_lidas}</div>
+                  <SeloPop className={styles.badgeNaoLido} valor={conversa.nao_lidas}>{conversa.nao_lidas}</SeloPop>
                 )}
                 <div className={styles.conversaMenuWrapper}>
                   <button

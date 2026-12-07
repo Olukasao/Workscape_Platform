@@ -1,3 +1,5 @@
+import { useMensagemNova } from './useMensagemNova';
+import { SeloPop } from '../../../components/motion/SeloPop';
 import { isChatVisible } from '../../../services/realtime';
 import { corrigirTipoFigurinha } from '../../utils/tipoMensagemAnexo';
 import { ChevronDown, Info, LoaderCircle, Music, Paperclip, Search, SendHorizontal, X } from 'lucide-react';
@@ -1957,6 +1959,7 @@ export default function MensagensGrupo({
     grupoInfo?.mensagem_fixada_ativo && grupoInfo?.mensagem_fixada_conteudo
   );
 
+  const ehMensagemNova = useMensagemNova(mensagens, grupo_id, !carregando);
   if (carregando) {
     return (
       <div className={styles.emptyChat}>
@@ -2384,11 +2387,11 @@ export default function MensagensGrupo({
                 {renderDivisorData(msg, idx)}
                 <div
                   ref={(element) => registrarMensagemRef(msg.id, element)}
-                  className={
+                  className={`${
                     mensagemDoUsuarioAtual
                       ? styles.messageSent
                       : styles.messageReceived
-                  }
+                  }${ehMensagemNova(msg.id) ? ` ${styles.msgNova}` : ''}`}
                 >
                   <div
                     style={{
@@ -2781,7 +2784,7 @@ export default function MensagensGrupo({
           </button>
         )}
         <button
-          className={styles.sendButton}
+          className={`${styles.sendButton} ${novaMsg.trim() || pendingAttachments.length > 0 ? styles.sendButtonPronto : ''}`}
           onClick={enviarMensagem}
           disabled={enviandoMensagem || (!novaMsg.trim() && pendingAttachments.length === 0)}
         >

@@ -1,3 +1,4 @@
+import { SeloPop } from '../../../components/motion/SeloPop';
 import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -3308,9 +3309,9 @@ export default function ChatPage({ internalPage = null, hideDashboardSidebar = f
                             {formatarDataHoraListaChat(dataUltimaMensagem)}
                           </p>
                           {naoLidasGrupo > 0 && (
-                            <div className={styles.badgeNaoLido}>
+                            <SeloPop className={styles.badgeNaoLido} valor={naoLidasGrupo}>
                               {formatarBadgeNaoLidas(naoLidasGrupo)}
-                            </div>
+                            </SeloPop>
                           )}
                         </>
                       )}
