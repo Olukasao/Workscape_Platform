@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.30",
+    data: "2026-12-07",
+    itens: [
+      "Compras: ao enviar uma solicitação com algo faltando, a janela continua aberta, mostra o que falta e marca em vermelho os campos. Nada do que você preencheu se perde.",
+    ],
+  },
+  {
     versao: "0.7.29",
     data: "2026-12-07",
     itens: [

@@ -1348,6 +1348,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
   const [formOpen, setFormOpen] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formMessage, setFormMessage] = useState('');
   const [form, setForm] = useState(() => createEmptyRequestForm(user));
   const [comment, setComment] = useState({ message: '', file: null, is_important: false });
   const [actionModal, setActionModal] = useState(null);
@@ -1693,6 +1695,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
   const openForm = () => {
     setForm(createEmptyRequestForm(user));
     setError('');
+    setFieldErrors({});
+    setFormMessage('');
     setFormOpen(true);
   };
 
@@ -1723,6 +1727,7 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
   };
 
   const updateForm = (field, value) => {
+    if (field === 'needed_at') clearFieldError('needed_at');
     setForm((current) => ({ ...current, [field]: value }));
   };
 
@@ -1739,7 +1744,20 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
     }));
   };
 
+  const clearFieldError = (kind, index) => {
+    setFormMessage('');
+    setFieldErrors((current) => {
+      if (kind === 'needed_at') return current.needed_at ? { ...current, needed_at: false } : current;
+      const itemErrors = current.items?.[index];
+      if (!itemErrors) return current;
+      const rest = { ...current.items };
+      delete rest[index];
+      return { ...current, items: rest };
+    });
+  };
+
   const updateItem = (index, field, value) => {
+    if (field === 'description' || field === 'requested_quantity') clearFieldError('item', index);
     setForm((current) => ({
       ...current,
       items: current.items.map((item, itemIndex) => (
@@ -1769,12 +1787,30 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
       setError('');
 
       if (action === 'submit') {
-        const invalidItem = form.items.some((item) => !item.description.trim() || Number(item.requested_quantity || 0) <= 0);
-        if (!form.needed_at || invalidItem) {
-          setError('Para enviar, informe data necessária e todos os itens com descrição e quantidade.');
+        const itemErrors = {};
+        const problems = [];
+        form.items.forEach((item, index) => {
+          const description = !item.description.trim();
+          const quantity = !(Number(item.requested_quantity || 0) > 0);
+          if (description || quantity) itemErrors[index] = { description, quantity };
+          if (description) problems.push(`item ${index + 1} sem descrição`);
+          if (quantity) problems.push(`item ${index + 1} sem quantidade`);
+        });
+        const missingDate = !form.needed_at;
+        if (missingDate) problems.unshift('data necessária');
+        if (missingDate || problems.length) {
+          setFieldErrors({ needed_at: missingDate, items: itemErrors });
+          setFormMessage(`Falta preencher: ${problems.join(', ')}. Os campos estão marcados em vermelho.`);
+          requestAnimationFrame(() => {
+            const first = document.querySelector('[aria-invalid="true"]');
+            first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            first?.focus?.({ preventScroll: true });
+          });
           return;
         }
       }
+      setFieldErrors({});
+      setFormMessage('');
 
       const payload = new FormData();
       payload.append('action', action);
@@ -1806,7 +1842,7 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
       await refreshAfterMutation(data?.request?.id);
     } catch (err) {
       console.error('Erro ao salvar solicitação:', err);
-      setError(err.response?.data?.error || 'Não foi possível salvar a solicitação.');
+      setFormMessage(err.response?.data?.error || 'Não foi possível salvar a solicitação.');
     } finally {
       setSaving(false);
     }
@@ -2589,7 +2625,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
                 </label>
                 <label>
                   Data necessária
-                  <input type="date" value={form.needed_at} onChange={(event) => updateForm('needed_at', event.target.value)} />
+                  <input type="date" value={form.needed_at} className={fieldErrors.needed_at ? styles.fieldInvalid : ''} aria-invalid={fieldErrors.needed_at ? 'true' : undefined} onChange={(event) => updateForm('needed_at', event.target.value)} />
+                  {fieldErrors.needed_at && <small className={styles.fieldError}>Informe a data necessária.</small>}
                 </label>
                 <label>
                   Departamento
@@ -2638,7 +2675,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
                     <div className={styles.formGrid}>
                       <label className={styles.formWide}>
                         Descrição
-                        <input value={item.description} onChange={(event) => updateItem(index, 'description', event.target.value)} />
+                        <input value={item.description} className={fieldErrors.items?.[index]?.description ? styles.fieldInvalid : ''} aria-invalid={fieldErrors.items?.[index]?.description ? 'true' : undefined} onChange={(event) => updateItem(index, 'description', event.target.value)} />
+                        {fieldErrors.items?.[index]?.description && <small className={styles.fieldError}>Descreva o item.</small>}
                       </label>
                       <label>
                         Categoria
@@ -2650,7 +2688,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
                       </label>
                       <label>
                         Quantidade
-                        <input type="number" min="0" step="0.001" value={item.requested_quantity} onChange={(event) => updateItem(index, 'requested_quantity', event.target.value)} />
+                        <input type="number" min="0" step="0.001" value={item.requested_quantity} className={fieldErrors.items?.[index]?.quantity ? styles.fieldInvalid : ''} aria-invalid={fieldErrors.items?.[index]?.quantity ? 'true' : undefined} onChange={(event) => updateItem(index, 'requested_quantity', event.target.value)} />
+                        {fieldErrors.items?.[index]?.quantity && <small className={styles.fieldError}>Informe a quantidade.</small>}
                       </label>
                       <label>
                         Unidade
@@ -2692,6 +2731,7 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
                 {options.departments.map((department) => <option key={department.id} value={department.name} />)}
               </datalist>
 
+              {formMessage && <div className={styles.formAlert} role="alert"><X size={16} />{formMessage}</div>}
               <div className={styles.modalActions}>
                 <button type="button" className={styles.secondaryButton} onClick={() => setFormOpen(false)} disabled={saving}>Cancelar</button>
                 <button type="button" className={styles.secondaryButton} onClick={() => submitRequest('draft')} disabled={saving}>
@@ -3347,7 +3387,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
               </label>
               <label>
                 Data necessária
-                <input type="date" value={form.needed_at} onChange={(event) => updateForm('needed_at', event.target.value)} />
+                <input type="date" value={form.needed_at} className={fieldErrors.needed_at ? styles.fieldInvalid : ''} aria-invalid={fieldErrors.needed_at ? 'true' : undefined} onChange={(event) => updateForm('needed_at', event.target.value)} />
+                  {fieldErrors.needed_at && <small className={styles.fieldError}>Informe a data necessária.</small>}
               </label>
               <label>
                 Departamento
@@ -3396,7 +3437,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
                   <div className={styles.formGrid}>
                     <label className={styles.formWide}>
                       Descrição
-                      <input value={item.description} onChange={(event) => updateItem(index, 'description', event.target.value)} />
+                      <input value={item.description} className={fieldErrors.items?.[index]?.description ? styles.fieldInvalid : ''} aria-invalid={fieldErrors.items?.[index]?.description ? 'true' : undefined} onChange={(event) => updateItem(index, 'description', event.target.value)} />
+                        {fieldErrors.items?.[index]?.description && <small className={styles.fieldError}>Descreva o item.</small>}
                     </label>
                     <label>
                       Categoria
@@ -3412,7 +3454,8 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
                     </label>
                     <label>
                       Quantidade
-                      <input type="number" min="0" step="0.001" value={item.requested_quantity} onChange={(event) => updateItem(index, 'requested_quantity', event.target.value)} />
+                      <input type="number" min="0" step="0.001" value={item.requested_quantity} className={fieldErrors.items?.[index]?.quantity ? styles.fieldInvalid : ''} aria-invalid={fieldErrors.items?.[index]?.quantity ? 'true' : undefined} onChange={(event) => updateItem(index, 'requested_quantity', event.target.value)} />
+                        {fieldErrors.items?.[index]?.quantity && <small className={styles.fieldError}>Informe a quantidade.</small>}
                     </label>
                     <label>
                       Unidade
@@ -3458,6 +3501,7 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
               {options.departments.map((department) => <option key={department.id} value={department.name} />)}
             </datalist>
 
+            {formMessage && <div className={styles.formAlert} role="alert"><X size={16} />{formMessage}</div>}
             <div className={styles.modalActions}>
               <button type="button" className={styles.secondaryButton} onClick={() => setFormOpen(false)} disabled={saving}>Cancelar</button>
               <button type="button" className={styles.secondaryButton} onClick={() => submitRequest('draft')} disabled={saving}>
@@ -3534,6 +3578,7 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
               <div className={styles.inlineError}>{permanentDeleteError}</div>
             )}
 
+            {formMessage && <div className={styles.formAlert} role="alert"><X size={16} />{formMessage}</div>}
             <div className={styles.modalActions}>
               <button
                 type="button"
@@ -3660,6 +3705,7 @@ export default function PurchaseRequests({ mode = 'panel' } = {}) {
               <input type="file" multiple onChange={(event) => setActionForm((current) => ({ ...current, files: Array.from(event.target.files || []) }))} />
             </label>
 
+            {formMessage && <div className={styles.formAlert} role="alert"><X size={16} />{formMessage}</div>}
             <div className={styles.modalActions}>
               <button type="button" className={styles.secondaryButton} onClick={() => setActionModal(null)} disabled={saving}>Cancelar</button>
               <button type="button" className={styles.primaryButton} onClick={submitAction} disabled={saving}>
