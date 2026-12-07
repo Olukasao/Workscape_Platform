@@ -54,8 +54,9 @@ const sgpChamadosFile = await readFile("electron/sgpChamados.ts", "utf8");
 // e aceitam somente HTTP(S), sem credenciais ou caracteres de controle.
 assert(
   (main.match(/shell\.openExternal\(/g) || []).length === 3 &&
-    /z\.enum\(\["painel-contratacoes", \.\.\.sgpReportKeys\]\)/.test(main) &&
+    /z\.enum\(\["painel-contratacoes", "site-acessanet", \.\.\.sgpReportKeys\]\)/.test(main) &&
     main.includes('"https://acessanet.com.br/admin/contratacoes"') &&
+    main.includes('"https://acessanet.com.br/"') &&
     (sgpFile.match(/"sgp-[a-z0-9-]+": `\$\{base\}\?status=\d&tipo=\d+`/g) || []).length === (sgpFile.match(/"sgp-[a-z0-9-]+":/g) || []).length - 0 &&
     sgpFile.includes('const base = "https://acessanet.sgp.net.br/admin/atendimento/relatorios/ocorrencia/"') &&
     (preload.match(/"external:open"/g) || []).length === 1 &&

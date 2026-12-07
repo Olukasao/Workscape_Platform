@@ -114,8 +114,8 @@ export default function AvisoSiteNatal() {
 
   const flocos = useMemo(() => FLOCOS, []);
   const abrirSite = () => {
-    if (window.desktop?.openExternal) void window.desktop.openExternal("site-acessanet");
-    else window.open("https://acessanet.com.br/", "_blank", "noopener,noreferrer");
+    // A URL (fixa, HTTPS) só existe no processo principal; aqui vai apenas a chave.
+    void window.desktop?.openExternal("site-acessanet");
   };
 
   return (
