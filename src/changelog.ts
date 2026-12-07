@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.32",
+    data: "2026-12-07",
+    itens: [
+      "Atualização Microsip.",
+    ],
+  },
+  {
     versao: "0.7.31",
     data: "2026-12-07",
     itens: [
