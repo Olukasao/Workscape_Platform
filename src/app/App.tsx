@@ -105,6 +105,7 @@ import BoasVindasAgendaFinanceira from "../components/BoasVindasAgendaFinanceira
 import BoasVindasRede from "../components/BoasVindasRede";
 import UpdateBanner from "../components/UpdateBanner";
 import PilhaAvisos from "../components/PilhaAvisos";
+import AvisoSiteNatal from "../components/AvisoSiteNatal";
 import CelebracaoVenda from "../components/CelebracaoVenda";
 import CelebracaoAtualizacao from "../components/celebracao/CelebracaoAtualizacao";
 import EfeitosSonorosRemotos from "../components/EfeitosSonorosRemotos";
@@ -739,6 +740,7 @@ function SessionGate() {
       <PilhaAvisos />
       <CelebracaoVenda />
       <CelebracaoAtualizacao />
+      <AvisoSiteNatal />
       <EfeitosSonorosRemotos />
       {user && token && !entrando ? (
         <Shell />

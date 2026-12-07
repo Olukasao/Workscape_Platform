@@ -946,11 +946,13 @@ async function bootstrap() {
   });
   // O renderizador escolhe apenas uma chave; a URL (fixa, HTTPS) só existe aqui.
   handle("external:open", async (payload) => {
-    const key = z.enum(["painel-contratacoes", ...sgpReportKeys]).parse(payload);
+    const key = z.enum(["painel-contratacoes", "site-acessanet", ...sgpReportKeys]).parse(payload);
     await shell.openExternal(
       key === "painel-contratacoes"
         ? "https://acessanet.com.br/admin/contratacoes"
-        : sgpReports[key],
+        : key === "site-acessanet"
+          ? "https://acessanet.com.br/"
+          : sgpReports[key],
     );
   });
   handle("sgp:listar-chamados", async (payload) => {

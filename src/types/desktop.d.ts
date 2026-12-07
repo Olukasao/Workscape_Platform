@@ -101,7 +101,7 @@ declare global {
       onTerminalDados(callback: (value: { sessao: string; dados: Uint8Array }) => void): () => void;
       onTerminalEstado(callback: (value: { sessao: string; estado: "conectando" | "conectado" | "fechado" | "erro"; mensagem?: string }) => void): () => void;
       unread(value: number): Promise<void>;
-      openExternal(key: "painel-contratacoes" | SgpReportKey): Promise<void>;
+      openExternal(key: "painel-contratacoes" | "site-acessanet" | SgpReportKey): Promise<void>;
       copyText(text: string): Promise<boolean>;
       dashboardStart(): Promise<void>;
       dashboardStop(): Promise<void>;

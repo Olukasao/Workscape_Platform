@@ -15,6 +15,7 @@ export const changelog: ChangelogEntry[] = [
     itens: [
       "Os avisos que aparecem no canto da tela, por cima de tudo, ficaram animados: entram com mola, o conteúdo aparece em sequência, um brilho passa pelo aviso e os números sobem contando.",
       "Dá para arrastar o aviso para a direita para dispensar, e os avisos deslizam ao se reorganizar quando um some ou chega outro.",
+      "Novo aviso de boas-vindas ao site de Natal da AcessaNet, mostrado uma única vez para cada pessoa.",
     ],
   },
   {
