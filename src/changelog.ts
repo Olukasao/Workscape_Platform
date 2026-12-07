@@ -10,11 +10,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.27",
+    data: "2026-12-07",
+    itens: [
+      "Na Administração, em Usando agora, o botão Definir volume deixa o volume do Workspace de uma pessoa no nível escolhido, subindo ou baixando.",
+    ],
+  },
+  {
     versao: "0.7.26",
     data: "2026-12-07",
     itens: [
       "Pré-cadastro (Pessoa física e Pessoa jurídica) agora tem atalhos no menu lateral, logo abaixo do Navegador, e também na barra do Navegador. Um clique abre o formulário do SGP, sem passar por Ferramentas.",
-      "O aviso do site de Natal ganhou o Papai Noel com as renas cruzando o cartão e o globo com chapéu de Papai Noel.",
+      "O aviso do site de Natal ganhou o Papai Noel com as renas cruzando o cartão, e as imagens mostram o globo do site com o chapéu de Papai Noel.",
     ],
   },
   {
