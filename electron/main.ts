@@ -53,7 +53,7 @@ import { createRemoto } from "./remoto";
 import { ServicoTerminal } from "./terminal";
 import { nomeParaSalvar } from "./nomeArquivo";
 import { fecharMicrosip, microsipAberto } from "./microsipConflito";
-import { reativarSomAutomatico, reativarSomDoWorkspace, verificarSomDoWorkspace } from "./audioWindows";
+import { definirVolumeDoWorkspace, reativarSomAutomatico, reativarSomDoWorkspace, verificarSomDoWorkspace } from "./audioWindows";
 import { conflitoDeRede, corrigirRotaVpn, listarVpns, redeDe, testarPorta, type LinhaTeste } from "./vpn";
 import { updateOrigin } from "./updateDeployment";
 import { ambienteTeste, nomeDoApp } from "./ambiente";
@@ -510,7 +510,11 @@ async function bootstrap() {
   });
   handle("phone:microsip", () => microsipAberto());
   handle("phone:microsip-fechar", () => fecharMicrosip());
-  handle("audio:reativar", (payload) => reativarSomDoWorkspace(z.object({ nivel: z.number().int().min(10).max(100).optional() }).strict().optional().parse(payload)?.nivel ?? 100));
+  handle("audio:reativar", (payload) => {
+    const p = z.object({ nivel: z.number().int().min(5).max(100).optional(), exato: z.boolean().optional() }).strict().optional().parse(payload);
+    if (p?.exato) return definirVolumeDoWorkspace(p.nivel ?? 100);
+    return reativarSomDoWorkspace(Math.max(10, p?.nivel ?? 100));
+  });
   handle("audio:verificar", () => verificarSomDoWorkspace());
   handle("vpn:corrigir", async () => {
     const rede = redeDe(new URL(config.chat).hostname);

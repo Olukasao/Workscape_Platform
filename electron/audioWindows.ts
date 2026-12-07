@@ -109,7 +109,9 @@ public static class SomWorkspace {
           if (mudo) { volume.SetMute(false, ref ctx); corrigido = true; }
           if (nivel < 0.05f) { volume.SetMasterVolume(0.8f, ref ctx); corrigido = true; }
         }
-        if (modo >= 2 && nivel < alvo - 0.01f) { volume.SetMasterVolume(alvo, ref ctx); corrigido = true; }
+        if (modo == 2 && nivel < alvo - 0.01f) { volume.SetMasterVolume(alvo, ref ctx); corrigido = true; }
+        // modo 3 (administrador define o volume): vai exatamente ao nivel pedido, subindo ou baixando.
+        if (modo == 3 && Math.Abs(nivel - alvo) > 0.01f) { volume.SetMasterVolume(alvo, ref ctx); corrigido = true; }
         float depois; volume.GetMasterVolume(out depois);
         if (depois < menor) menor = depois;
       }
@@ -134,11 +136,11 @@ function rodarPowershell(script: string, limiteMs = 20000): Promise<string> {
 
 const semSom = (mensagem: string): ResultadoSom => ({ ok: false, corrigido: false, mudo: false, nivel: null, sessoes: 0, mensagem });
 
-async function executar(modo: 0 | 1 | 2, nivelPercent = 100): Promise<ResultadoSom> {
+async function executar(modo: 0 | 1 | 2 | 3, nivelPercent = 100): Promise<ResultadoSom> {
   if (process.platform !== "win32") return semSom("Isso só funciona no Windows.");
   const nomeProcesso = path.win32.basename(process.execPath).replace(/\.exe$/i, "");
   if (!/^[\w .()-]+$/.test(nomeProcesso)) return semSom("Não foi possível identificar o programa.");
-  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, [float]${(Math.max(10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)})`;
+  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, [float]${(Math.max(modo === 3 ? 5 : 10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)})`;
   try {
     const saida = await rodarPowershell(script);
     const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean; nivel?: number };
@@ -146,7 +148,9 @@ async function executar(modo: 0 | 1 | 2, nivelPercent = 100): Promise<ResultadoS
     const corrigido = Boolean(dados.corrigido);
     const mudo = Boolean(dados.mudo);
     const nivel = sessoes > 0 && typeof dados.nivel === "number" && dados.nivel >= 0 ? Math.max(0, Math.min(100, Math.round(dados.nivel))) : null;
-    const mensagem = corrigido
+    const mensagem = modo === 3 && sessoes
+      ? `O volume do Workspace foi ajustado para ${Math.round(nivelPercent)}% no Windows.`
+      : corrigido
       ? "O Windows estava com o Workspace mudo ou com o volume baixo. O som foi reativado e o volume foi para o máximo."
       : sessoes
         ? (mudo ? "O Workspace está mudo ou com o volume baixo no Windows." : "O som do Workspace já estava ligado no Windows.")
@@ -159,6 +163,8 @@ async function executar(modo: 0 | 1 | 2, nivelPercent = 100): Promise<ResultadoS
 
 /** Botão e pedido do administrador: tira o mudo e sobe o volume baixo ao máximo (só no Workspace, nunca no volume geral). */
 export const reativarSomDoWorkspace = (nivelPercent = 100) => executar(2, nivelPercent);
+/** Pedido do administrador: coloca o volume do Workspace exatamente neste nível (5 a 100), subindo ou baixando. */
+export const definirVolumeDoWorkspace = (nivelPercent: number) => executar(3, nivelPercent);
 /** Automático ao abrir o app: só tira o mudo e o volume quase zero, sem mexer em volume que a pessoa escolheu. */
 export const reativarSomAutomatico = () => executar(1);
 /** Só lê: diz se o Workspace está mudo ou baixo no Windows, sem mudar nada. */
