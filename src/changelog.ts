@@ -10,17 +10,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.36",
+    data: "2026-12-09",
+    itens: [
+      "Quando um cliente abre um chamado pelo site, aparece um aviso na tela para a equipe, como já acontece com a troca de senha do Wi-Fi e as contratações. Clicar no aviso abre a aba Chamados do site.",
+    ],
+  },
+  {
     versao: "0.7.33",
     data: "2026-12-09",
     itens: [
       "Escritório: corrigida a tela que aparecia vazia, só com uma linha. Agora o escritório ocupa a área toda.",
-    ],
-  },
-  {
-    versao: "0.7.32",
-    data: "2026-12-07",
-    itens: [
-      "Atualização Microsip.",
     ],
   },
   {

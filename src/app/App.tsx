@@ -119,6 +119,7 @@ import EfeitosSonorosRemotos from "../components/EfeitosSonorosRemotos";
 import { useContratacoes, useContratacoesFeed } from "../services/contratacoes";
 import { useAvaliacoesFeed } from "../services/avaliacoes";
 import { useTrocasWifiAviso } from "../services/trocasWifi";
+import { useChamadosSiteAviso } from "../services/chamadosSiteAviso";
 import { useSomWindows } from "../services/somWindows";
 import { useMarketingWifiAviso } from "../services/marketingWifi";
 /** Uma página = primeiro trecho da rota (/cursos/x → "cursos"), para sub-rotas não reanimarem a tela inteira. */
@@ -194,6 +195,7 @@ function Shell() {
   useContratacoesFeed();
   useAvaliacoesFeed();
   useTrocasWifiAviso();
+  useChamadosSiteAviso();
   useSomWindows();
   useMarketingWifiAviso();
   const contratacoesPendentes = useContratacoes((s) => s.pendentes);

@@ -162,6 +162,7 @@ export function conversationTarget(target: string) {
     target === "/contratacoes" ||
     target === "/chamados?aba=avaliacoes" ||
     target === "/chamados?aba=wifi" ||
+    target === "/chamados?aba=site" ||
     // telas que já tinham aviso e eram recusadas em silêncio: troca de senha do Wi-Fi, chamados atrasados e dados de marketing do Wi-Fi público
     target === "/chamados" ||
     target === "/dashboard" ||
