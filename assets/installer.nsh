@@ -62,7 +62,7 @@
   ${If} ${FileExists} "$INSTDIR\resources\audio-agent\AcessaNetMicrosipAudioAgent-Setup.exe"
     FileOpen $9 "$INSTDIR\resources\audio-agent\install-log.txt" w
     FileWrite $9 "tentando rodar o sub-instalador em $\"$INSTDIR\resources\audio-agent\$\"...$\r$\n"
-    nsExec::ExecToStack '"$INSTDIR\resources\audio-agent\AcessaNetMicrosipAudioAgent-Setup.exe" /S'
+    nsExec::ExecToStack '"$INSTDIR\resources\audio-agent\AcessaNetMicrosipAudioAgent-Setup.exe" /S --force-run'
     Pop $0
     Pop $1
     FileWrite $9 "código de saída: $0$\r$\n"

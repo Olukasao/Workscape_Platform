@@ -41,6 +41,7 @@ import { isPinnedUpdateCertificate } from "./updateTrust";
 import { showToast, initToasts, closeAllToasts } from "./toast";
 import { initDetachedWindows, openDetached, closeDetached, setDetachedOnTop, setDetachedCompact, captureDetachedLayout, closeAllDetached, detachedContents, detachedKindOf, detachedKinds, isDetachedOpen, type DetachedKind } from "./detachedWindows";
 import { urlDoEscritorioValida } from "./escritorioDeployment";
+import { iniciarVigiaDoAudioAgent } from "./audioAgent";
 import { initBrowserTabs, showBrowser, updateBrowserBounds, hideBrowser, moveBrowserTabs, browserAction, browserOpenUrl, closeBrowserTabs, resetBrowserTabs, setAgendaWebSession, browserSites, isKnownSite, registerCustomSites, type BrowserSite } from "./browserTabs";
 import { deleteWorkspace, findWorkspace, listWorkspaces, saveWorkspace, tileLayout, workspaceItemSchema } from "./workspaces";
 import { attachContextMenu, configureSpellChecker } from "./contextMenu";
@@ -176,6 +177,7 @@ function csp() {
   return `default-src 'self'; script-src 'self' ${dev && /^[A-Za-z0-9_-]{22}$/.test(process.env.WORKSPACE_CSP_NONCE || "") ? "'nonce-" + process.env.WORKSPACE_CSP_NONCE + "'" : ""}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${origins.join(" ")} ${mapTiles.join(" ")}; connect-src 'self' ${origins.join(" ")} ${sockets.join(" ")} ${dev ? "ws://127.0.0.1:5178" : ""}; media-src 'self' blob: ${origins.join(" ")}; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
 }
 async function bootstrap() {
+  iniciarVigiaDoAudioAgent();
   // Identidade do app no Windows (agrupamento na barra de tarefas).
   if (process.platform === "win32") app.setAppUserModelId("br.com.acessanet.workspace");
   try {
