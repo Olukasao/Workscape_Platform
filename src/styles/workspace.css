@@ -8267,6 +8267,8 @@ button.tool-card {
 /* ---------- Movimento: troca de páginas, listas em cascata, destaque de itens novos ---------- */
 .route-container { position: relative; }
 .rota-pagina { min-height: 100%; }
+/* Escritório ocupa a área toda: o invólucro precisa de altura definida, senão o height:100% da página colapsa (0.7.22). */
+.rota-pagina:has(> .escritorio-page) { height: 100%; }
 @keyframes cascata-entra {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
