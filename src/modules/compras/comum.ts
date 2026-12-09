@@ -37,6 +37,13 @@ export const STATUS: Record<string, string> = {
   compra_realizada: "Comprada", recebida_parcialmente: "Entrega parcial", concluida: "Concluída", rejeitada: "Reprovada", cancelada: "Cancelada",
 };
 
+/** Situação de cada item do pedido (valores do servidor). */
+export const STATUS_ITEM: Record<string, string> = {
+  pendente: "Pendente", em_analise: "Em análise", aguardando_informacoes: "Aguardando ajustes", em_cotacao: "Em cotação",
+  aguardando_aprovacao: "Aguardando aprovação", aprovado: "Aprovado", comprado: "Comprado", recebido_parcialmente: "Entrega parcial",
+  recebido: "Recebido", disponivel_estoque: "Tem no estoque", rejeitado: "Reprovado", cancelado: "Cancelado",
+};
+
 /** Tom visual de cada status (cores do Workspace). */
 export const TOM: Record<string, string> = {
   rascunho: "neutro", aguardando_almoxarifado: "info", em_analise: "info", aguardando_informacoes: "aviso", em_cotacao: "info",

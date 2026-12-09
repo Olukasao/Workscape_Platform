@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Ban, CheckCircle2, HelpCircle, Loader2, Send, ShieldX, ThumbsDown, ThumbsUp, Truck, UserCheck, X } from "lucide-react";
 import { api } from "../../services/api";
 import { useSession } from "../../stores/workspace";
 import {
-  CONDICAO, DECISAO, STATUS, atrasado, data, dataHora, dinheiro, msgErro, qtd,
+  CONDICAO, DECISAO, STATUS, STATUS_ITEM, atrasado, data, dataHora, dinheiro, msgErro, qtd,
   type Aprovacao, type Detalhe, type Item,
 } from "./comum";
 import { LinhaDoTempo, Selo, ehUrgente } from "./partes";
@@ -103,7 +104,8 @@ export default function DetalhePedido({ id, modo, onFechar, onMsg }: Props) {
 }
 
 function Casca({ titulo, subtitulo, onFechar, children }: { titulo: string; subtitulo?: React.ReactNode; onFechar: () => void; children: React.ReactNode }) {
-  return (
+  // Fora da página animada (transform quebra o position: fixed) e abaixo da barra de título do Windows.
+  return createPortal(
     <div className="cp-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget) onFechar(); }}>
       <aside className="cp-gaveta" role="dialog" aria-modal="true" aria-label={`Solicitação ${titulo}`}>
         <header className="cp-gaveta-topo">
@@ -112,7 +114,8 @@ function Casca({ titulo, subtitulo, onFechar, children }: { titulo: string; subt
         </header>
         <div className="cp-gaveta-corpo">{children}</div>
       </aside>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -173,7 +176,7 @@ function TabelaItens({ itens }: { itens: Item[] }) {
               <td className="cp-num">{qtd(i.requested_quantity)} {i.unit}</td>
               <td className="cp-num">{qtd(i.approved_quantity)}</td>
               <td className="cp-num">{qtd(i.received_quantity)}</td>
-              <td><span className="cp-selo">{i.item_status}</span></td>
+              <td><span className="cp-selo">{STATUS_ITEM[i.item_status] || i.item_status}</span></td>
             </tr>
           ))}
         </tbody>

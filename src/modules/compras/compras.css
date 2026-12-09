@@ -57,7 +57,7 @@
 .cp-tempo-parado { color: var(--ink-3); font-size: var(--fs-sm); }
 
 /* Painel de detalhe (gaveta) */
-.cp-fundo { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; justify-content: flex-end; }
+.cp-fundo { position: fixed; inset: var(--titlebar-h) 0 0 0; z-index: 70; background: rgba(0,0,0,.45); display: flex; justify-content: flex-end; }
 .cp-gaveta { width: min(760px, 100%); height: 100%; overflow: auto; background: var(--surface); color: var(--ink); border-left: 1px solid var(--line-strong); box-shadow: var(--shadow-2); display: flex; flex-direction: column; }
 .cp-gaveta-topo { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-4) var(--sp-5); background: var(--surface); border-bottom: 1px solid var(--line); }
 .cp-gaveta-topo h2 { margin: 0 0 4px; font-size: var(--fs-xl); }
@@ -114,7 +114,7 @@
 .cp-atraso { color: var(--danger); font-weight: 700; }
 
 /* Formulário de nova solicitação */
-.cp-modal-fundo { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.5); display: grid; place-items: center; padding: var(--sp-4); }
+.cp-modal-fundo { position: fixed; inset: var(--titlebar-h) 0 0 0; z-index: 80; background: rgba(0,0,0,.5); display: grid; place-items: center; padding: var(--sp-4); }
 .cp-modal { width: min(980px, 100%); max-height: 94vh; overflow: auto; background: var(--surface); color: var(--ink); border-radius: var(--r-xl); border: 1px solid var(--line-strong); box-shadow: var(--shadow-2); display: grid; align-content: start; }
 .cp-modal-topo { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: var(--sp-4) var(--sp-5); background: var(--surface); border-bottom: 1px solid var(--line); }
 .cp-modal-topo h2 { margin: 0; font-size: var(--fs-xl); }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, FileText, FileUp, Loader2, Plus, Send, Trash2, X } from "lucide-react";
 import { api } from "../../services/api";
@@ -98,7 +99,7 @@ export default function NovaSolicitacao({ rascunhoIa, onFechar, onCriada }: { ra
     }
   }
 
-  return (
+  return createPortal(
     <div className="cp-modal-fundo" onMouseDown={(e) => { if (e.target === e.currentTarget && !salvando) onFechar(); }}>
       <div className="cp-modal" role="dialog" aria-modal="true" aria-label="Nova solicitação">
         <header className="cp-modal-topo">
@@ -182,6 +183,7 @@ export default function NovaSolicitacao({ rascunhoIa, onFechar, onCriada }: { ra
           </button>
         </footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
