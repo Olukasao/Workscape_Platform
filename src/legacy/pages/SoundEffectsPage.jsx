@@ -144,6 +144,11 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
   const [abaAtiva, setAbaAtiva] = useState("disparo");
   const [soundEffects, setSoundEffects] = useState(DEFAULT_SOUND_EFFECTS);
   const [usuarios, setUsuarios] = useState([]);
+  // Quem tem o Microsip Audio Agent ligado recebe som mesmo com o Workspace fechado.
+  const [comAgente, setComAgente] = useState(() => new Set());
+  const podeReceberSom = useCallback((usuario) => (
+    usuario?.status === "online" || comAgente.has(Number(usuario?.id))
+  ), [comAgente]);
   const [permissionUsers, setPermissionUsers] = useState([]);
   const [permissions, setPermissions] = useState({ can_use: false, can_manage: false });
   const [permissionSearch, setPermissionSearch] = useState("");
@@ -264,7 +269,18 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
     socketInstance.on("disconnect", desconectar);
     socketInstance.on("user_status_changed", atualizarStatusUsuario);
 
-    if (socketInstance.connected) sincronizar();
+    const carregarAgentes = () => socketInstance.emit("audio_agent:lista", {}, (resp) => {
+      if (resp?.ok) setComAgente(new Set((resp.usuarios || []).map(Number)));
+    });
+    const agenteMudou = (data = {}) => setComAgente((atual) => {
+      const novo = new Set(atual);
+      if (data.ligado) novo.add(Number(data.usuario_id)); else novo.delete(Number(data.usuario_id));
+      return novo;
+    });
+    socketInstance.on("connect", carregarAgentes);
+    socketInstance.on("audio_agent_changed", agenteMudou);
+
+    if (socketInstance.connected) { sincronizar(); carregarAgentes(); }
 
     return () => {
       socketInstance.off("connect", sincronizar);
@@ -272,6 +288,8 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
       socketInstance.io.off("reconnect_attempt", tentandoReconectar);
       socketInstance.off("disconnect", desconectar);
       socketInstance.off("user_status_changed", atualizarStatusUsuario);
+      socketInstance.off("connect", carregarAgentes);
+      socketInstance.off("audio_agent_changed", agenteMudou);
     };
   }, [token, user]);
 
@@ -297,8 +315,8 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
   ), [soundEffects]);
 
   const usuariosOnline = useMemo(() => (
-    usuarios.filter((usuario) => usuario.status === "online")
-  ), [usuarios]);
+    usuarios.filter(podeReceberSom)
+  ), [usuarios, podeReceberSom]);
 
   const funcionarioEfeitoSelecionado = useMemo(() => (
     usuarios.find((usuario) => Number(usuario.id) === Number(soundPanel.usuarioId)) || null
@@ -548,7 +566,7 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
       return;
     }
 
-    if (funcionario.status !== "online") {
+    if (!podeReceberSom(funcionario)) {
       mostrarStatusEfeitoSonoro("Funcionário não está conectado ao Chat Interno.", "error");
       return;
     }
@@ -576,7 +594,7 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
         resolve();
       }, SOUND_EFFECT_ACK_TIMEOUT_MS);
 
-      const destinatarios = [funcionario, ...extrasSelecionados].filter((u) => u.status === "online");
+      const destinatarios = [funcionario, ...extrasSelecionados].filter(podeReceberSom);
       const varios = permissions.can_manage && destinatarios.length > 1;
       socketInstance.emit("admin:play-prank-sound", {
         target_user_id: Number(funcionario.id),
@@ -755,7 +773,7 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
             </span>
             <span className={styles.statChip}>
               <Users2 size={14} />
-              {usuariosOnline.length} {usuariosOnline.length === 1 ? "funcionário online" : "funcionários online"}
+              {usuariosOnline.length} {usuariosOnline.length === 1 ? "funcionário disponível" : "funcionários disponíveis"}
             </span>
             <span className={`${styles.statChip} ${styles[`socket_${socketStatus}`]}`}>
               <span className={styles.socketDot} />
@@ -810,14 +828,16 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
                         <span>
                           <span
                             className={`${styles.statusDot} ${
-                              funcionarioEfeitoSelecionado.status === "online"
+                              podeReceberSom(funcionarioEfeitoSelecionado)
                                 ? styles.statusDotOnline
                                 : styles.statusDotOffline
                             }`}
                           />
                           {funcionarioEfeitoSelecionado.status === "online"
                             ? "Online agora"
-                            : "Não conectado ao Chat Interno"}
+                            : comAgente.has(Number(funcionarioEfeitoSelecionado.id))
+                              ? "Workspace fechado · recebe pelo Microsip Audio Agent"
+                              : "Não conectado ao Chat Interno"}
                         </span>
                       </div>
                       <button
@@ -879,8 +899,8 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
                           <div className={styles.targetInfo}>
                             <strong>{usuario.nome}</strong>
                             <span>
-                              <span className={`${styles.statusDot} ${usuario.status === "online" ? styles.statusDotOnline : styles.statusDotOffline}`} />
-                              {usuario.status === "online" ? "Online agora" : "Não conectado ao Chat Interno"}
+                              <span className={`${styles.statusDot} ${podeReceberSom(usuario) ? styles.statusDotOnline : styles.statusDotOffline}`} />
+                              {usuario.status === "online" ? "Online agora" : comAgente.has(Number(usuario.id)) ? "Recebe pelo Microsip Audio Agent" : "Não conectado ao Chat Interno"}
                             </span>
                           </div>
                           <button type="button" className={styles.targetRemove} onClick={() => removerAlvoExtra(usuario.id)} aria-label={`Remover ${usuario.nome}`}>
