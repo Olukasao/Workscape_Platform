@@ -19,6 +19,14 @@ export interface DetalheWifi {
   byHour: Ponto[]; byWeekday: Ponto[]; heatmap: number[][];
   byAntenna: Ponto[]; bySsid: Ponto[]; byStatus: Ponto[]; visitsPerPerson: Ponto[];
   sessions: SessaoWifi[]; truncated: boolean;
+  /** Toques nos botões dos anúncios da tela de espera (Instagram, Site...). Ausente se o site ainda não tem a contagem. */
+  cliquesAnuncios?: CliquesAnuncios;
+}
+export interface CliquesAnuncios {
+  total: number;
+  porMarca: Array<{ brand: string; total: number; tipos: Record<string, number> }>;
+  porTipo: Record<string, number>;
+  porDia: Array<{ dia: string; total: number }>;
 }
 export type Periodo = "today" | "7d" | "30d" | "90d" | "custom";
 

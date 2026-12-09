@@ -3,7 +3,7 @@ import { clsx } from "clsx";
 import { AlertTriangle, CalendarDays, CheckCircle2, Clock, Download, MousePointerClick, RefreshCw, Router, Search, Megaphone, Smartphone, UserPlus, Users, Wifi } from "lucide-react";
 import { EmptyState, Panel, PageHeader, Skeleton } from "../components/ui/primitives";
 import { errorMessage } from "../services/api";
-import { useDetalheWifi, useOfertasWifi, type DetalheWifi, type Ofertas, type Periodo, type Ponto } from "./roteador-publico/api";
+import { useDetalheWifi, useOfertasWifi, type CliquesAnuncios, type DetalheWifi, type Ofertas, type Periodo, type Ponto } from "./roteador-publico/api";
 import "./roteador-publico/roteadorPublico.css";
 
 const PERIODOS: [Periodo, string][] = [["today", "Hoje"], ["7d", "7 dias"], ["30d", "30 dias"], ["90d", "90 dias"], ["custom", "Personalizado"]];
@@ -126,6 +126,34 @@ function Acessos({ d }: { d: DetalheWifi }) {
   );
 }
 
+const MARCAS: Record<string, string> = { acessanet: "AcessaNet", kollect: "Kollect", projecta: "Projecta", anuncie: "Anuncie aqui" };
+const TIPOS: Record<string, string> = { instagram: "Instagram", site: "Site", whatsapp: "WhatsApp", links: "Links" };
+
+/** Quantas pessoas tocaram num botão dos anúncios (Instagram, Site, WhatsApp...) na tela de espera do Wi-Fi público. */
+function CliquesDosAnuncios({ c }: { c: CliquesAnuncios }) {
+  return (
+    <Panel title={`Cliques nos anúncios da tela de espera (${num(c.total)})`}>
+      <p className="mudo">Conta quando a pessoa escolhe um botão (Instagram, Site, WhatsApp...) para ir depois de conectar. A contagem começou quando este recurso entrou no ar.</p>
+      {c.total === 0 ? <p className="mudo">Nenhum clique no período.</p> : (
+        <>
+          <div className="mk-duas">
+            <div>
+              <h4>Por marca</h4>
+              <Barras pontos={c.porMarca.map((m) => ({ label: `${MARCAS[m.brand] ?? m.brand} (${Object.entries(m.tipos).map(([k, v]) => `${TIPOS[k] ?? k} ${num(v)}`).join(" · ")})`, value: m.total }))} />
+            </div>
+            <div>
+              <h4>Por tipo de botão</h4>
+              <Barras pontos={Object.entries(c.porTipo).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: TIPOS[k] ?? k, value: v }))} />
+            </div>
+          </div>
+          <h4>Por dia</h4>
+          <Colunas pontos={c.porDia.map((x) => ({ label: x.dia, value: x.total }))} />
+        </>
+      )}
+    </Panel>
+  );
+}
+
 function Conteudo({ d }: { d: DetalheWifi }) {
   const t = d.totals;
   const semDados = t.sessions === 0;
@@ -151,6 +179,8 @@ function Conteudo({ d }: { d: DetalheWifi }) {
           <li><span>Último acesso do período</span><b>{d.lastSessionAt ? dataHora(d.lastSessionAt) : "—"}</b></li>
         </ul>
       </Panel>
+
+      {d.cliquesAnuncios ? <CliquesDosAnuncios c={d.cliquesAnuncios} /> : null}
 
       {semDados ? <EmptyState icon={Wifi} title="Nenhum acesso no período">Escolha um período maior para ver o movimento do Wi-Fi público.</EmptyState> : (
         <>
