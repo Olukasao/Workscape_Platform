@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.43",
+    data: "2026-12-09",
+    itens: [
+      "Compras: a janela do pedido abre inteira, com o botão de fechar funcionando, e a situação de cada item aparece com nome fácil de entender.",
+    ],
+  },
+  {
     versao: "0.7.40",
     data: "2026-12-09",
     itens: [
