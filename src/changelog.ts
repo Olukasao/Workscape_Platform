@@ -10,13 +10,6 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
-    versao: "0.7.34",
-    data: "2026-12-09",
-    itens: [
-      "Corrigido o instalador do Audio Agent, que fechava assim que abria. Agora ele roda em segundo plano normalmente.",
-    ],
-  },
-  {
     versao: "0.7.33",
     data: "2026-12-09",
     itens: [
