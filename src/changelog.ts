@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.40",
+    data: "2026-12-09",
+    itens: [
+      "Roteador público: novo quadro mostra quantas pessoas tocaram nos botões dos anúncios da tela de espera (Instagram, Site, WhatsApp), por marca, por tipo de botão e por dia. A contagem começa hoje.",
+    ],
+  },
+  {
     versao: "0.7.36",
     data: "2026-12-09",
     itens: [
