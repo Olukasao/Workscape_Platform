@@ -10,13 +10,6 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
-    versao: "0.7.45",
-    data: "2026-12-10",
-    itens: [
-      "Agenda: as ordens de serviço do SGP agora se atualizam sozinhas a cada 10 segundos (antes era a cada 1 minuto).",
-    ],
-  },
-  {
     versao: "0.7.43",
     data: "2026-12-09",
     itens: [
