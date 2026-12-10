@@ -160,7 +160,7 @@ export function useAgendaFeed(
       );
       s.on("agenda", () => clearTimeout(timeout));
       s.on("agendaAtualizada", () => clearTimeout(timeout));
-      const interval = setInterval(ask, 60000);
+      const interval = setInterval(ask, 10000);
       const online = () => {
         s.connect();
         ask();
