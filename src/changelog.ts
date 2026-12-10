@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.46",
+    data: "2026-12-10",
+    itens: [
+      "Agenda: nova aba Calendário. Cada pessoa pode escrever anotações num dia, com tarefas para marcar, menção a colegas (@), número da OS, lembrete e anexos.",
+      "A equipe vê na hora quem escreveu, quem editou e quem apagou cada anotação, pode comentar e marcar \"Ciente\".",
+      "Na Agenda Manutenção e na Agenda Instalação aparece uma faixa \"Notas do dia\" com o que foi anotado para a data aberta.",
+    ],
+  },
+  {
     versao: "0.7.43",
     data: "2026-12-09",
     itens: [
