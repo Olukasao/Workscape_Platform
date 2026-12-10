@@ -21,6 +21,7 @@ import {
   Minimize2,
   PanelTopClose,
   Wallet,
+  NotebookPen,
 } from "lucide-react";
 import { clients, errorMessage } from "../services/api";
 import {
@@ -47,11 +48,14 @@ import { useTour } from "../tour/tour";
 import AgendaWeb from "./agenda/AgendaWeb";
 import MapaChamados from "./agenda/MapaChamados";
 import HistoricoAcoes from "./agenda/HistoricoAcoes";
+import CalendarioColaborativo from "./agenda/CalendarioColaborativo";
+import NotasDoDia, { AvisosCalendario } from "./agenda/calendario/NotasDoDia";
+import { useCalendarioStatus } from "./agenda/calendario/api";
 import GerenciarAgenda, { type Tecnico } from "./agenda/GerenciarAgenda";
 import AgendaInterativa, { INICIO_AGENDA, TIPOS_BLOQUEIO, inicioPeloClique, type Popup } from "./agenda/AgendaInterativa";
 
-type Aba = "instalacao" | "financeira" | "tecnica" | "rota" | "mapa" | "historico";
-const ABAS: Aba[] = ["tecnica", "instalacao", "financeira", "rota", "mapa", "historico"];
+type Aba = "instalacao" | "financeira" | "tecnica" | "rota" | "mapa" | "calendario" | "historico";
+const ABAS: Aba[] = ["tecnica", "instalacao", "financeira", "rota", "mapa", "calendario", "historico"];
 interface Absence {
   id?: number;
   ref?: string;
@@ -121,6 +125,8 @@ export default function Agenda({
     if (!pageActive) setVersaoWebState(false);
   }, [pageActive]);
   const [visitadas, setVisitadas] = useState<Set<Aba>>(() => new Set(["tecnica"]));
+  // Calendário colaborativo (Workscape Pulse): a aba só existe se o servidor disser que está ligado.
+  const calendarioLigado = !!useCalendarioStatus().data?.enabled;
   const setAba = (a: Aba) => {
     setAbaState(a);
     setTechnician("");
@@ -495,9 +501,10 @@ export default function Agenda({
             ["financeira", "Agenda Comercial", Wallet],
             ["rota", "Coordenador de Rota", Navigation],
             ["mapa", "Mapa de Chamados", MapPin],
+            ["calendario", "Calendário", NotebookPen],
             ["historico", "Histórico de Ações", History],
           ] as const
-        ).map(([id, label, Icon]) => (
+        ).filter(([id]) => id !== "calendario" || calendarioLigado).map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
@@ -526,6 +533,12 @@ export default function Agenda({
           <MapaChamados active={pageActive && aba === "mapa"} />
         </div>
       ) : null}
+      {calendarioLigado && visitadas.has("calendario") ? (
+        <div hidden={aba !== "calendario"}>
+          <CalendarioColaborativo date={date} setDate={setDate} active={pageActive && aba === "calendario"} />
+        </div>
+      ) : null}
+      {calendarioLigado ? <AvisosCalendario /> : null}
       {visitadas.has("historico") ? (
         <div hidden={aba !== "historico"}>
           <HistoricoAcoes active={pageActive && aba === "historico"} />
@@ -605,6 +618,9 @@ export default function Agenda({
             ))}
           </select>
         </div>
+        {calendarioLigado ? (
+          <NotasDoDia date={date} active={pageActive && (aba === "tecnica" || aba === "instalacao")} onAbrir={() => setAba("calendario")} />
+        ) : null}
         <div className="agenda-counters panel">
           <div>
             <strong>{agendaTitle}</strong>

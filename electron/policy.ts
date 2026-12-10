@@ -173,6 +173,8 @@ export function conversationTarget(target: string) {
     target === "/rede" ||
     target === "/settings" ||
     target === "/acervo" ||
-    /^\/agenda\?os=\d+&data=\d{4}-\d{2}-\d{2}$/.test(target)
+    /^\/agenda\?os=\d+&data=\d{4}-\d{2}-\d{2}$/.test(target) ||
+    // Calendário colaborativo (menção, comentário, lembrete)
+    /^\/agenda\?aba=calendario&data=\d{4}-\d{2}-\d{2}$/.test(target)
   );
 }
