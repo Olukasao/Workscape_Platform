@@ -65,6 +65,17 @@ export default function UsandoAgora() {
     onError: (e, { id }) => setAviso({ id, texto: errorMessage(e), erro: true }),
   });
   const [niveis, setNiveis] = useState<Record<number, number>>({});
+  // Aumentar o som de todo mundo de uma vez: Workspace, Microsip Audio Agent e o volume geral do Windows. Sem aviso para as pessoas.
+  const [nivelTodos, setNivelTodos] = useState(100);
+  const [avisoTodos, setAvisoTodos] = useState<{ texto: string; erro?: boolean } | null>(null);
+  const desmutarTodos = useMutation({
+    mutationFn: async (nivel: number) => (await api.post<{ ok: boolean; pessoas: number }>("/admin/workspace/desmutar-todos", { nivel })).data,
+    onSuccess: (r) => {
+      setAvisoTodos({ texto: `Pedido enviado para ${r.pessoas} ${r.pessoas === 1 ? "pessoa" : "pessoas"}. A lista atualiza em instantes.` });
+      setTimeout(() => void query.invalidateQueries({ queryKey: ["admin", "workspace-online"] }), 5000);
+    },
+    onError: (e) => setAvisoTodos({ texto: errorMessage(e), erro: true }),
+  });
   const pessoas = lista.data || [];
   const mudos = pessoas.filter((p) => p.som === "mudo").length;
   // Versão mais nova vista entre quem está conectado: quem está abaixo dela aparece como desatualizado.
@@ -87,10 +98,22 @@ export default function UsandoAgora() {
             {mudos ? ` · ${mudos} com o som mudo ou baixo no Windows` : ""}
           </p>
         </div>
-        <button type="button" className="icon-button" aria-label="Atualizar lista" onClick={() => void lista.refetch()}>
-          <RefreshCw size={16} className={lista.isFetching ? "animate-spin" : ""} />
-        </button>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <select aria-label="Volume para todos" value={nivelTodos} onChange={(e) => setNivelTodos(Number(e.target.value))} title="Nível de volume para todo mundo" style={{ height: 28, borderRadius: 8 }}>
+            {[100, 85, 70, 50].map((n) => <option key={n} value={n}>{n}%</option>)}
+          </select>
+          <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} data-testid="aumentar-som-todos"
+            disabled={desmutarTodos.isPending || !pessoas.length}
+            title="Tira o mudo e sobe até o nível escolhido o volume do Workspace, do Microsip Audio Agent e o volume geral do Windows de todo mundo com o Workspace aberto (não baixa, só sobe). A pessoa não recebe aviso."
+            onClick={() => { setAvisoTodos(null); desmutarTodos.mutate(nivelTodos); }}>
+            <Volume2 size={14} aria-hidden="true" /> {desmutarTodos.isPending ? "Enviando…" : "Aumentar som de todos"}
+          </button>
+          <button type="button" className="icon-button" aria-label="Atualizar lista" onClick={() => void lista.refetch()}>
+            <RefreshCw size={16} className={lista.isFetching ? "animate-spin" : ""} />
+          </button>
+        </span>
       </header>
+      {avisoTodos ? <p role={avisoTodos.erro ? "alert" : "status"} className={avisoTodos.erro ? "form-error" : "muted"}>{avisoTodos.texto}</p> : null}
       {lista.isError ? <p role="alert" className="form-error">{errorMessage(lista.error)}</p> : null}
       {!lista.isLoading && !pessoas.length && !lista.isError ? (
         <p className="muted">Ninguém com o aplicativo aberto no momento. Quem usa versões anteriores à 0.5.17 ainda não aparece aqui.</p>

@@ -74,13 +74,48 @@ interface ISimpleAudioVolume {
   [PreserveSig] int GetMute(out bool mute);
 }
 
+[ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IAudioEndpointVolume {
+  [PreserveSig] int RegisterControlChangeNotify(IntPtr n);
+  [PreserveSig] int UnregisterControlChangeNotify(IntPtr n);
+  [PreserveSig] int GetChannelCount(out uint count);
+  [PreserveSig] int SetMasterVolumeLevel(float db, ref Guid ctx);
+  [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid ctx);
+  [PreserveSig] int GetMasterVolumeLevel(out float db);
+  [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
+  [PreserveSig] int SetChannelVolumeLevel(uint ch, float db, ref Guid ctx);
+  [PreserveSig] int SetChannelVolumeLevelScalar(uint ch, float level, ref Guid ctx);
+  [PreserveSig] int GetChannelVolumeLevel(uint ch, out float db);
+  [PreserveSig] int GetChannelVolumeLevelScalar(uint ch, out float level);
+  [PreserveSig] int SetMute(bool mute, ref Guid ctx);
+  [PreserveSig] int GetMute(out bool mute);
+}
+
 public static class SomWorkspace {
-  public static string Reativar(string nomeProcesso, int modo, float alvo, string nomeAgente) {
+  public static string Reativar(string nomeProcesso, int modo, float alvo, string nomeAgente, bool geral) {
     int sessoes = 0; bool corrigido = false; bool mudoAntes = false; float menor = 2f;
     int agSessoes = 0; bool agMudo = false; float agMenor = 2f;
     var enumerador = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
+    // Pedido "aumentar o som de todos" do Admin: tambem tira o mudo e sobe o volume geral do Windows (saida padrao).
+    int geralNivel = -1;
+    if (geral && modo >= 2) {
+      try {
+        IMMDevice padrao;
+        if (enumerador.GetDefaultAudioEndpoint(0, 1, out padrao) == 0) {
+          Guid iidEp = typeof(IAudioEndpointVolume).GUID; Guid ctxEp = Guid.Empty; object objEp;
+          if (padrao.Activate(ref iidEp, 23, IntPtr.Zero, out objEp) == 0) {
+            var ep = (IAudioEndpointVolume)objEp;
+            ep.SetMute(false, ref ctxEp);
+            float atualEp; ep.GetMasterVolumeLevelScalar(out atualEp);
+            if ((modo == 2 && atualEp < alvo - 0.01f) || (modo == 3 && Math.Abs(atualEp - alvo) > 0.01f)) ep.SetMasterVolumeLevelScalar(alvo, ref ctxEp);
+            ep.GetMasterVolumeLevelScalar(out atualEp);
+            geralNivel = (int)Math.Round(atualEp * 100);
+          }
+        }
+      } catch { geralNivel = -1; }
+    }
     IMMDeviceCollection dispositivos;
-    if (enumerador.EnumAudioEndpoints(0, 1, out dispositivos) != 0) return "{\"sessoes\":0,\"corrigido\":false,\"mudo\":false,\"nivel\":-1,\"agSessoes\":0,\"agNivel\":-1,\"agMudo\":false}";
+    if (enumerador.EnumAudioEndpoints(0, 1, out dispositivos) != 0) return "{\"sessoes\":0,\"corrigido\":false,\"mudo\":false,\"nivel\":-1,\"agSessoes\":0,\"agNivel\":-1,\"agMudo\":false,\"geral\":-1}";
     uint total; dispositivos.GetCount(out total);
     Guid iidManager = typeof(IAudioSessionManager2).GUID;
     Guid ctx = Guid.Empty;
@@ -135,7 +170,7 @@ public static class SomWorkspace {
         if (depois < menor) menor = depois;
       }
     }
-    return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + ",\"mudo\":" + (mudoAntes ? "true" : "false") + ",\"nivel\":" + (sessoes > 0 ? ((int)Math.Round(menor * 100)).ToString() : "-1") + ",\"agSessoes\":" + agSessoes + ",\"agNivel\":" + (agSessoes > 0 ? ((int)Math.Round(agMenor * 100)).ToString() : "-1") + ",\"agMudo\":" + (agMudo ? "true" : "false") + "}";
+    return "{\"sessoes\":" + sessoes + ",\"corrigido\":" + (corrigido ? "true" : "false") + ",\"mudo\":" + (mudoAntes ? "true" : "false") + ",\"nivel\":" + (sessoes > 0 ? ((int)Math.Round(menor * 100)).ToString() : "-1") + ",\"agSessoes\":" + agSessoes + ",\"agNivel\":" + (agSessoes > 0 ? ((int)Math.Round(agMenor * 100)).ToString() : "-1") + ",\"agMudo\":" + (agMudo ? "true" : "false") + ",\"geral\":" + geralNivel + "}";
   }
 }
 `;
@@ -158,11 +193,11 @@ const semSom = (mensagem: string): ResultadoSom => ({ ok: false, corrigido: fals
 /** Processo do Microsip Audio Agent (toca os efeitos sonoros mesmo com o Workspace fechado): o volume dele acompanha o do Workspace. */
 const NOME_AGENTE = "AcessaNet Microsip Audio Agent";
 
-async function executar(modo: 0 | 1 | 2 | 3, nivelPercent = 100): Promise<ResultadoSom> {
+async function executar(modo: 0 | 1 | 2 | 3, nivelPercent = 100, geral = false): Promise<ResultadoSom> {
   if (process.platform !== "win32") return semSom("Isso só funciona no Windows.");
   const nomeProcesso = path.win32.basename(process.execPath).replace(/\.exe$/i, "");
   if (!/^[\w .()-]+$/.test(nomeProcesso)) return semSom("Não foi possível identificar o programa.");
-  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, [float]${(Math.max(modo === 3 ? 5 : 10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)}, '${NOME_AGENTE}')`;
+  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, [float]${(Math.max(modo === 3 ? 5 : 10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)}, '${NOME_AGENTE}', $${geral ? "true" : "false"})`;
   try {
     const saida = await rodarPowershell(script);
     const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean; nivel?: number; agSessoes?: number; agNivel?: number; agMudo?: boolean };
@@ -188,7 +223,7 @@ async function executar(modo: 0 | 1 | 2 | 3, nivelPercent = 100): Promise<Result
 }
 
 /** Botão e pedido do administrador: tira o mudo e sobe o volume baixo ao máximo (só no Workspace, nunca no volume geral). */
-export const reativarSomDoWorkspace = (nivelPercent = 100) => executar(2, nivelPercent);
+export const reativarSomDoWorkspace = (nivelPercent = 100, geral = false) => executar(2, nivelPercent, geral);
 /** Pedido do administrador: coloca o volume do Workspace exatamente neste nível (5 a 100), subindo ou baixando. */
 export const definirVolumeDoWorkspace = (nivelPercent: number) => executar(3, nivelPercent);
 /** Automático ao abrir o app: só tira o mudo e o volume quase zero, sem mexer em volume que a pessoa escolheu. */

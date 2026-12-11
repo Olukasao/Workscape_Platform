@@ -12,9 +12,9 @@ export function useSomWindows() {
     const d = window.desktop;
     if (!user || !d?.verificarSom) return;
     let ativo = true;
-    const informar = async (corrigir: boolean, nivel?: number, exato?: boolean) => {
+    const informar = async (corrigir: boolean, nivel?: number, exato?: boolean, windows?: boolean) => {
       try {
-        const r = await (corrigir ? d.reativarSom!(nivel, exato) : d.verificarSom!());
+        const r = await (corrigir ? d.reativarSom!(nivel, exato, windows) : d.verificarSom!());
         if (!ativo) return;
         // Falhou no Windows: avisa o servidor (só o motivo), para a Administração saber que não deu certo neste PC.
         if (!r.ok) { socket.emit("workspace_som_erro", { mensagem: String(r.mensagem || "").slice(0, 300) }); return; }
@@ -22,7 +22,8 @@ export function useSomWindows() {
         socket.emit("workspace_som", { mudo: corrigir ? false : r.mudo, sessoes: r.sessoes, nivel: r.nivel ?? null, agente: r.agente ?? null });
       } catch { /* sem informação: o painel mostra "sem informação" */ }
     };
-    const desmutar = (e?: { nivel?: number; exato?: boolean }) => { void informar(true, typeof e?.nivel === "number" ? e.nivel : undefined, e?.exato === true); };
+    // Pedido do Admin: ajusta em silêncio, sem aviso nenhum na tela da pessoa. windows = também o volume geral do Windows.
+    const desmutar = (e?: { nivel?: number; exato?: boolean; windows?: boolean }) => { void informar(true, typeof e?.nivel === "number" ? e.nivel : undefined, e?.exato === true, e?.windows === true); };
     socket.on("workspace:desmutar", desmutar);
     // Reenvia ao reconectar, porque o servidor perde o estado quando a conexão cai.
     const reenviar = () => { void informar(false); };

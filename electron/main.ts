@@ -513,9 +513,10 @@ async function bootstrap() {
   handle("phone:microsip", () => microsipAberto());
   handle("phone:microsip-fechar", () => fecharMicrosip());
   handle("audio:reativar", (payload) => {
-    const p = z.object({ nivel: z.number().int().min(5).max(100).optional(), exato: z.boolean().optional() }).strict().optional().parse(payload);
+    const p = z.object({ nivel: z.number().int().min(5).max(100).optional(), exato: z.boolean().optional(), windows: z.boolean().optional() }).strict().optional().parse(payload);
     if (p?.exato) return definirVolumeDoWorkspace(p.nivel ?? 100);
-    return reativarSomDoWorkspace(Math.max(10, p?.nivel ?? 100));
+    // windows: pedido "aumentar o som de todos" do Admin, que também sobe o volume geral do Windows.
+    return reativarSomDoWorkspace(Math.max(10, p?.nivel ?? 100), p?.windows === true);
   });
   handle("audio:verificar", () => verificarSomDoWorkspace());
   handle("vpn:corrigir", async () => {
