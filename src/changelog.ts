@@ -15,7 +15,6 @@ export const changelog: ChangelogEntry[] = [
     itens: [
       "Novo aviso: 45 clientes já usam o app Central do Assinante no Android.",
       "Nova aba Clientes em atraso: mostra quem está com fatura vencida e quem tem fatura em aberto, com o link de pagamento para mandar ao cliente. Aparece só para quem o administrador liberar.",
-      "Quando a Administração aumenta o volume do Workspace de alguém, o Microsip Audio Agent sobe junto.",
     ],
   },
   {
