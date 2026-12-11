@@ -1,0 +1,17 @@
+/* Painel do Clube de Vantagens (teste). Só tokens do Workspace: acompanha os temas claro e escuro. */
+.clb-ws-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.clb-ws-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px 10px; border-radius: var(--r-md); background: var(--surface-sunken); color: var(--ink); font-size: var(--fs-md); }
+.clb-ws-lista small { color: var(--ink-3); font-size: var(--fs-sm); }
+.clb-ws-lista svg { color: var(--success, #17b26a); }
+.clb-ws-dica { margin-bottom: var(--sp-3) !important; }
+.clb-ws-pedido { justify-content: space-between; }
+.clb-ws-pedido-info { display: grid; gap: 2px; min-width: 0; }
+.clb-ws-confirmar { display: flex; gap: 8px; align-items: center; }
+.clb-ws-confirmar input { width: 140px; font: inherit; font-size: var(--fs-md); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 6px 10px; }
+.clb-ws-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--success, #17b26a); font-weight: 700; font-variant-numeric: tabular-nums; }
+.clb-ws-erro { flex-basis: 100%; margin: 0; color: var(--danger, #e5484d); font-size: var(--fs-sm); }
+.clb-ws-pend { color: var(--ink-3); font-weight: 500; }
+.clb-ws-det { margin-top: var(--sp-3); }
+.clb-ws-det summary { cursor: pointer; color: var(--ink-2); font-weight: 600; margin-bottom: 8px; }
+.girando { animation: clb-ws-gira 0.9s linear infinite; }
+@keyframes clb-ws-gira { to { transform: rotate(360deg); } }

@@ -75,6 +75,7 @@ const SuporteRemoto = lazy(carregar.SuporteRemoto);
 const RoteadorCliente = lazy(carregar.RoteadorCliente);
 const Marketing = lazy(carregar.Marketing);
 const RoteadorPublico = lazy(carregar.RoteadorPublico);
+const ClubeVantagens = lazy(carregar.ClubeVantagens);
 const Acervo = lazy(carregar.Acervo);
 const Escritorio3D = lazy(carregar.Escritorio3D);
 const Cursos = lazy(carregar.Cursos);
@@ -94,7 +95,7 @@ import TelefoneMotor from "../components/TelefoneMotor";
 import AvisoMicrosip from "../components/AvisoMicrosip";
 import NovidadeTelefone from "../components/NovidadeTelefone";
 import NovidadesVersao from "../components/NovidadesVersao";
-import AmbienteTeste from "../components/AmbienteTeste";
+import AmbienteTeste, { AMBIENTE_TESTE } from "../components/AmbienteTeste";
 import { useEscritorioDisponivel } from "../services/escritorioAcesso";
 import { CHAVE_ULTIMA_ROTA, rotaParaRestaurar, serializarRota } from "../services/ultimaRota";
 import ChamadaRecebida from "../components/ChamadaRecebida";
@@ -113,6 +114,7 @@ import { PRECADASTRO, abrirSgpNoWorkspace } from "../services/navegadorInterno";
 import UpdateBanner from "../components/UpdateBanner";
 import PilhaAvisos from "../components/PilhaAvisos";
 import AvisoSiteNatal from "../components/AvisoSiteNatal";
+import AvisoAppAndroid from "../components/AvisoAppAndroid";
 import CelebracaoVenda from "../components/CelebracaoVenda";
 import CelebracaoAtualizacao from "../components/celebracao/CelebracaoAtualizacao";
 import EfeitosSonorosRemotos from "../components/EfeitosSonorosRemotos";
@@ -135,7 +137,7 @@ import { useSobreposicao } from "../services/sobreposicao";
 import { JANELA_FICHA, JANELA_POSTIT, JANELA_DESTACADA, MINIAPPS, useDestacada, useSincronizacaoAgenda, useSincronizacaoGeral, usePresencaChat, destacar, reintegrar, trazerDeVolta, fixarSobre, type JanelaKind } from "../services/janelaDestacada";
 import ModuleLinkBoundary from "../components/ModuleLinkBoundary";
 import { Titlebar } from "./shell/Titlebar";
-import { Router as RouterIcon, Headset, SquareTerminal, ExternalLink, PanelTopOpen, PanelTopClose, Pin, PinOff, Maximize2, Minimize2 } from "lucide-react";
+import { Router as RouterIcon, Gift, Headset, SquareTerminal, ExternalLink, PanelTopOpen, PanelTopClose, Pin, PinOff, Maximize2, Minimize2 } from "lucide-react";
 import { Sidebar, type NavEntry, type NavGroup } from "./shell/Sidebar";
 import { Topbar } from "./shell/Topbar";
 import { CommandPalette } from "./shell/CommandPalette";
@@ -401,6 +403,8 @@ function Shell() {
         ...(pode("cursos") ? [{ path: "/cursos", label: "Cursos", icon: GraduationCap }] : []),
         ...(pode("marketing") ? [{ path: "/marketing", label: "Marketing", icon: Megaphone }] : []),
         ...(pode("marketing") ? [{ path: "/roteador-publico", label: "Roteador público", icon: RouterIcon }] : []),
+        // Clube de Vantagens: ainda em teste, só aparece no ambiente de testes.
+        ...(pode("marketing") && AMBIENTE_TESTE ? [{ path: "/clube-vantagens", label: "Clube de Vantagens", icon: Gift }] : []),
         ...(pode("acervo") ? [{ path: "/acervo", label: "Acervo", icon: Sparkles, galaxia: true, badge: acervoNovos }] : []),
       ],
     },
@@ -416,7 +420,7 @@ function Shell() {
   ];
   // Função do setor: quem não tem o módulo liberado volta ao Início se abrir o endereço na mão ou por um atalho.
   const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing", "acervo", "retiradas"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
-  const rotaBloqueada = (!!moduloDaRota && !pode(moduloDaRota)) || (path.startsWith("/roteador-publico") && !pode("marketing")) || (path.startsWith("/solicitacoes") && !pode("compras"));
+  const rotaBloqueada = (!!moduloDaRota && !pode(moduloDaRota)) || (path.startsWith("/roteador-publico") && !pode("marketing")) || (path.startsWith("/clube-vantagens") && !pode("marketing")) || (path.startsWith("/solicitacoes") && !pode("compras"));
   useEffect(() => {
     if (rotaBloqueada) navigate("/", { replace: true });
   }, [rotaBloqueada, navigate]);
@@ -538,6 +542,7 @@ function Shell() {
                     <Route path="/resumo" element={resumoDestacado ? <JanelaEmOutraTela kind="resumo" /> : <Resumo />} />
                     <Route path="/marketing" element={<Marketing />} />
                     <Route path="/roteador-publico" element={<RoteadorPublico />} />
+                    {AMBIENTE_TESTE ? <Route path="/clube-vantagens" element={<ClubeVantagens />} /> : null}
                     <Route path="/acervo" element={<Acervo />} />
                     {escritorioOk ? <Route path="/escritorio" element={<Escritorio3D />} /> : null}
                     <Route path="/cursos/*" element={<Cursos />} />
@@ -759,6 +764,7 @@ function SessionGate() {
       <CelebracaoVenda />
       <CelebracaoAtualizacao />
       <AvisoSiteNatal />
+      <AvisoAppAndroid />
       <EfeitosSonorosRemotos />
       {user && token && !entrando ? (
         <Shell />
