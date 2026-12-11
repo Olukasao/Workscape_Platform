@@ -76,6 +76,8 @@ const RoteadorCliente = lazy(carregar.RoteadorCliente);
 const Marketing = lazy(carregar.Marketing);
 const RoteadorPublico = lazy(carregar.RoteadorPublico);
 const ClubeVantagens = lazy(carregar.ClubeVantagens);
+/** Clube de Vantagens desligado por enquanto (pedido em 11/12). Para ligar no ambiente de teste, troque para true. */
+const CLUBE_VANTAGENS_LIGADO = false;
 const Acervo = lazy(carregar.Acervo);
 const Escritorio3D = lazy(carregar.Escritorio3D);
 const Cursos = lazy(carregar.Cursos);
@@ -404,7 +406,7 @@ function Shell() {
         ...(pode("marketing") ? [{ path: "/marketing", label: "Marketing", icon: Megaphone }] : []),
         ...(pode("marketing") ? [{ path: "/roteador-publico", label: "Roteador público", icon: RouterIcon }] : []),
         // Clube de Vantagens: ainda em teste, só aparece no ambiente de testes.
-        ...(pode("marketing") && AMBIENTE_TESTE ? [{ path: "/clube-vantagens", label: "Clube de Vantagens", icon: Gift }] : []),
+        ...(pode("marketing") && AMBIENTE_TESTE && CLUBE_VANTAGENS_LIGADO ? [{ path: "/clube-vantagens", label: "Clube de Vantagens", icon: Gift }] : []),
         ...(pode("acervo") ? [{ path: "/acervo", label: "Acervo", icon: Sparkles, galaxia: true, badge: acervoNovos }] : []),
       ],
     },
@@ -542,7 +544,7 @@ function Shell() {
                     <Route path="/resumo" element={resumoDestacado ? <JanelaEmOutraTela kind="resumo" /> : <Resumo />} />
                     <Route path="/marketing" element={<Marketing />} />
                     <Route path="/roteador-publico" element={<RoteadorPublico />} />
-                    {AMBIENTE_TESTE ? <Route path="/clube-vantagens" element={<ClubeVantagens />} /> : null}
+                    {AMBIENTE_TESTE && CLUBE_VANTAGENS_LIGADO ? <Route path="/clube-vantagens" element={<ClubeVantagens />} /> : null}
                     <Route path="/acervo" element={<Acervo />} />
                     {escritorioOk ? <Route path="/escritorio" element={<Escritorio3D />} /> : null}
                     <Route path="/cursos/*" element={<Cursos />} />
