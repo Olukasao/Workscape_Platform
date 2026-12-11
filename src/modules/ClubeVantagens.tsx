@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, CheckCircle2, Gift, RefreshCw, Target, Ticket, UserPlus, Users, Wallet } from "lucide-react";
-import { EmptyState, PageHeader, Panel, Skeleton } from "../components/ui/primitives";
+import { EmptyState, PageHeader, Panel, Segmented, Skeleton } from "../components/ui/primitives";
 import { Button } from "../components/ui/button";
 import { errorMessage } from "../services/api";
-import { useConfirmarIndicacao, usePainelClube, type PainelClube } from "./clube/api";
+import { useConfirmarIndicacao, usePainelClube, useSorteios, type PainelClube } from "./clube/api";
+import AdminClube, { contarEntregasPendentes, type AbaAdminClube } from "./clube/AdminClube";
 import "./marketing/marketing.css";
 import "./clube/clube.css";
 
@@ -56,17 +58,33 @@ function PedidoIndicado({ p }: { p: PainelClube["indicacoes"]["pendentes"][numbe
   );
 }
 
+type Aba = "resumo" | AbaAdminClube;
+
 export default function ClubeVantagens() {
-  const q = usePainelClube();
-  const d = q.data;
+  const [aba, setAba] = useState<Aba>("resumo");
+  const qc = useQueryClient();
+  const sorteios = useSorteios();
+  const pendentes = contarEntregasPendentes(sorteios.data?.campaigns);
+  const abas = [["resumo", "Resumo"], ["sorteios", "Sorteios"], ["premios", "Prêmios"], ["ganhadores", pendentes ? `Ganhadores (${pendentes} a entregar)` : "Ganhadores"]] as const;
   return (
     <div className="mk-site clb-ws">
       <PageHeader
         icon={Gift}
         title="Clube de Vantagens"
-        description="Teste: participantes, números da sorte, missões e indicações do Clube do site."
-        actions={<Button variant="outline" size="sm" onClick={() => void q.refetch()} disabled={q.isFetching}><RefreshCw size={14} className={q.isFetching ? "girando" : ""} /> Atualizar</Button>}
+        description="Teste: participantes, números da sorte, missões, indicações, sorteios, prêmios e ganhadores do Clube do site."
+        actions={<Button variant="outline" size="sm" onClick={() => { void qc.invalidateQueries({ queryKey: ["clube-painel"] }); void qc.invalidateQueries({ queryKey: ["clube-sorteios"] }); }} disabled={sorteios.isFetching}><RefreshCw size={14} className={sorteios.isFetching ? "girando" : ""} /> Atualizar</Button>}
       />
+      <Segmented<Aba> value={aba} options={abas} onChange={setAba} label="Seções do Clube" />
+      {aba === "resumo" ? <Resumo /> : <AdminClube aba={aba} />}
+    </div>
+  );
+}
+
+function Resumo() {
+  const q = usePainelClube();
+  const d = q.data;
+  return (
+    <>
 
       {q.isLoading && <Skeleton lines={8} />}
       {q.isError && <EmptyState icon={Gift} title="Não foi possível carregar o Clube" tone="crit">{errorMessage(q.error)}</EmptyState>}
@@ -126,6 +144,6 @@ export default function ClubeVantagens() {
           <p className="mudo">Atualizado em {dataHora(d.geradoEm)}. Os números vêm do PremiaClub (sem nome nem CPF); os nomes vêm do registro da Central do Assinante.</p>
         </>
       )}
-    </div>
+    </>
   );
 }

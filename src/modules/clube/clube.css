@@ -15,3 +15,39 @@
 .clb-ws-det summary { cursor: pointer; color: var(--ink-2); font-weight: 600; margin-bottom: 8px; }
 .girando { animation: clb-ws-gira 0.9s linear infinite; }
 @keyframes clb-ws-gira { to { transform: rotate(360deg); } }
+
+/* Sorteios, prêmios e ganhadores (AdminClube.tsx) */
+.clb-adm-lista { display: grid; gap: var(--sp-4); }
+.clb-adm-cartao { display: grid; gap: var(--sp-3); }
+.clb-adm-cartao > .mudo { margin: 0; }
+.clb-adm-fatos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; margin: 0; }
+.clb-adm-fatos dt { font-size: var(--fs-xs, 0.72rem); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); }
+.clb-adm-fatos dd { margin: 2px 0 0; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.clb-adm-premios-mini { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.clb-adm-premios-mini li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--surface-sunken); color: var(--ink); font-size: var(--fs-sm); }
+.clb-adm-ico { display: inline-grid; place-items: center; padding: 6px; border-radius: 10px; color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.clb-adm-premios-mini .clb-adm-ico { padding: 4px; border-radius: 999px; }
+.clb-adm-prova { margin: 0; font-size: var(--fs-sm); }
+.clb-adm-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.clb-adm-form { display: grid; gap: 2px; }
+.clb-adm-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; }
+.clb-adm-form textarea, .clb-adm-premio textarea, .clb-adm-reg { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 8px 10px; }
+.clb-adm-reg { font-family: ui-monospace, monospace; font-size: var(--fs-sm); }
+.clb-adm-msg { margin: 0; }
+.clb-adm-escolha { max-width: 520px; }
+.clb-adm-premio { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-start; }
+.clb-adm-premio-lado { display: grid; justify-items: center; gap: 6px; flex: none; width: 90px; color: var(--ink); }
+.clb-adm-premio-lado .clb-adm-ico { padding: 14px; border-radius: 16px; }
+.clb-adm-premio-campos { flex: 1 1 320px; min-width: 0; }
+.clb-adm-rolagem { overflow-x: auto; }
+.clb-adm-tabela { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.clb-adm-tabela th { text-align: left; font-size: var(--fs-xs, 0.72rem); text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.clb-adm-tabela td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink); }
+.clb-adm-tabela td small { display: block; color: var(--ink-3); font-size: var(--fs-sm); }
+.clb-adm-num { font-variant-numeric: tabular-nums; }
+.clb-adm-tel { display: grid; gap: 4px; white-space: nowrap; }
+.clb-adm-tel a { display: inline-flex; align-items: center; gap: 5px; color: var(--primary); }
+.clb-adm-entrega { display: grid; gap: 6px; justify-items: start; min-width: 180px; }
+.clb-adm-entrega input { width: 100%; font: inherit; font-size: var(--fs-sm); color: var(--ink); background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-sm); padding: 6px 8px; }
+.clb-adm-link { border: 0; background: none; padding: 0; color: var(--ink-3); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }
+.clb-ws-det summary { display: inline-flex; align-items: center; gap: 6px; }

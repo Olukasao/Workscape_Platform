@@ -31,3 +31,65 @@ export function useConfirmarIndicacao() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["clube-painel"] }),
   });
 }
+
+/* ------------------------- Sorteios, prêmios e ganhadores ------------------------- */
+
+export type EstadoSorteio = "DRAFT" | "SANDBOX_TESTING" | "SCHEDULED" | "ACTIVE" | "PAUSED" | "CLOSED" | "SNAPSHOT_LOCKED" | "DRAWN" | "ARCHIVED";
+export type AcaoSorteio = "publicar" | "abrir" | "pausar" | "encerrar" | "apurar" | "voltar_rascunho" | "arquivar";
+
+export interface PremioSorteio { position: number; name: string; description: string | null; image: string | null; referenceValueCents: number | null }
+export interface GanhadorSorteio {
+  id: string;
+  position: number;
+  luckyNumber: number;
+  prize: string | null;
+  contract: string | null;
+  drawnAt: string;
+  deliveredAt: string | null;
+  deliveryNote: string | null;
+  cliente: { nome: string | null; telefone: string | null; cidade: string | null; cpf: string | null } | null;
+}
+export interface Sorteio {
+  id: string;
+  title: string;
+  summary: string;
+  state: EstadoSorteio;
+  heroImage: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  drawAt: string | null;
+  winnersCount: number;
+  editable: boolean;
+  actions: AcaoSorteio[];
+  numeros: number;
+  participantes: number;
+  regulationVersion: number;
+  prizes: PremioSorteio[];
+  draw: { executedAt: string; entries: number; sha256: string } | null;
+  winners: GanhadorSorteio[];
+}
+export interface PainelSorteios { campaigns: Sorteio[]; prizeImages: string[] }
+
+/** Mesmo caminho do painel: chat interno (área Marketing) → servidor do Clube. Ninguém escolhe ganhador. */
+export function useSorteios() {
+  return useQuery({
+    queryKey: ["clube-sorteios"],
+    queryFn: async () => (await api.get<PainelSorteios>("/clube/admin/painel")).data,
+    staleTime: 15_000,
+  });
+}
+
+export async function regulamentoSorteio(id: string) {
+  return (await api.get<{ version: number; body: string }>(`/clube/admin/campanhas/${id}/regulamento`)).data;
+}
+
+export function useAcaoClube<T = unknown>(caminho: "/campanhas" | "/campanhas/editar" | "/premios" | "/premios/remover" | "/regulamento" | "/acao" | "/ganhadores/entrega") {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (corpo: Record<string, unknown>) => (await api.post<T>(`/clube/admin${caminho}`, corpo)).data,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["clube-sorteios"] });
+      void qc.invalidateQueries({ queryKey: ["clube-painel"] });
+    },
+  });
+}
