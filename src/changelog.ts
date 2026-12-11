@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.47",
+    data: "2026-12-11",
+    itens: [
+      "Novo aviso: 45 clientes já usam o app Central do Assinante no Android.",
+      "Nova aba Clientes em atraso: mostra quem está com fatura vencida e quem tem fatura em aberto, com o link de pagamento para mandar ao cliente. Aparece só para quem o administrador liberar.",
+    ],
+  },
+  {
     versao: "0.7.46",
     data: "2026-12-10",
     itens: [

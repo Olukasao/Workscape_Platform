@@ -36,7 +36,7 @@ function Contador({ ate }: { ate: number }) {
   return <motion.span>{texto}</motion.span>;
 }
 
-/** Tela do app (simplificada) dentro do celular: saudação, internet, atalhos e a fatura com Pix (onde o polegar toca). */
+/** Tela do app (simplificada) dentro do celular: saudação, internet, atalhos e a fatura com Pix (onde aparece o toque). */
 function TelaApp() {
   return (
     <div className="aaa-tela">
@@ -66,34 +66,14 @@ function TelaApp() {
   );
 }
 
-/** Mão segurando o celular: a palma fica atrás do aparelho, os dedos na borda esquerda e o polegar toca a tela. */
-function CelularNaMao() {
+/** Celular flutuando; a onda no botão "Pagar com Pix" mostra o toque. */
+function CelularFlutuando() {
   return (
     <div className="aaa-mao-celular">
-      <svg className="aaa-palma" viewBox="0 0 260 480" aria-hidden="true">
-        <path d="M118 448 L212 448 L222 480 L108 480 Z" fill="#1f4fd0" />
-        <path d="M112 452 L216 452" stroke="#6f9bff" strokeWidth="5" strokeLinecap="round" />
-        <path d="M150 246 C214 248 246 298 241 362 C237 410 204 440 158 446 L104 446 C66 440 44 410 40 378 Z" fill="#e3ab84" />
-        <path d="M120 446 L206 446 L210 462 L116 462 Z" fill="#d79c74" />
-      </svg>
       <div className="aaa-celular">
         <span className="aaa-camera" />
         <TelaApp />
       </div>
-      <svg className="aaa-dedos" viewBox="0 0 260 480" aria-hidden="true">
-        {[214, 254, 294].map((y) => (
-          <g key={y}>
-            <ellipse cx="36" cy={y} rx="15" ry="17" fill="#e8b48f" stroke="#c98d68" strokeWidth="1.5" />
-            <ellipse cx="44" cy={y - 2} rx="4.5" ry="7" fill="#f6d2b8" opacity=".9" />
-          </g>
-        ))}
-        <ellipse cx="38" cy="330" rx="12" ry="14" fill="#e8b48f" stroke="#c98d68" strokeWidth="1.5" />
-        <g className="aaa-polegar">
-          <path d="M238 440 C234 380 202 312 154 282" stroke="#c98d68" strokeWidth="38" strokeLinecap="round" fill="none" />
-          <path d="M238 440 C234 380 202 312 154 282" stroke="#e8b48f" strokeWidth="35" strokeLinecap="round" fill="none" />
-          <ellipse cx="156" cy="280" rx="9" ry="11" fill="#f6d2b8" transform="rotate(-55 156 280)" />
-        </g>
-      </svg>
       <span className="aaa-toque" aria-hidden="true" />
     </div>
   );
@@ -191,7 +171,7 @@ export default function AvisoAppAndroid() {
               animate={{ opacity: 1, y: 0, rotate: 0, transition: { ...MOLA, delay: 0.25 } }}
             >
               <span className="aaa-brilho" />
-              <CelularNaMao />
+              <CelularFlutuando />
               {PESSOAS.map((p) => (
                 <motion.span
                   key={p.ini}

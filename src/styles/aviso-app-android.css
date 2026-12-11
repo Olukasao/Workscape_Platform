@@ -98,7 +98,7 @@
 .aaa-principal::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.35) 50%, transparent 65%); transform: translateX(-130%); animation: aaa-passa 3.2s ease-in-out 1.2s infinite; }
 @keyframes aaa-passa { 0%, 55% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
 
-/* Palco: a mão sobe de baixo do cartão segurando o celular */
+/* Palco: o celular flutua no lado direito do cartão */
 .aaa-palco { position: relative; z-index: 2; align-self: end; height: 470px; }
 .aaa-brilho { position: absolute; left: 50%; top: 40%; width: 360px; height: 360px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgba(58, 214, 255, 0.38), rgba(126, 224, 138, 0.12) 60%, transparent); filter: blur(10px); animation: aaa-pulsa 4.8s ease-in-out infinite; }
 @keyframes aaa-pulsa { 0%, 100% { scale: 0.92; opacity: 0.8; } 50% { scale: 1.06; opacity: 1; } }
@@ -115,9 +115,6 @@
   animation: aaa-segura 6s ease-in-out infinite;
 }
 @keyframes aaa-segura { 0%, 100% { translate: 0 0; rotate: -7deg; } 50% { translate: 0 -10px; rotate: -4deg; } }
-.aaa-palma, .aaa-dedos { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.aaa-palma { z-index: 1; }
-.aaa-dedos { z-index: 4; filter: drop-shadow(-2px 4px 6px rgba(0, 0, 0, 0.25)); }
 
 .aaa-celular {
   position: absolute;
@@ -178,10 +175,8 @@
   font-weight: 800;
   animation: aaa-aperta 4.8s ease-in-out infinite;
 }
-/* O ciclo do toque (4,8 s): o polegar desce, o botão afunda, a onda se espalha e o aviso "Pix recebido" desce do topo. */
+/* O ciclo do toque (4,8 s): o botão afunda, a onda se espalha e o aviso "Pix recebido" desce do topo. */
 @keyframes aaa-aperta { 0%, 26%, 36%, 100% { scale: 1; filter: none; } 30% { scale: 0.93; filter: brightness(1.15); } }
-.aaa-polegar { transform-box: view-box; transform-origin: 238px 440px; animation: aaa-polegar 4.8s ease-in-out infinite; }
-@keyframes aaa-polegar { 0%, 18%, 44%, 100% { rotate: 0deg; translate: 0 0; } 28%, 31% { rotate: -2deg; translate: -3px 5px; } }
 .aaa-toque { position: absolute; z-index: 3; left: 142px; top: 268px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(60, 207, 114, 0.9); background: rgba(60, 207, 114, 0.25); opacity: 0; animation: aaa-onda 4.8s ease-out infinite; }
 @keyframes aaa-onda { 0%, 28% { opacity: 0; scale: 0.4; } 30% { opacity: 1; scale: 0.6; } 48%, 100% { opacity: 0; scale: 2.8; } }
 .aaa-toast {
@@ -229,6 +224,6 @@
   .aaa-palco { height: 420px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .aaa-mao-celular, .aaa-brilho, .aaa-pix, .aaa-polegar, .aaa-toque, .aaa-ponto, .aaa-pessoa, .aaa-texto h2 em, .aaa-principal::after { animation: none !important; }
+  .aaa-mao-celular, .aaa-brilho, .aaa-pix, .aaa-toque, .aaa-ponto, .aaa-pessoa, .aaa-texto h2 em, .aaa-principal::after { animation: none !important; }
   .aaa-toast { animation: none; }
 }
