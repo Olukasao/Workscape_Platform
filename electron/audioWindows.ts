@@ -73,7 +73,7 @@ interface ISimpleAudioVolume {
 }
 
 public static class SomWorkspace {
-  public static string Reativar(string nomeProcesso, int modo, float alvo) {
+  public static string Reativar(string nomeProcesso, int modo, float alvo, string nomeAgente) {
     int sessoes = 0; bool corrigido = false; bool mudoAntes = false; float menor = 2f;
     var enumerador = (IMMDeviceEnumerator)(new MMDeviceEnumeratorCom());
     IMMDeviceCollection dispositivos;
@@ -97,9 +97,20 @@ public static class SomWorkspace {
         if (pid == 0) continue;
         string nome;
         try { nome = Process.GetProcessById((int)pid).ProcessName; } catch { continue; }
-        if (!string.Equals(nome, nomeProcesso, StringComparison.OrdinalIgnoreCase)) continue;
+        bool doAgente = nomeAgente.Length > 0 && string.Equals(nome, nomeAgente, StringComparison.OrdinalIgnoreCase);
+        if (!doAgente && !string.Equals(nome, nomeProcesso, StringComparison.OrdinalIgnoreCase)) continue;
         var volume = sessao as ISimpleAudioVolume;
         if (volume == null) continue;
+        // Microsip Audio Agent: recebe o mesmo ajuste que o Workspace, mas fica fora da contagem e do estado informado
+        if (doAgente) {
+          bool mudoAg; float nivelAg;
+          volume.GetMute(out mudoAg); volume.GetMasterVolume(out nivelAg);
+          if (modo >= 1 && mudoAg) volume.SetMute(false, ref ctx);
+          if (modo >= 1 && nivelAg < 0.05f) volume.SetMasterVolume(0.8f, ref ctx);
+          if (modo == 2 && nivelAg < alvo - 0.01f) volume.SetMasterVolume(alvo, ref ctx);
+          if (modo == 3 && Math.Abs(nivelAg - alvo) > 0.01f) volume.SetMasterVolume(alvo, ref ctx);
+          continue;
+        }
         sessoes++;
         bool mudo; float nivel;
         volume.GetMute(out mudo); volume.GetMasterVolume(out nivel);
@@ -136,11 +147,14 @@ function rodarPowershell(script: string, limiteMs = 20000): Promise<string> {
 
 const semSom = (mensagem: string): ResultadoSom => ({ ok: false, corrigido: false, mudo: false, nivel: null, sessoes: 0, mensagem });
 
+/** Processo do Microsip Audio Agent (toca os efeitos sonoros mesmo com o Workspace fechado): o volume dele acompanha o do Workspace. */
+const NOME_AGENTE = "AcessaNet Microsip Audio Agent";
+
 async function executar(modo: 0 | 1 | 2 | 3, nivelPercent = 100): Promise<ResultadoSom> {
   if (process.platform !== "win32") return semSom("Isso só funciona no Windows.");
   const nomeProcesso = path.win32.basename(process.execPath).replace(/\.exe$/i, "");
   if (!/^[\w .()-]+$/.test(nomeProcesso)) return semSom("Não foi possível identificar o programa.");
-  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, [float]${(Math.max(modo === 3 ? 5 : 10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)})`;
+  const script = `$ErrorActionPreference='Stop'; Add-Type -TypeDefinition @'\n${CODIGO_CS}\n'@; [SomWorkspace]::Reativar('${nomeProcesso.replace(/'/g, "''")}', ${modo}, [float]${(Math.max(modo === 3 ? 5 : 10, Math.min(100, Math.round(nivelPercent))) / 100).toFixed(2)}, '${NOME_AGENTE}')`;
   try {
     const saida = await rodarPowershell(script);
     const dados = JSON.parse(saida.split(/\r?\n/).pop() || "{}") as { sessoes?: number; corrigido?: boolean; mudo?: boolean; nivel?: number };

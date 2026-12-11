@@ -10,7 +10,12 @@ export default defineConfig({
       name: "local-integration-manifest",
       generateBundle(_options, bundle) {
         const chunks = Object.values(bundle)
-          .filter((entry) => entry.type === "chunk")
+          // Pedaço só de CSS (folha usada por várias telas) vira JS vazio que o Vite apaga depois: não entra na lista
+          .filter((entry): entry is Extract<typeof entry, { type: "chunk" }> => {
+            if (entry.type !== "chunk") return false;
+            const ids = Object.keys(entry.modules);
+            return entry.isEntry || !ids.length || !ids.every((id) => /\.css(\?|$)/.test(id));
+          })
           .map((entry) => ({
             file: entry.fileName,
             modules: Object.keys(entry.modules)
