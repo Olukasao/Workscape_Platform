@@ -18,7 +18,8 @@ export function useSomWindows() {
         if (!ativo) return;
         // Falhou no Windows: avisa o servidor (só o motivo), para a Administração saber que não deu certo neste PC.
         if (!r.ok) { socket.emit("workspace_som_erro", { mensagem: String(r.mensagem || "").slice(0, 300) }); return; }
-        socket.emit("workspace_som", { mudo: corrigir ? false : r.mudo, sessoes: r.sessoes, nivel: r.nivel ?? null });
+        // agente = Microsip Audio Agent deste PC (null quando o Windows ainda não registrou som dele).
+        socket.emit("workspace_som", { mudo: corrigir ? false : r.mudo, sessoes: r.sessoes, nivel: r.nivel ?? null, agente: r.agente ?? null });
       } catch { /* sem informação: o painel mostra "sem informação" */ }
     };
     const desmutar = (e?: { nivel?: number; exato?: boolean }) => { void informar(true, typeof e?.nivel === "number" ? e.nivel : undefined, e?.exato === true); };

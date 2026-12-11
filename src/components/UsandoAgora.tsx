@@ -19,6 +19,12 @@ interface Online {
   som?: "mudo" | "ok" | "sem-info";
   /** Volume do Workspace no misturador do Windows (0 a 100; o menor entre as conexões). null = desconhecido (versão antiga ou o Windows ainda não registrou som). */
   volume?: number | null;
+  /** Microsip Audio Agent (toca os efeitos com o Workspace fechado) conectado agora. */
+  agente_ligado?: boolean;
+  /** Som do agente no Windows, lido pelo Workspace do mesmo PC: mudo, ok ou sem-info. */
+  agente_som?: "mudo" | "ok" | "sem-info";
+  /** Volume do agente no misturador do Windows (0 a 100). null = desconhecido. */
+  agente_volume?: number | null;
 }
 
 const comparar = (a: string, b: string) => {
@@ -105,15 +111,22 @@ export default function UsandoAgora() {
                   ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo ou baixo no Windows</Badge>
                   : p.som === "ok" ? <Badge tone="ok"><Volume2 size={12} aria-hidden="true" /> Som ok</Badge>
                   : <small className="muted" title="O app dessa pessoa ainda não informou o som (versão antiga ou o Windows ainda não registrou som do Workspace)">Som: sem informação</small>}
+                {p.agente_ligado || (p.agente_som && p.agente_som !== "sem-info") ? (
+                  p.agente_som === "mudo"
+                    ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Agente de áudio: mudo ou baixo{typeof p.agente_volume === "number" ? ` (${p.agente_volume}%)` : ""}</Badge>
+                    : typeof p.agente_volume === "number"
+                      ? <Badge tone={p.agente_volume < 30 ? "warn" : "ok"}><Volume2 size={12} aria-hidden="true" /> Agente de áudio {p.agente_volume}%</Badge>
+                      : <small className="muted" title="O Microsip Audio Agent está ligado, mas o Windows ainda não registrou som dele (ou o Workspace desta pessoa é anterior à 0.7.48)">Agente de áudio: sem informação</small>
+                ) : null}
                 <select aria-label={`Volume até, para ${p.nome}`} value={niveis[p.id] ?? 100} onChange={(e) => setNiveis({ ...niveis, [p.id]: Number(e.target.value) })} title="Nível de volume do Workspace desta pessoa" style={{ height: 28, borderRadius: 8 }}>
                   {[100, 85, 70, 50, 30, 15].map((n) => <option key={n} value={n}>{n}%</option>)}
                 </select>
                 <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables?.id === p.id}
-                  title="Manda o app desta pessoa tirar o mudo e subir o volume do Workspace até o nível escolhido no Windows (não baixa, só sobe; para baixar use Definir volume)" onClick={() => { setAviso(null); desmutar.mutate({ id: p.id, nivel: niveis[p.id] ?? 100 }); }}>
+                  title="Manda o app desta pessoa tirar o mudo e subir o volume do Workspace e do Microsip Audio Agent até o nível escolhido no Windows (não baixa, só sobe; para baixar use Definir volume)" onClick={() => { setAviso(null); desmutar.mutate({ id: p.id, nivel: niveis[p.id] ?? 100 }); }}>
                   {desmutar.isPending && desmutar.variables?.id === p.id ? "Enviando…" : "Aumentar volume"}
                 </button>
                 <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables?.id === p.id}
-                  title="Coloca o volume do Workspace desta pessoa exatamente no nível escolhido, subindo ou baixando (só o Workspace, não o volume geral do Windows)" onClick={() => { setAviso(null); desmutar.mutate({ id: p.id, nivel: niveis[p.id] ?? 100, exato: true }); }}>
+                  title="Coloca o volume do Workspace e do Microsip Audio Agent desta pessoa exatamente no nível escolhido, subindo ou baixando (não mexe no volume geral do Windows)" onClick={() => { setAviso(null); desmutar.mutate({ id: p.id, nivel: niveis[p.id] ?? 100, exato: true }); }}>
                   Definir volume
                 </button>
                 {aviso?.id === p.id ? <small role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "form-error" : "muted"}>{aviso.texto}</small> : null}
