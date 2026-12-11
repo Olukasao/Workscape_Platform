@@ -76,6 +76,7 @@ const RoteadorCliente = lazy(carregar.RoteadorCliente);
 const Marketing = lazy(carregar.Marketing);
 const RoteadorPublico = lazy(carregar.RoteadorPublico);
 const ClubeVantagens = lazy(carregar.ClubeVantagens);
+const ClientesAtraso = lazy(carregar.ClientesAtraso);
 /** Clube de Vantagens desligado por enquanto (pedido em 11/12). Para ligar no ambiente de teste, troque para true. */
 const CLUBE_VANTAGENS_LIGADO = false;
 const Acervo = lazy(carregar.Acervo);
@@ -139,7 +140,7 @@ import { useSobreposicao } from "../services/sobreposicao";
 import { JANELA_FICHA, JANELA_POSTIT, JANELA_DESTACADA, MINIAPPS, useDestacada, useSincronizacaoAgenda, useSincronizacaoGeral, usePresencaChat, destacar, reintegrar, trazerDeVolta, fixarSobre, type JanelaKind } from "../services/janelaDestacada";
 import ModuleLinkBoundary from "../components/ModuleLinkBoundary";
 import { Titlebar } from "./shell/Titlebar";
-import { Router as RouterIcon, Gift, Headset, SquareTerminal, ExternalLink, PanelTopOpen, PanelTopClose, Pin, PinOff, Maximize2, Minimize2 } from "lucide-react";
+import { Router as RouterIcon, Gift, FileWarning, Headset, SquareTerminal, ExternalLink, PanelTopOpen, PanelTopClose, Pin, PinOff, Maximize2, Minimize2 } from "lucide-react";
 import { Sidebar, type NavEntry, type NavGroup } from "./shell/Sidebar";
 import { Topbar } from "./shell/Topbar";
 import { CommandPalette } from "./shell/CommandPalette";
@@ -383,6 +384,7 @@ function Shell() {
         ...(compras.visivel ? [{ path: "/solicitacoes", label: "Compras", icon: ShoppingCart, badge: compras.naoLidas }] : []),
         ...(pode("chamados") ? [{ path: "/chamados", label: "Chamados", icon: ClipboardList }] : []),
         ...(pode("retiradas") ? [{ path: "/retiradas", label: "Retiradas e Cancelamentos", icon: PackageMinus }] : []),
+        ...(pode("cobranca") ? [{ path: "/cobranca", label: "Clientes em atraso", icon: FileWarning }] : []),
         ...(rede.data && !rede.data.negado
           ? [{ path: "/rede", label: "Rede (OLT)", icon: RadioTower, badge: redeVisiveis.length }]
           : []),
@@ -421,7 +423,7 @@ function Shell() {
     },
   ];
   // Função do setor: quem não tem o módulo liberado volta ao Início se abrir o endereço na mão ou por um atalho.
-  const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing", "acervo", "retiradas"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
+  const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing", "acervo", "retiradas", "cobranca"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
   const rotaBloqueada = (!!moduloDaRota && !pode(moduloDaRota)) || (path.startsWith("/roteador-publico") && !pode("marketing")) || (path.startsWith("/clube-vantagens") && !pode("marketing")) || (path.startsWith("/solicitacoes") && !pode("compras"));
   useEffect(() => {
     if (rotaBloqueada) navigate("/", { replace: true });
@@ -550,6 +552,7 @@ function Shell() {
                     <Route path="/cursos/*" element={<Cursos />} />
                     <Route path="/chamados" element={<Chamados />} />
                     <Route path="/retiradas" element={<Retiradas />} />
+                    <Route path="/cobranca" element={<ClientesAtraso />} />
                     <Route path="/solicitacoes" element={<ComprasSolicitante />} />
                     <Route path="/solicitacoes-compras" element={<ComprasPainel />} />
                     <Route path="/painel-almoxarifado" element={<Navigate to="/solicitacoes-compras" replace />} />
