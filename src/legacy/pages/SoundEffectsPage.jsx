@@ -338,6 +338,16 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
     return usuariosOnline.filter((usuario) => !usados.has(Number(usuario.id)) && (!termo || normalizarBusca(usuario.nome).includes(termo)));
   }, [extraQuery, usuariosOnline, soundPanel.usuarioId, alvosExtras]);
 
+  // "Selecionar todos" (só quem gerencia): todo mundo que pode receber som agora, menos a própria pessoa. O servidor aceita até 40.
+  const todosSelecionaveis = useMemo(() => (
+    usuariosOnline.filter((usuario) => Number(usuario.id) !== Number(user?.id)).slice(0, 40)
+  ), [usuariosOnline, user?.id]);
+  const todosJaSelecionados = useMemo(() => {
+    if (!todosSelecionaveis.length) return false;
+    const escolhidos = new Set([Number(soundPanel.usuarioId), ...alvosExtras.map(Number)]);
+    return todosSelecionaveis.every((usuario) => escolhidos.has(Number(usuario.id)));
+  }, [todosSelecionaveis, soundPanel.usuarioId, alvosExtras]);
+
   const somEfeitoSelecionado = soundEffectsByKey[soundPanel.soundKey] || soundEffects[0] || DEFAULT_SOUND_EFFECTS[0];
 
   const soundsFiltrados = useMemo(() => {
@@ -413,6 +423,19 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
 
   const adicionarAlvoExtra = (usuario) => {
     setAlvosExtras((atuais) => (atuais.includes(String(usuario.id)) ? atuais : [...atuais, String(usuario.id)]));
+    setExtraQuery("");
+  };
+
+  const selecionarTodos = () => {
+    if (todosJaSelecionados) {
+      limparFuncionarioSelecionado();
+      return;
+    }
+    if (!todosSelecionaveis.length) return;
+    const [primeiro, ...resto] = todosSelecionaveis;
+    alterarEfeitoSonoro("usuarioId", String(primeiro.id));
+    setAlvosExtras(resto.map((usuario) => String(usuario.id)));
+    setFuncionarioQuery("");
     setExtraQuery("");
   };
 
@@ -817,6 +840,23 @@ export default function SoundEffectsPage({ embedded = false } = {}) {
                   <h2>Alvo do efeito</h2>
                 </div>
                 <p className={styles.cardHint}>{permissions.can_manage ? "Selecione quem vai receber o som (dá para adicionar mais de uma pessoa)." : "Selecione o funcionário que irá receber o som."}</p>
+                {permissions.can_manage && (
+                  <button
+                    type="button"
+                    className={styles.selectAllButton}
+                    data-testid="selecionar-todos"
+                    onClick={selecionarTodos}
+                    disabled={!todosSelecionaveis.length && !todosJaSelecionados}
+                    aria-pressed={todosJaSelecionados}
+                  >
+                    <Users2 size={14} aria-hidden="true" />
+                    {todosJaSelecionados
+                      ? "Limpar seleção"
+                      : todosSelecionaveis.length
+                        ? `Selecionar todos (${todosSelecionaveis.length})`
+                        : "Selecionar todos"}
+                  </button>
+                )}
 
                   {funcionarioEfeitoSelecionado ? (
                     <div className={styles.targetCard}>
