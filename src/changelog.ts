@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.50",
+    data: "2026-12-11",
+    itens: [
+      "Correção momentânea para o zumbido no MicroSIP.",
+    ],
+  },
+  {
     versao: "0.7.47",
     data: "2026-12-11",
     itens: [
