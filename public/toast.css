@@ -232,3 +232,19 @@ body { padding: 8px; }
 .toast.grande .body { font-size: 15px; line-height: 1.4; -webkit-line-clamp: 4; color: var(--ink); }
 .toast.grande .close { width: 30px; height: 30px; }
 .toast.grande .progress { height: 4px; }
+
+/* Mensagem com imagem: o aviso fica um pouco maior e mostra a miniatura embaixo do texto. */
+.content > :nth-child(5) { animation-delay: 350ms; }
+.toast.com-imagem .content { grid-template-rows: auto auto auto auto 1fr; height: 100%; }
+.toast.com-imagem .body { -webkit-line-clamp: 1; }
+.foto-msg {
+  display: block;
+  min-height: 0;
+  margin-top: 6px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(143, 178, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(143, 178, 255, 0.18);
+}
+.foto-msg[hidden] { display: none; }
+.foto-msg img { display: block; width: 100%; height: 100%; object-fit: cover; }

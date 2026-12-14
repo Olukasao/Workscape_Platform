@@ -15,11 +15,14 @@ export type ToastData = {
   time?: string;
   /** "grande": janela maior e letras maiores (usado nas avaliações, que precisam ser lidas de longe). */
   size?: "normal" | "grande";
+  /** Miniatura da imagem da mensagem: o aviso fica um pouco mais alto para mostrá-la. */
+  imagem?: string;
 };
 
 const WIDTH = 384;
 const HEIGHT = 120;
 const GRANDE = { width: 460, height: 180 };
+const COM_IMAGEM = { width: 400, height: 290 };
 const sizes = new WeakMap<BrowserWindow, { width: number; height: number }>();
 const sizeOf = (t: BrowserWindow) => sizes.get(t) ?? { width: WIDTH, height: HEIGHT };
 const GAP = 6;
@@ -87,7 +90,7 @@ export function closeAllToasts() {
  */
 export function showToast(base: string, data: ToastData, onOpen: () => void) {
   while (toasts.length >= MAX) close(toasts[toasts.length - 1]);
-  const dims = data.size === "grande" ? GRANDE : { width: WIDTH, height: HEIGHT };
+  const dims = data.size === "grande" ? GRANDE : data.imagem ? COM_IMAGEM : { width: WIDTH, height: HEIGHT };
   const t = new BrowserWindow({
     width: dims.width,
     height: dims.height,

@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.55",
+    data: "2026-12-14",
+    itens: [
+      "Quando chega uma imagem no chat, o aviso no canto da tela agora mostra a própria imagem.",
+    ],
+  },
+  {
     versao: "0.7.52",
     data: "2026-12-14",
     itens: [

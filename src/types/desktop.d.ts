@@ -42,6 +42,8 @@ declare global {
         context?: string;
         kind?: "direct" | "group" | "system";
         avatar?: string;
+        /** Miniatura JPEG da imagem enviada na mensagem. */
+        imagem?: string;
         tone?: "crit" | "warn" | "info" | "novo";
         size?: "normal" | "grande";
       }): Promise<void>;

@@ -926,6 +926,12 @@ async function bootstrap() {
           .max(40000)
           .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/)
           .optional(),
+        // Miniatura da imagem enviada na mensagem (JPEG já reduzido pela interface).
+        imagem: z
+          .string()
+          .max(200000)
+          .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/)
+          .optional(),
       })
       .strict()
       .parse(payload);
@@ -947,6 +953,7 @@ async function bootstrap() {
         tone: n.tone,
         size: n.size,
         avatar: n.avatar,
+        imagem: n.imagem,
       },
       () => {
         if (win.isMinimized()) win.restore();

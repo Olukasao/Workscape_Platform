@@ -32,6 +32,16 @@
     };
     foto.src = dados.avatar;
   }
+  // Imagem enviada na mensagem (miniatura JPEG já reduzida e validada no processo principal).
+  const temImagem = /^data:image\/jpeg;base64,/.test(String(dados.imagem || ""));
+  if (temImagem) {
+    $("toast").classList.add("com-imagem");
+    const foto = new Image();
+    foto.alt = "Imagem da mensagem";
+    foto.onload = () => { $("foto-msg").hidden = false; };
+    foto.src = dados.imagem;
+    $("foto-msg").appendChild(foto);
+  }
   // Incidente de rede: ícone de alerta no lugar das iniciais, cor própria e permanência maior.
   const grande = dados.size === "grande";
   if (grande) $("toast").classList.add("grande");
@@ -66,7 +76,7 @@
   $("time").textContent = quando.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   document.title = `${$("title").textContent}: ${$("body").textContent}`;
 
-  const DURACAO = Math.min(Math.max(Number(dados.duration) || (grande ? 20000 : tom === "crit" ? 20000 : tom ? 12000 : 7000), 3000), 20000);
+  const DURACAO = Math.min(Math.max(Number(dados.duration) || (grande ? 20000 : tom === "crit" ? 20000 : tom ? 12000 : temImagem ? 10000 : 7000), 3000), 20000);
   let restante = DURACAO;
   let inicio = Date.now();
   let timer;

@@ -84,6 +84,47 @@ async function miniaturaAvatar(chave: string, origem: unknown): Promise<string |
   if (miniaturas.size > 100) miniaturas.delete(miniaturas.keys().next().value!);
   return pronta || undefined;
 }
+/**
+ * Miniatura da imagem enviada no chat, para aparecer no aviso do canto da tela.
+ * Reduzida (no máximo 640x300, o dobro do que aparece, para ficar nítida) e em JPEG, para caber no aviso.
+ */
+async function miniaturaImagem(m: any): Promise<string | undefined> {
+  const tipo = String(m.tipo_mensagem || "").toLowerCase();
+  if (tipo !== "imagem" && tipo !== "image") return undefined;
+  const bruto = String(m.mensagem || "").trim();
+  const caminho = /^(?:https?:\/\/[^\s/]+)?(\/uploads\/chat\/\S+)$/i.exec(bruto)?.[1];
+  const src = caminho ?? (/^data:image\/(jpeg|png|webp|gif);base64,/i.test(bruto) ? bruto : "");
+  if (!src) return undefined;
+  return new Promise<string | undefined>((resolve) => {
+    const img = new Image();
+    const tempo = setTimeout(() => resolve(undefined), 4000);
+    img.onload = () => {
+      clearTimeout(tempo);
+      try {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return resolve(undefined);
+        const escala = Math.min(1, 640 / w, 300 / h);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(w * escala));
+        canvas.height = Math.max(1, Math.round(h * escala));
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "#0a1633";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        let pronta = canvas.toDataURL("image/jpeg", 0.8);
+        if (pronta.length > 190000) pronta = canvas.toDataURL("image/jpeg", 0.55);
+        resolve(pronta.length <= 190000 ? pronta : undefined);
+      } catch {
+        resolve(undefined);
+      }
+    };
+    img.onerror = () => {
+      clearTimeout(tempo);
+      resolve(undefined);
+    };
+    img.src = src;
+  });
+}
 export function isChatVisible() {
   return (
     location.hash.startsWith("#/chat") &&
@@ -218,7 +259,7 @@ export function useRealtime() {
       });
       // Pop-up no canto da tela, exceto quando a própria conversa já está aberta e em foco.
       if ((!isChatVisible() || location.hash !== `#${target}`) && !chatDestacadoMostra(target))
-        void miniaturaAvatar(String(m.remetente_id), m.remetente_avatar).then((avatar) =>
+        void Promise.all([miniaturaAvatar(String(m.remetente_id), m.remetente_avatar), miniaturaImagem(m)]).then(([avatar, imagem]) =>
           window.desktop?.notify({
             title: title.slice(0, 120),
             body,
@@ -227,6 +268,7 @@ export function useRealtime() {
             context: context.slice(0, 120) || undefined,
             kind,
             avatar,
+            imagem,
           }),
         );
     };
