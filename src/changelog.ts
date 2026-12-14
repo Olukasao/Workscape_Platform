@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.51",
+    data: "2026-12-14",
+    itens: [
+      "Nova aba Saúde do sinal na Rede: mostra quantos clientes estão com sinal bom, baixo ou crítico e a lista dos piores sinais.",
+      "Clicando num cliente, abre a ficha da ONU com o gráfico do sinal dos últimos 30 dias e um aviso quando o sinal vem piorando.",
+    ],
+  },
+  {
     versao: "0.7.50",
     data: "2026-12-11",
     itens: [

@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { Loader2, Router as RouterIcon, Search, Wifi } from "lucide-react";
@@ -39,6 +40,17 @@ export default function RoteadorCliente() {
     onError: (e, c) => setResultado((r) => ({ ...r, [c.contrato]: { tom: "erro", texto: msgDe(e) } })),
     onSettled: () => setAberto(null),
   });
+
+  // Vindo da ficha da ONU (Rede · Saúde do sinal): já busca o contrato.
+  const [params, setParams] = useSearchParams();
+  const contratoInicial = params.get("contrato")?.replace(/\D/g, "") ?? "";
+  useEffect(() => {
+    if (!contratoInicial) return;
+    setTexto(contratoInicial);
+    buscar.mutate(contratoInicial);
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contratoInicial]);
 
   const enviar = (e: FormEvent) => { e.preventDefault(); if (texto.trim()) buscar.mutate(texto.trim()); };
   const lista = buscar.data?.clientes ?? [];

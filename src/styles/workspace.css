@@ -8440,3 +8440,98 @@ button.tool-card {
 .navegador-precadastro > span { color: var(--ink-3); font-size: 12px; font-weight: 650; white-space: nowrap; }
 .navegador-precadastro button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 1px solid rgba(47, 107, 255, 0.45); border-radius: 9px; background: rgba(47, 107, 255, 0.14); color: var(--ink); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; transition: background var(--dur-1), transform var(--dur-2) var(--ease-out); }
 .navegador-precadastro button:hover { background: rgba(47, 107, 255, 0.3); transform: translateY(-1px); }
+
+/* ---- Rede · Saúde do sinal (painel da base + ficha da ONU) ---- */
+.sbase { display: flex; flex-direction: column; gap: 14px; }
+.sbase .tom-ok { --tom: var(--ok); --tom-soft: var(--ok-soft); }
+.sbase .tom-warn { --tom: var(--warn); --tom-soft: var(--warn-soft); }
+.sbase .tom-crit { --tom: var(--crit); --tom-soft: var(--crit-soft); }
+.sbase .tom-info { --tom: var(--info); --tom-soft: var(--info-soft); }
+.sbase .tom-neutral { --tom: var(--ink-3); --tom-soft: var(--surface-sunken); }
+.sbase-faixa { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--tom) 45%, var(--line)); border-radius: var(--r-lg); background: linear-gradient(100deg, color-mix(in srgb, var(--tom) 12%, var(--surface)) 0%, var(--surface) 65%); }
+.sbase-faixa-icone { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--tom-soft); color: var(--tom); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tom) 14%, transparent); }
+.sbase-faixa-texto { flex: 1 1 260px; display: grid; gap: 8px; min-width: 0; }
+.sbase-faixa-texto h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.2; }
+.sbase-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sbase-chip { padding: 2px 10px; border-radius: 999px; font-size: var(--fs-xs); color: var(--ink-2); background: var(--surface-sunken); border: 1px solid var(--line); }
+.sbase-faixa-num { display: flex; gap: 22px; }
+.sbase-faixa-num > div { display: grid; text-align: right; }
+.sbase-faixa-num strong { font-family: var(--font-display); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.sbase-faixa-num span { color: var(--ink-3); font-size: var(--fs-xs); }
+.sbase-faixa-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.sbase-busca { display: grid; gap: 8px; }
+.sbase-busca form { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink-3); max-width: 520px; }
+.sbase-busca input { flex: 1; min-width: 0; background: none; border: 0; color: var(--ink); font: inherit; outline: none; }
+.sbase-busca-lista { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; max-width: 720px; }
+.sbase-busca-lista button { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; width: 100%; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: inherit; font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.sbase-busca-lista button:hover { border-color: var(--primary); }
+
+.sbase-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.sbase-cartao { position: relative; display: grid; gap: 2px; padding: 14px 16px 12px 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: inherit; font: inherit; text-align: left; overflow: hidden; }
+.sbase-cartao::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--tom, var(--line)); }
+.sbase-cartao strong { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--tom, var(--ink)); }
+.sbase-cartao span { color: var(--ink-2); font-size: var(--fs-sm); }
+.sbase-cartao small { color: var(--ink-3); font-size: var(--fs-xs); }
+.sbase-cartao.clicavel { cursor: pointer; transition: border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out); }
+.sbase-cartao.clicavel:hover { border-color: color-mix(in srgb, var(--tom, var(--primary)) 60%, var(--line)); transform: translateY(-1px); }
+.sbase-cartao.ativo { border-color: var(--tom, var(--primary)); background: color-mix(in srgb, var(--tom, var(--primary)) 7%, var(--surface)); }
+
+.sbase-grade { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 1100px) { .sbase-grade { grid-template-columns: 1fr; } }
+.sbase-coluna { display: grid; gap: 12px; }
+.sbase-bloco { display: grid; gap: 10px; padding: 14px 16px; }
+.sbase-bloco-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.sbase-bloco h3 { margin: 0; color: var(--ink-3); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.sbase-vazio { margin: 6px 0; }
+.sbase-tabela tbody tr:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.sbase-cliente { font-weight: 600; }
+.sbase-serie { color: var(--ink-3); font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--fs-xs); }
+.sbase-pilula { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: var(--fs-xs); font-weight: 650; font-variant-numeric: tabular-nums; color: var(--tom); background: var(--tom-soft); border: 1px solid color-mix(in srgb, var(--tom) 35%, transparent); white-space: nowrap; }
+
+.sbase-dist { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.sbase-dist li { display: grid; grid-template-columns: 96px 1fr 56px; align-items: center; gap: 10px; }
+.sbase-dist strong { text-align: right; font-variant-numeric: tabular-nums; }
+.sbase-dist-barra { height: 8px; border-radius: 4px; background: var(--surface-sunken); overflow: hidden; }
+.sbase-dist-barra i { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: var(--tom); transition: width var(--dur-3, 400ms) var(--ease-out); }
+.sbase-legenda { margin: 0; font-size: var(--fs-xs); line-height: 1.5; }
+
+.sbase-ficha-topo { display: flex; }
+.sbase-medidas { display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-end; }
+.sbase-medidas > div { display: grid; gap: 3px; }
+.sbase-medidas strong { font-family: var(--font-display); font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
+.sbase-medidas span:not(.sbase-pilula) { color: var(--ink-3); font-size: var(--fs-xs); }
+.sbase-linha { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.sbase-linha:last-child { border-bottom: 0; }
+.sbase-linha span { color: var(--ink-3); }
+.sbase-linha strong { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sbase-resumo-hist { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.sbase-resumo-hist.alerta { color: var(--warn); }
+
+.sbase-grafico { position: relative; display: grid; gap: 6px; }
+.sbase-grafico svg { width: 100%; height: auto; display: block; cursor: crosshair; }
+.sbase-grafico .grade { stroke: var(--line); stroke-width: 1; }
+.sbase-grafico .eixo { fill: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.sbase-grafico .limite { stroke-width: 1.4; stroke-dasharray: 6 5; }
+.sbase-grafico .limite.atencao { stroke: var(--fiber-yellow, var(--warn)); }
+.sbase-grafico .limite.critico { stroke: var(--signal-red, var(--crit)); }
+.sbase-grafico .limite.alto { stroke: var(--info); opacity: 0.6; }
+.sbase-grafico .serie { fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.sbase-grafico .serie.rx-onu { stroke: #a78bfa; stroke-width: 3; }
+.sbase-grafico .serie.rx-olt { stroke: var(--cyan-400, #22d3ee); opacity: 0.85; }
+.sbase-grafico .serie.tx { stroke: #60a5fa; opacity: 0.7; }
+.sbase-grafico .foco { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.sbase-grafico .ponto { stroke: var(--surface); stroke-width: 2; }
+.sbase-grafico .ponto.rx-onu { fill: #a78bfa; }
+.sbase-grafico .ponto.rx-olt { fill: var(--cyan-400, #22d3ee); }
+.sbase-dica { justify-self: start; padding: 4px 10px; border-radius: var(--r-md); background: var(--surface-sunken); border: 1px solid var(--line); font-size: var(--fs-xs); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sbase-grafico-legenda { display: flex; flex-wrap: wrap; gap: 14px; color: var(--ink-3); font-size: var(--fs-xs); }
+.sbase-grafico-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.sbase-grafico-legenda i { display: inline-block; width: 12px; height: 4px; border-radius: 2px; }
+.sbase-grafico-legenda i.rx-onu { background: #a78bfa; }
+.sbase-grafico-legenda i.rx-olt { background: var(--cyan-400, #22d3ee); }
+.sbase-grafico-legenda i.tx { background: #60a5fa; }
+.sbase-grafico-legenda i.tracejado { height: 0; border-top: 2px dashed; border-radius: 0; }
+.sbase-grafico-legenda i.atencao { border-color: var(--fiber-yellow, var(--warn)); }
+.sbase-grafico-legenda i.critico { border-color: var(--signal-red, var(--crit)); }
+@media (prefers-reduced-motion: reduce) { .sbase-cartao.clicavel, .sbase-dist-barra i { transition: none; } }

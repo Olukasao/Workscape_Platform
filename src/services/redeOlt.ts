@@ -281,3 +281,61 @@ export async function carregarBairros(id: string) {
 export interface OnuNaoAutorizada { serie: string; modelo: string; olt: string; oltId: string; slot: string; pon: string; temCliente: boolean; vistoDesde: string }
 export interface NaoAutorizadasResposta { configurada: boolean; atualizadoEm?: string; total?: number; itens?: OnuNaoAutorizada[] }
 export const useNaoAutorizadas = (habilitado: boolean) => useAnalise<NaoAutorizadasResposta>("nao-autorizadas", "/integrations/olt/nao-autorizadas", habilitado);
+
+// ---- saúde do sinal da base e ficha da ONU ----
+export type FaixaSinal = "bom" | "baixo" | "critico" | "alto" | "sem_leitura";
+export interface OnuLinha { idOlt: string; contrato: string; serie: string; olt: string; slot: string; pon: string; status: string; rxOnu: number | null; rxOlt: number | null }
+export interface SaudeResposta {
+  configurada: boolean;
+  atualizadoEm?: string;
+  limite?: number;
+  limiteAlto?: number;
+  total?: number;
+  clientes?: number;
+  online?: number;
+  semContato?: number;
+  semCliente?: number;
+  distribuicao?: Record<FaixaSinal, number>;
+  piores?: OnuLinha[];
+  altos?: OnuLinha[];
+}
+export interface PontoSinal { em: string; rxOnu: number | null; rxOlt: number | null; txOnu: number | null; temperatura: number | null }
+export interface FichaOnu extends OnuLinha {
+  configurada: boolean;
+  faixa: FaixaSinal | "offline";
+  limite: number;
+  limiteAlto: number;
+  noArDesde: string | null;
+  ultimaQueda: string | null;
+  txOnu: number | null;
+  temperatura: number | null;
+  dias: number;
+  historico: PontoSinal[];
+  historicoErro: string | null;
+}
+export const useSaudeBase = (dbm: number, habilitado: boolean) => useAnalise<SaudeResposta>("saude", "/integrations/olt/saude", habilitado, { dbm });
+
+/** Busca ONU por série ou contrato (mínimo 3 caracteres). */
+export function useBuscaOnus(termo: string) {
+  const user = useSession((s) => s.user);
+  const t = termo.trim();
+  return useQuery({
+    queryKey: ["rede", "onus", user?.id, t],
+    enabled: !!user && t.length >= 3,
+    staleTime: 60000,
+    retry: 0,
+    queryFn: async () => (await clients.chat.get<{ configurada: boolean; itens?: OnuLinha[] }>("/integrations/olt/onus", { ...LONGO, params: { q: t } })).data.itens ?? [],
+  });
+}
+
+/** Ficha da ONU com o histórico de sinal dos últimos 30 dias. */
+export function useFichaOnu(idOlt: string | null, dbm: number) {
+  const user = useSession((s) => s.user);
+  return useQuery({
+    queryKey: ["rede", "ficha-onu", user?.id, idOlt, dbm],
+    enabled: !!user && !!idOlt,
+    staleTime: 2 * 60000,
+    retry: 0,
+    queryFn: async () => (await clients.chat.get<FichaOnu>(`/integrations/olt/onus/${encodeURIComponent(idOlt!)}`, { ...LONGO, params: { dias: 30, dbm } })).data,
+  });
+}

@@ -16,10 +16,12 @@ import {
   type PonSinal,
 } from "../../services/redeOlt";
 import { Activity, ShieldAlert } from "lucide-react";
+import SaudeSinal from "./SaudeSinal";
 
-export type AbaRede = "incidentes" | "sinal" | "instaveis" | "pons" | "autorizar";
+export type AbaRede = "incidentes" | "saude" | "sinal" | "instaveis" | "pons" | "autorizar";
 export const ABAS_REDE: readonly (readonly [AbaRede, string])[] = [
   ["incidentes", "Incidentes"],
+  ["saude", "Saúde do sinal"],
   ["sinal", "Sinal crítico"],
   ["instaveis", "Quedas repetidas"],
   ["pons", "PONs problemáticas"],
@@ -302,5 +304,5 @@ function PainelAutorizar() {
 }
 
 export default function Analises({ aba }: { aba: Exclude<AbaRede, "incidentes"> }) {
-  return <div data-tour="rede-analise">{aba === "sinal" ? <PainelSinal /> : aba === "instaveis" ? <PainelInstaveis /> : aba === "autorizar" ? <PainelAutorizar /> : <PainelPons />}</div>;
+  return <div data-tour="rede-analise">{aba === "saude" ? <SaudeSinal /> : aba === "sinal" ? <PainelSinal /> : aba === "instaveis" ? <PainelInstaveis /> : aba === "autorizar" ? <PainelAutorizar /> : <PainelPons />}</div>;
 }
