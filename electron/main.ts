@@ -36,6 +36,7 @@ import {
   type ServerConfig,
 } from "./policy";
 import { resolveExternalUrl, resolveModuleTarget } from "./moduleNavigation";
+import { abrirVideoFlutuante, extrairVideoYoutube, fecharVideoFlutuante } from "./videoFlutuante";
 import { isPinnedAgendaCertificate } from "./agendaTrust";
 import { isPinnedUpdateCertificate } from "./updateTrust";
 import { showToast, initToasts, closeAllToasts } from "./toast";
@@ -290,6 +291,11 @@ async function bootstrap() {
       win.webContents.send("navigate", target);
       return;
     }
+    const video = extrairVideoYoutube(url);
+    if (video) {
+      abrirVideoFlutuante(video, win);
+      return;
+    }
     const external = resolveExternalUrl(url);
     if (external) void shell.openExternal(external);
   };
@@ -527,7 +533,7 @@ async function bootstrap() {
   handle("dashboard:start", () => { dashboardRunning = true; dashboardFeed.start(); });
   handle("dashboard:stop", () => { dashboardRunning = false; dashboardFeed.stop(); });
   handle("dashboard:refresh", () => dashboardFeed.refresh());
-  app.on("before-quit", () => { dashboardFeed.stop(); closeBrowserTabs(); closeAllDetached(); });
+  app.on("before-quit", () => { dashboardFeed.stop(); closeBrowserTabs(); closeAllDetached(); fecharVideoFlutuante(); });
   handle("config:get", () => config);
   handle("config:save", async (payload) => {
     const next = validateConfig(payload);

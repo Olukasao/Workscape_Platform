@@ -2,6 +2,7 @@ import { app, BrowserWindow, screen, shell, type WebContents } from "electron";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { resolveExternalUrl } from "./moduleNavigation";
+import { abrirVideoFlutuante, extrairVideoYoutube } from "./videoFlutuante";
 import { attachContextMenu } from "./contextMenu";
 
 // Janelas destacáveis (Agenda, Chat e Navegador): a mesma interface do Workspace carregada numa
@@ -139,6 +140,8 @@ export async function openDetached(
   attachContextMenu(w.webContents);
   // Links só saem para o navegador do sistema, e somente http(s).
   const abrirFora = (url: string) => {
+    const video = extrairVideoYoutube(url);
+    if (video) return abrirVideoFlutuante(video, w);
     const external = resolveExternalUrl(url);
     if (external) void shell.openExternal(external);
   };

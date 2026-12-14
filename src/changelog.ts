@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.53",
+    data: "2026-12-14",
+    itens: [
+      "Links do YouTube agora abrem numa janelinha flutuante, por cima das outras, para assistir sem sair do Workspace.",
+      "Quer ver no navegador? É só clicar em \"Abrir no navegador\" na janelinha: o vídeo continua de onde parou.",
+    ],
+  },
+  {
     versao: "0.7.52",
     data: "2026-12-14",
     itens: [
