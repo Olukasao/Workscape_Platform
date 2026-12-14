@@ -8018,6 +8018,14 @@ button.tool-card {
 .situacao-duracao button { flex: 1; padding: 4px 6px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
 .situacao-duracao button[aria-pressed="true"] { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-text); }
 .situacao-menu small { padding: 4px 8px 2px; color: var(--ink-3); font-size: var(--fs-xs); }
+.situacao-menu { min-width: 270px; width: 270px; max-height: calc(100vh - 80px); overflow-y: auto; }
+.situacao-duracao { flex-wrap: wrap; }
+.situacao-ate { display: flex; align-items: center; gap: 6px; padding: 4px 6px; font-size: var(--fs-xs); color: var(--ink-2); cursor: pointer; }
+.situacao-ate input[type="time"] { padding: 3px 6px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font: inherit; font-size: var(--fs-xs); }
+.situacao-recado { margin: 4px 4px 2px; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font: inherit; font-size: var(--fs-sm); }
+.situacao-recado:focus { outline: none; border-color: var(--primary); box-shadow: var(--focus); }
+.situacao-responder { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px 2px; font-size: var(--fs-xs); color: var(--ink-2); cursor: pointer; line-height: 1.35; }
+.situacao-responder input { margin-top: 1px; accent-color: var(--primary); }
 .situacao-selo { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; background: var(--warn-soft); color: var(--warn); white-space: nowrap; vertical-align: middle; }
 .telefone-equipe { list-style: none; margin: 0; padding: 4px 2px; display: flex; flex-direction: column; gap: 2px; max-height: 330px; overflow-y: auto; }
 .telefone-equipe li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 7px 8px; border-radius: var(--r-sm); }
@@ -8556,3 +8564,37 @@ button.tool-card {
 .encaminhar-previa-varias .encaminhar-mais { color: var(--ink-3); }
 .encaminhar-previa-varias .encaminhar-mais::before { content: ""; }
 @media (prefers-reduced-motion: reduce) { .chat-sel-linha, .chat-sel-caixa { transition: none; } }
+
+/* ---------- Chat: enviar mais tarde e situação de quem recebe ---------- */
+.chat-agendar { position: relative; align-self: flex-end; flex-shrink: 0; }
+.chat-agendar-botao { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; transition: background .15s, color .15s; }
+.chat-agendar-botao:hover:not(:disabled) { background: var(--surface-2); color: var(--primary); }
+.chat-agendar-botao:focus-visible { outline: none; box-shadow: var(--focus); }
+.chat-agendar-botao:disabled { opacity: .4; cursor: default; }
+.chat-agendar-menu { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 80; width: 260px; display: flex; flex-direction: column; gap: 2px; padding: 8px; border-radius: var(--r-md); background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: var(--shadow-pop); }
+.chat-agendar-menu > strong { padding: 4px 8px 6px; font-size: var(--fs-sm); }
+.chat-agendar-menu > button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 10px; border: 0; border-radius: var(--r-sm); background: transparent; color: inherit; font: inherit; font-size: var(--fs-sm); cursor: pointer; text-align: left; }
+.chat-agendar-menu > button:hover:not(:disabled) { background: var(--surface-2); }
+.chat-agendar-menu > button small { color: var(--ink-3); font-size: var(--fs-xs); }
+.chat-agendar-outro { display: flex; gap: 6px; padding: 8px 4px 2px; margin-top: 4px; border-top: 1px solid var(--line); }
+.chat-agendar-outro input { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font: inherit; font-size: var(--fs-xs); color-scheme: light dark; }
+.chat-agendar-outro button { padding: 6px 12px; border: 0; border-radius: var(--r-sm); background: var(--primary); color: #fff; font: inherit; font-size: var(--fs-xs); font-weight: 600; cursor: pointer; }
+.chat-agendar-outro button:disabled { opacity: .5; cursor: default; }
+.chat-agendar-erro { margin: 4px 6px 0; color: var(--crit); font-size: var(--fs-xs); }
+.chat-agendar-dica { padding: 6px 6px 0; color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.35; }
+.chat-agendadas { flex: 1 0 100%; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); overflow: hidden; }
+.chat-agendadas-resumo { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: var(--fs-xs); cursor: pointer; text-align: left; }
+.chat-agendadas-resumo svg { color: var(--primary); flex-shrink: 0; }
+.chat-agendadas-resumo span { flex: 1; min-width: 0; }
+.chat-agendadas-resumo small { color: var(--primary-text, var(--primary)); font-weight: 600; }
+.chat-agendadas ul { list-style: none; margin: 0; padding: 2px 6px 6px; display: flex; flex-direction: column; gap: 2px; max-height: 160px; overflow-y: auto; }
+.chat-agendadas li { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-radius: var(--r-sm); font-size: var(--fs-xs); }
+.chat-agendadas li:hover { background: var(--surface); }
+.chat-agendadas li time { flex-shrink: 0; min-width: 96px; color: var(--primary-text, var(--primary)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.chat-agendadas li span { flex: 1; min-width: 0; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-agendadas li.falhou time, .chat-agendadas li.falhou span { color: var(--crit); }
+.chat-agendadas li button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-3); cursor: pointer; }
+.chat-agendadas li button:hover { background: var(--crit-soft, rgba(220, 60, 60, .12)); color: var(--crit); }
+.chat-situacao-aviso { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: var(--r-md); background: var(--warn-soft); color: var(--ink); font-size: var(--fs-xs); line-height: 1.35; }
+.chat-situacao-aviso em { font-style: normal; color: var(--ink-2); }
+.chat-situacao-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex-shrink: 0; }

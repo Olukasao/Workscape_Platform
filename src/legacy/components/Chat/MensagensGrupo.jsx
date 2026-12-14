@@ -15,6 +15,7 @@ import LinkifiedText from './LinkifiedText';
 import MessageFavoritesModal from './MessageFavoritesModal';
 import EncaminharMensagemModal from './EncaminharMensagemModal';
 import { BarraSelecao, CaixaSelecao, useSelecaoEncaminhar } from './SelecaoEncaminhar';
+import { AvisoSituacaoContato, BotaoAgendar, ListaAgendadas, useAgendadas } from './AgendarMensagem';
 import MessageFormattingToolbar from './MessageFormattingToolbar';
 import PendingAttachmentsPreview from './PendingAttachmentsPreview';
 import RichMessageEditor from './RichMessageEditor';
@@ -185,6 +186,19 @@ export default function MensagensGrupo({
   const [mensagemEncaminhando, setMensagemEncaminhando] = useState(null);
   const [encaminhandoVarias, setEncaminhandoVarias] = useState(null);
   const selecao = useSelecaoEncaminhar(grupo_id);
+  const agendadas = useAgendadas({ token, destinoTipo: 'grupo', destinoId: grupo_id });
+  const agendarRascunho = async (quando) => {
+    await agendadas.agendar(novaMsg.trim(), quando);
+    setNovaMsg('');
+  };
+  const cancelarAgendada = async (id) => {
+    try {
+      await agendadas.cancelar(id);
+    } catch (err) {
+      alert(err.response?.data?.error || 'Não foi possível cancelar.');
+      agendadas.recarregar();
+    }
+  };
   const [menuConversaAberto, setMenuConversaAberto] = useState(false);
   const [imagemPreview, setImagemPreview] = useState(null);
   const [abaChatAtiva, setAbaChatAtiva] = useState('mensagens');
@@ -2668,6 +2682,7 @@ export default function MensagensGrupo({
           </button>
         )}
         {renderRespostaSelecionada()}
+        <ListaAgendadas itens={agendadas.itens} onCancelar={cancelarAgendada} />
         <PendingAttachmentsPreview
           attachments={pendingNonImageAttachments}
           sending={enviandoMensagem}
@@ -2818,6 +2833,10 @@ export default function MensagensGrupo({
             Cancelar
           </button>
         )}
+        <BotaoAgendar
+          disabled={Boolean(mensagemEditando) || enviandoMensagem || pendingAttachments.length > 0 || !novaMsg.trim()}
+          onAgendar={agendarRascunho}
+        />
         <button
           className={`${styles.sendButton} ${novaMsg.trim() || pendingAttachments.length > 0 ? styles.sendButtonPronto : ''}`}
           onClick={enviarMensagem}

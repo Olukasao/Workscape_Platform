@@ -14,6 +14,7 @@ import LinkifiedText from './LinkifiedText';
 import MessageFavoritesModal from './MessageFavoritesModal';
 import EncaminharMensagemModal from './EncaminharMensagemModal';
 import { BarraSelecao, CaixaSelecao, useSelecaoEncaminhar } from './SelecaoEncaminhar';
+import { AvisoSituacaoContato, BotaoAgendar, ListaAgendadas, useAgendadas } from './AgendarMensagem';
 import MessageFormattingToolbar from './MessageFormattingToolbar';
 import PendingAttachmentsPreview from './PendingAttachmentsPreview';
 import RichMessageEditor from './RichMessageEditor';
@@ -180,7 +181,7 @@ export default function MensagensDiretas({
   const [usuarioInfo, setUsuarioInfo] = useState(null);
   const ramais = useRamais();
   const ramalDoContato = usuarioInfo?.id ? ramais.get(Number(usuarioInfo.id)) : undefined;
-  const { rotuloDe: situacaoDe } = useSituacoes();
+  const { rotuloDe: situacaoDe, detalheDe: detalheSituacao } = useSituacoes();
   const situacaoDoContato = usuarioInfo?.id ? situacaoDe(usuarioInfo.id) : '';
   const [novaMsg, setNovaMsg] = useState('');
   const [carregando, setCarregando] = useState(true);
@@ -194,6 +195,19 @@ export default function MensagensDiretas({
   const [mensagemEncaminhando, setMensagemEncaminhando] = useState(null);
   const [encaminhandoVarias, setEncaminhandoVarias] = useState(null);
   const selecao = useSelecaoEncaminhar(usuario_id);
+  const agendadas = useAgendadas({ token, destinoTipo: 'direta', destinoId: usuario_id });
+  const agendarRascunho = async (quando) => {
+    await agendadas.agendar(novaMsg.trim(), quando);
+    setNovaMsg('');
+  };
+  const cancelarAgendada = async (id) => {
+    try {
+      await agendadas.cancelar(id);
+    } catch (err) {
+      alert(err.response?.data?.error || 'Não foi possível cancelar.');
+      agendadas.recarregar();
+    }
+  };
   const [menuConversaAberto, setMenuConversaAberto] = useState(false);
   const [fotoPerfilAberta, setFotoPerfilAberta] = useState(false);
   const [imagemPreview, setImagemPreview] = useState(null);
@@ -2409,6 +2423,8 @@ export default function MensagensDiretas({
           </button>
         )}
         {renderRespostaSelecionada()}
+        <AvisoSituacaoContato nome={usuarioInfo?.nome} detalhe={usuarioInfo?.id ? detalheSituacao(usuarioInfo.id) : null} />
+        <ListaAgendadas itens={agendadas.itens} onCancelar={cancelarAgendada} />
         <PendingAttachmentsPreview
           attachments={pendingNonImageAttachments}
           sending={enviandoMensagem}
@@ -2503,6 +2519,10 @@ export default function MensagensDiretas({
             Cancelar
           </button>
         )}
+        <BotaoAgendar
+          disabled={Boolean(mensagemEditando) || enviandoMensagem || pendingAttachments.length > 0 || !novaMsg.trim()}
+          onAgendar={agendarRascunho}
+        />
         <button
           className={`${styles.sendButton} ${novaMsg.trim() || pendingAttachments.length > 0 ? styles.sendButtonPronto : ''}`}
           onClick={enviarMensagem}

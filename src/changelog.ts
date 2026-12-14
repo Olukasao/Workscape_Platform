@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.56",
+    data: "2026-12-14",
+    itens: [
+      "Agora dá para agendar mensagens no chat: escreva, clique no reloginho ao lado do Enviar e escolha o horário. Ela sai sozinha na hora certa.",
+      "Na sua situação (almoço, visita…) dá para deixar um recado, escolher até que horas e ligar a resposta automática para quem te mandar mensagem.",
+      "Quem for te mandar mensagem vê sua situação e o recado logo acima da caixa de texto.",
+    ],
+  },
+  {
     versao: "0.7.55",
     data: "2026-12-14",
     itens: [

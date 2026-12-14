@@ -4,7 +4,7 @@ import { api } from "./api";
 import { socket } from "./socket";
 import { useSession } from "../stores/workspace";
 
-export interface SituacaoItem { usuario_id: number; situacao: string | null; ate: string | null }
+export interface SituacaoItem { usuario_id: number; situacao: string | null; ate: string | null; recado?: string | null; responder?: boolean }
 interface Resposta { opcoes: Record<string, string>; itens: SituacaoItem[] }
 const CHAVE = ["presenca", "situacoes"];
 
@@ -38,14 +38,23 @@ export function useSituacoes() {
     const s = usuarioId == null ? null : mapa.get(Number(usuarioId))?.situacao;
     return !s ? "" : s === "ligacao" ? ROTULO_LIGACAO : opcoes[s] ?? "";
   };
-  return { opcoes, mapa, rotuloDe };
+  /** Situação com hora de volta e recado, para mostrar a quem vai mandar mensagem. */
+  const detalheDe = (usuarioId: number | undefined | null) => {
+    const item = usuarioId == null ? undefined : mapa.get(Number(usuarioId));
+    const rotulo = rotuloDe(usuarioId);
+    if (!item || !rotulo) return null;
+    const ate = item.ate ? new Date(item.ate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+    return { rotulo, ate, recado: item.recado || "", responder: Boolean(item.responder) };
+  };
+  return { opcoes, mapa, rotuloDe, detalheDe };
 }
 
 export function useMudarSituacao() {
   const cliente = useQueryClient();
   const user = useSession((s) => s.user);
   return useMutation({
-    mutationFn: async (v: { situacao: string | null; minutos?: number }) => (await api.put<{ situacao: string | null; ate: string | null }>("/presenca/situacao", v)).data,
+    mutationFn: async (v: { situacao: string | null; minutos?: number; recado?: string; responder?: boolean }) =>
+      (await api.put<Omit<SituacaoItem, "usuario_id">>("/presenca/situacao", v)).data,
     onSuccess: (ef) => {
       if (!user) return;
       cliente.setQueryData<Resposta>(CHAVE, (atual) => {
