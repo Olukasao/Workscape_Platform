@@ -8535,3 +8535,24 @@ button.tool-card {
 .sbase-grafico-legenda i.atencao { border-color: var(--fiber-yellow, var(--warn)); }
 .sbase-grafico-legenda i.critico { border-color: var(--signal-red, var(--crit)); }
 @media (prefers-reduced-motion: reduce) { .sbase-cartao.clicavel, .sbase-dist-barra i { transition: none; } }
+
+/* ---- Chat: selecionar várias mensagens para encaminhar ---- */
+.chat-sel-linha { position: relative; padding-left: 40px !important; cursor: pointer; border-radius: 10px; transition: background var(--dur-1, 120ms) var(--ease-out, ease-out); }
+.chat-sel-linha:hover { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.chat-sel-linha.on { background: color-mix(in srgb, var(--primary) 13%, transparent); }
+.chat-sel-linha * { cursor: pointer; }
+.chat-sel-caixa { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--ink-3); background: var(--surface); color: var(--primary-ink, #fff); transition: background var(--dur-1, 120ms), border-color var(--dur-1, 120ms); }
+.chat-sel-caixa.on { background: var(--primary); border-color: var(--primary); }
+.chat-sel-barra { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+.chat-sel-cancelar { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
+.chat-sel-cancelar:hover { background: var(--surface-sunken); color: var(--ink); }
+.chat-sel-total { flex: 1; font-weight: 600; color: var(--ink); font-size: var(--fs-sm); }
+.chat-sel-encaminhar { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-ink, #fff); font: inherit; font-weight: 600; cursor: pointer; }
+.chat-sel-encaminhar:hover:not(:disabled) { background: var(--primary-hover); }
+.chat-sel-encaminhar:disabled { opacity: 0.45; cursor: not-allowed; }
+.encaminhar-previa-varias { display: grid; gap: 4px; margin: 0 16px 10px; padding: 8px 12px; list-style: none; border-left: 3px solid var(--blue-500); border-radius: 6px; background: var(--surface-sunken); color: var(--ink-2); font-size: 13px; }
+.encaminhar-previa-varias li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.encaminhar-previa-varias li::before { content: "↪ "; color: var(--ink-3); }
+.encaminhar-previa-varias .encaminhar-mais { color: var(--ink-3); }
+.encaminhar-previa-varias .encaminhar-mais::before { content: ""; }
+@media (prefers-reduced-motion: reduce) { .chat-sel-linha, .chat-sel-caixa { transition: none; } }

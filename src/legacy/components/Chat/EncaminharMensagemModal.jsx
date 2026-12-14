@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Check, Search, Send, Users, X } from 'lucide-react';
 import api from '../../services/api';
 import { useChatData, groupsFrom } from '../../../services/data';
@@ -14,10 +14,14 @@ const resumo = (msg) => {
 };
 
 /**
- * Encaminha uma mensagem (minha ou de outra pessoa) para vários contatos e grupos.
- * Anexos reaproveitam o arquivo já enviado; figurinhas dependem de estarem na biblioteca de quem encaminha.
+ * Encaminha uma ou várias mensagens (minhas ou de outras pessoas) para vários contatos e grupos.
+ * Várias mensagens vão na ordem da conversa. Anexos reaproveitam o arquivo já enviado;
+ * figurinhas dependem de estarem na biblioteca de quem encaminha.
  */
-export default function EncaminharMensagemModal({ mensagem, usuarioAtual, token, socket, onClose }) {
+export default function EncaminharMensagemModal({ mensagem, mensagens, usuarioAtual, token, socket, onClose }) {
+  const lista = useMemo(() => (mensagens?.length ? mensagens : mensagem ? [mensagem] : []), [mensagens, mensagem]);
+  // Pares destino|mensagem já entregues: ao tentar de novo, só reenvia o que falhou.
+  const entregues = useRef(new Set());
   const { contacts, groups } = useChatData();
   const [busca, setBusca] = useState('');
   const [escolhidos, setEscolhidos] = useState([]);
@@ -43,15 +47,16 @@ export default function EncaminharMensagemModal({ mensagem, usuarioAtual, token,
       return atual.length >= MAX_DESTINOS ? atual : [...atual, d];
     });
 
-  const corpo = {
-    mensagem: mensagem.mensagem,
-    tipo_mensagem: mensagem.tipo_mensagem || 'texto',
-    anexo_nome: mensagem.anexo_nome || null,
-    anexo_mime: mensagem.anexo_mime || null,
-    sticker_id: mensagem.tipo_mensagem === 'sticker' ? mensagem.sticker_id || null : null,
-  };
+  const corpoDe = (m) => ({
+    mensagem: m.mensagem,
+    tipo_mensagem: m.tipo_mensagem || 'texto',
+    anexo_nome: m.anexo_nome || null,
+    anexo_mime: m.anexo_mime || null,
+    sticker_id: m.tipo_mensagem === 'sticker' ? m.sticker_id || null : null,
+  });
 
-  const enviarPara = async (d) => {
+  const enviarPara = async (d, m) => {
+    const corpo = corpoDe(m);
     const headers = { Authorization: `Bearer ${token}` };
     if (d.tipo === 'direct') {
       const { data } = await api.post('/chat/enviar-direto', { usuario_id: d.id, ...corpo }, { headers });
@@ -94,10 +99,16 @@ export default function EncaminharMensagemModal({ mensagem, usuarioAtual, token,
     setEnviando(true);
     const erros = [];
     for (const d of escolhidos) {
-      try {
-        await enviarPara(d);
-      } catch (err) {
-        erros.push(`${d.nome}: ${err?.response?.data?.error || 'não foi possível enviar'}`);
+      for (const m of lista) {
+        const par = `${d.chave}|${m.id}`;
+        if (entregues.current.has(par)) continue;
+        try {
+          await enviarPara(d, m);
+          entregues.current.add(par);
+        } catch (err) {
+          erros.push(`${d.nome}: ${err?.response?.data?.error || 'não foi possível enviar'}`);
+          break; // para nesta pessoa/grupo para não embaralhar a ordem; os seguintes continuam
+        }
       }
     }
     setEnviando(false);
@@ -109,12 +120,19 @@ export default function EncaminharMensagemModal({ mensagem, usuarioAtual, token,
 
   return (
     <div className="encaminhar-fundo" role="presentation" onMouseDown={(e) => e.target === e.currentTarget && onClose(false)}>
-      <div className="encaminhar" role="dialog" aria-modal="true" aria-label="Encaminhar mensagem">
+      <div className="encaminhar" role="dialog" aria-modal="true" aria-label={lista.length > 1 ? `Encaminhar ${lista.length} mensagens` : 'Encaminhar mensagem'}>
         <header>
-          <h2>Encaminhar mensagem</h2>
+          <h2>{lista.length > 1 ? `Encaminhar ${lista.length} mensagens` : 'Encaminhar mensagem'}</h2>
           <button type="button" aria-label="Fechar" onClick={() => onClose(false)}><X size={18} /></button>
         </header>
-        <p className="encaminhar-previa">{resumo(mensagem)}</p>
+        {lista.length > 1 ? (
+          <ul className="encaminhar-previa-varias">
+            {lista.slice(0, 4).map((m) => <li key={m.id}>{resumo(m) || '—'}</li>)}
+            {lista.length > 4 ? <li className="encaminhar-mais">+ {lista.length - 4} mensage{lista.length - 4 === 1 ? 'm' : 'ns'}</li> : null}
+          </ul>
+        ) : (
+          <p className="encaminhar-previa">{lista[0] ? resumo(lista[0]) : ''}</p>
+        )}
         <label className="encaminhar-busca">
           <Search size={15} />
           <input autoFocus value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pessoa ou grupo" />

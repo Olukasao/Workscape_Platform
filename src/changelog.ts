@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.52",
+    data: "2026-12-14",
+    itens: [
+      "Agora dá para encaminhar várias mensagens de uma vez no chat: abra o menu de uma mensagem, escolha \"Selecionar várias\", marque as outras e clique em Encaminhar.",
+    ],
+  },
+  {
     versao: "0.7.51",
     data: "2026-12-14",
     itens: [

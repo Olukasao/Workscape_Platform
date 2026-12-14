@@ -13,6 +13,7 @@ import ImageViewerModal from './ImageViewerModal';
 import LinkifiedText from './LinkifiedText';
 import MessageFavoritesModal from './MessageFavoritesModal';
 import EncaminharMensagemModal from './EncaminharMensagemModal';
+import { BarraSelecao, CaixaSelecao, useSelecaoEncaminhar } from './SelecaoEncaminhar';
 import MessageFormattingToolbar from './MessageFormattingToolbar';
 import PendingAttachmentsPreview from './PendingAttachmentsPreview';
 import RichMessageEditor from './RichMessageEditor';
@@ -191,6 +192,8 @@ export default function MensagensDiretas({
   const [mensagemRespondendo, setMensagemRespondendo] = useState(null);
   const [menuMensagemAbertoId, setMenuMensagemAbertoId] = useState(null);
   const [mensagemEncaminhando, setMensagemEncaminhando] = useState(null);
+  const [encaminhandoVarias, setEncaminhandoVarias] = useState(null);
+  const selecao = useSelecaoEncaminhar(usuario_id);
   const [menuConversaAberto, setMenuConversaAberto] = useState(false);
   const [fotoPerfilAberta, setFotoPerfilAberta] = useState(false);
   const [imagemPreview, setImagemPreview] = useState(null);
@@ -2109,6 +2112,19 @@ export default function MensagensDiretas({
         />
       )}
 
+      {encaminhandoVarias && (
+        <EncaminharMensagemModal
+          mensagens={encaminhandoVarias}
+          usuarioAtual={usuario_atual}
+          token={token}
+          socket={socket}
+          onClose={(enviado) => {
+            setEncaminhandoVarias(null);
+            if (enviado) selecao.cancelar();
+          }}
+        />
+      )}
+
       {favoritosModalAberto && (
         <MessageFavoritesModal
           favorites={favoritosMensagens}
@@ -2163,12 +2179,14 @@ export default function MensagensDiretas({
               {renderDivisorData(msg, idx)}
               <div
                 ref={(element) => registrarMensagemRef(msg.id, element)}
+                onClickCapture={selecao.ativo ? (e) => { e.preventDefault(); e.stopPropagation(); selecao.alternar(msg); } : undefined}
                 className={`${
                   msg.remetente_id === usuario_atual.id
                     ? styles.messageSent
                     : styles.messageReceived
-                }${ehMensagemNova(msg.id) ? ` ${styles.msgNova}` : ''}`}
+                }${ehMensagemNova(msg.id) ? ` ${styles.msgNova}` : ''}${selecao.ativo ? ` chat-sel-linha${selecao.tem(msg.id) ? ' on' : ''}` : ''}`}
               >
+                {selecao.ativo && <CaixaSelecao marcada={selecao.tem(msg.id)} />}
                 <div className={styles.messageGroup}>
                   <div
                     className={`${styles.messageBubble} ${
@@ -2226,6 +2244,16 @@ export default function MensagensDiretas({
                                 }}
                               >
                                 Encaminhar
+                              </button>
+                              <button
+                                type="button"
+                                className={styles.moreMenuItem}
+                                onClick={() => {
+                                  setMenuMensagemAbertoId(null);
+                                  selecao.iniciar(msg);
+                                }}
+                              >
+                                Selecionar várias
                               </button>
                               <div className={styles.reactionMenuRow} aria-label="Reações rápidas">
                                 {MESSAGE_REACTION_OPTIONS.map((reaction) => (
@@ -2363,6 +2391,13 @@ export default function MensagensDiretas({
       </div>
 
       {/* INPUT */}
+      {selecao.ativo ? (
+        <BarraSelecao
+          total={selecao.total}
+          onCancelar={selecao.cancelar}
+          onEncaminhar={() => setEncaminhandoVarias(selecao.emOrdem(mensagens))}
+        />
+      ) : (
       <div className={styles.inputArea}>
         {newMessagesNotice && (
           <button
@@ -2476,6 +2511,7 @@ export default function MensagensDiretas({
           {enviandoMensagem ? <LoaderCircle size={17} className="animate-spin" /> : <SendHorizontal size={18} />}
         </button>
       </div>
+      )}
         </>
       )}
       <ChatAppearanceModal
