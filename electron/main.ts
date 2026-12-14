@@ -36,7 +36,7 @@ import {
   type ServerConfig,
 } from "./policy";
 import { resolveExternalUrl, resolveModuleTarget } from "./moduleNavigation";
-import { abrirVideoFlutuante, extrairVideoYoutube, fecharVideoFlutuante } from "./videoFlutuante";
+import { abrirVideoFlutuante, linkDoYoutube, fecharVideoFlutuante } from "./videoFlutuante";
 import { isPinnedAgendaCertificate } from "./agendaTrust";
 import { isPinnedUpdateCertificate } from "./updateTrust";
 import { showToast, initToasts, closeAllToasts } from "./toast";
@@ -291,9 +291,9 @@ async function bootstrap() {
       win.webContents.send("navigate", target);
       return;
     }
-    const video = extrairVideoYoutube(url);
-    if (video) {
-      abrirVideoFlutuante(video, win);
+    const youtube = linkDoYoutube(url);
+    if (youtube) {
+      abrirVideoFlutuante(youtube, win);
       return;
     }
     const external = resolveExternalUrl(url);
