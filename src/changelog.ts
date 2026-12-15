@@ -10,6 +10,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.64",
+    data: "2026-12-15",
+    itens: [
+      "Escala: novo painel Demanda e furos, que lê as últimas 4 semanas da Agenda e mostra quantos técnicos cada dia da semana pede e quantos faltam.",
+      "Escala: dá para definir um mínimo de técnicos para cada dia da semana nas Regras.",
+      "Escala: fins de semana e feriados agora aparecem destacados na grade.",
+      "Escala: o Modelo da semana passou a contar certo quantas pessoas trabalham em cada dia.",
+    ],
+  },
+  {
     versao: "0.7.63",
     data: "2026-12-15",
     itens: [
