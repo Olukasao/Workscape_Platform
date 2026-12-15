@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.63",
+    data: "2026-12-15",
+    itens: [
+      "A Escala agora tem atalho próprio no menu, logo abaixo da Agenda, e é organizada pelos dias da semana.",
+      "Duas categorias: NOC e Técnicos de rua, com os técnicos separados em Manutenção e Instalação.",
+      "Modelo da semana: marque os dias de folga de cada um (com rodízio) e o sistema monta o mês repetindo. Ao clicar numa data, escolha trabalho, folga ou horário.",
+    ],
+  },
+  {
     versao: "0.7.61",
     data: "2026-12-15",
     itens: [
