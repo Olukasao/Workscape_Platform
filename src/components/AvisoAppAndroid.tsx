@@ -10,7 +10,7 @@ import "../styles/aviso-app-android.css";
 
 // Só conta como "visto" quando alguém está de fato na frente do computador (igual ao aviso do site de Natal).
 const EVENTOS_PRESENCA = ["mousemove", "mousedown", "keydown", "wheel", "touchstart"] as const;
-const OUTRAS_TELAS_CHEIAS = ".atualizacao-camada, .asn-fundo";
+const OUTRAS_TELAS_CHEIAS = ".atualizacao-camada, .asn-fundo, .tour-camada";
 
 // Clientes "chegando" ao redor do celular: posição, cor e atraso fixos.
 const PESSOAS = [

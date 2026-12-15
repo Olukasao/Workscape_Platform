@@ -11,6 +11,7 @@ import { errorMessage } from "../services/api";
 import { useSession } from "../stores/workspace";
 import { marcarVisto, useTour } from "../tour/tour";
 import { passosTourRede, TOUR_REDE } from "../tour/passosRede";
+import { TOUR_MAPA } from "../tour/passosMapa";
 import BotaoDestacar from "../components/BotaoDestacar";
 import { textoParaAtendimento } from "./rede/explicacao";
 import {
@@ -202,6 +203,11 @@ export default function RedeOlt() {
   const usuario = useSession((st) => st.user);
   const iniciarTour = useTour((st) => st.iniciar);
   const passoAtual = useTour((st) => (st.ativo?.id === TOUR_REDE ? st.ativo.passos[st.passo]?.id : undefined));
+  const tourMapaAtivo = useTour((st) => st.ativo?.id === TOUR_MAPA);
+  // Apresentação do mapa: a tela fica na aba Mapa enquanto ela estiver aberta.
+  useEffect(() => {
+    if (tourMapaAtivo) setAba("mapa");
+  }, [tourMapaAtivo]);
   // Durante o tour, a aba acompanha o passo (os passos "rede-ab-*" são das abas de análise).
   useEffect(() => {
     if (!passoAtual) return;
@@ -209,7 +215,7 @@ export default function RedeOlt() {
     setAba(ab);
   }, [passoAtual]);
   const comecarTour = () => {
-    if (usuario) marcarVisto(TOUR_REDE, usuario.id, "convite");
+    if (usuario) { marcarVisto(TOUR_REDE, usuario.id, "convite"); marcarVisto(TOUR_MAPA, usuario.id, "convite"); }
     setAba("incidentes");
     precarregarAnalisesRede(client, usuario?.id);
     iniciarTour(TOUR_REDE, passosTourRede);

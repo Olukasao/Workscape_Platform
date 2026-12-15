@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.59",
+    data: "2026-12-15",
+    itens: [
+      "Apresentação guiada da aba Mapa da Rede: aparece sozinha depois de atualizar, e pode ser vista de novo pelo botão Como usar.",
+      "O Mapa abre bem mais rápido: mostra na hora a última leitura da rede e atualiza sozinho em seguida.",
+      "Enquanto o Mapa carrega, aparece o desenho da tela no lugar do espaço vazio.",
+    ],
+  },
+  {
     versao: "0.7.58",
     data: "2026-12-15",
     itens: [

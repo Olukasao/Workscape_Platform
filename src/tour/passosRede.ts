@@ -80,9 +80,17 @@ export const passosTourRede: PassoTour[] = [
     id: "rede-abas",
     rota: "/rede",
     alvo: "rede-abas",
-    titulo: "Além dos incidentes, quatro análises",
+    titulo: "Além dos incidentes, outras abas",
     texto: "Além dos incidentes de agora, estas abas ajudam a achar problemas antes que o cliente ligue. Vamos ver uma por uma.",
     lado: "baixo",
+  },
+  {
+    id: "rede-ab-mapa",
+    rota: "/rede",
+    alvo: "rede-analise",
+    titulo: "O mapa da rede",
+    texto: "Todos os clientes no mapa, coloridos pelo sinal (verde bom, amarelo baixo, vermelho crítico). Quedas de PON aparecem piscando na hora. Clique num ponto para abrir a ficha da ONU; o botão Como usar explica o resto.",
+    lado: "cima",
   },
   {
     id: "rede-ab-sinal",

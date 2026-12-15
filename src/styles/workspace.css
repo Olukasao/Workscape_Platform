@@ -8633,3 +8633,15 @@ button.tool-card {
 .rmapa-pulso { animation: rmapa-pulso 1.6s ease-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes rmapa-pulso { 0% { stroke-opacity: 1; transform: scale(0.6); } 100% { stroke-opacity: 0; transform: scale(1.8); } }
 @media (prefers-reduced-motion: reduce) { .rmapa-pulso { animation: none; } }
+/* esqueleto do mapa */
+.rmapa-esq-busca { width: 230px; height: 34px; border-radius: 10px; }
+.rmapa-esq-chip { width: 74px; height: 26px; border-radius: 999px; }
+.rmapa-esq-chip:first-of-type { margin-left: auto; }
+.rmapa-esq-faixa { height: 40px; border-radius: 10px; margin-bottom: 8px; }
+.rmapa-esq-mapa { background: var(--surface-sunken, transparent); }
+.rmapa-esq-fundo { position: absolute; inset: 0; border-radius: 0; opacity: 0.7; }
+.rmapa-esq-ponto { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong, var(--line)); opacity: 0.35; animation: rmapa-esq-piscar 1.6s ease-in-out infinite; }
+@keyframes rmapa-esq-piscar { 0%, 100% { opacity: 0.2; transform: scale(0.8); } 50% { opacity: 0.6; transform: scale(1.1); } }
+.rmapa-esq-texto { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: var(--surface-elevated, var(--surface)); border: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
+.rmapa-esq-pilula { width: 112px; height: 26px; border-radius: 999px; }
+@media (prefers-reduced-motion: reduce) { .rmapa-esq-ponto { animation: none; } }

@@ -367,8 +367,13 @@ export function useMapaRede(habilitado: boolean) {
     enabled: !!user && habilitado,
     staleTime: 60000,
     retry: 1,
-    // Enquanto o servidor ainda lê as localizações no SGP, atualiza mais vezes para os pontos irem aparecendo.
-    refetchInterval: (q) => (q.state.data?.localizacao?.rodando ? 30000 : 5 * 60000),
+    // Atualiza mais vezes enquanto o servidor ainda lê as localizações no SGP, ou quando entregou a leitura guardada
+    // (antiga) e está buscando a nova em segundo plano.
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      const antiga = d?.atualizadoEm ? Date.now() - Date.parse(d.atualizadoEm) > 11 * 60000 : false;
+      return d?.localizacao?.rodando || antiga ? 30000 : 5 * 60000;
+    },
     queryFn: async () => (await clients.chat.get<MapaResposta>("/integrations/olt/mapa", { ...LONGO, params: { dbm: -27 } })).data,
   });
 }

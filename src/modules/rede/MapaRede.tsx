@@ -1,12 +1,15 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import L from "leaflet";
-import { Activity, Crosshair, RefreshCw, Router as RouterIcon, Search, ShieldAlert, X, Zap } from "lucide-react";
+import { Activity, Crosshair, RefreshCw, Router as RouterIcon, Search, ShieldAlert, Sparkles, X, Zap } from "lucide-react";
 import { clsx } from "clsx";
 import { Button } from "../../components/ui/button";
 import { Badge, EmptyState, Skeleton } from "../../components/ui/primitives";
 import { errorMessage } from "../../services/api";
 import { LeafletMap } from "../agenda/LeafletMap";
 import { Ficha } from "./SaudeSinal";
+import { useSession } from "../../stores/workspace";
+import { marcarVisto, useTour } from "../../tour/tour";
+import { passosTourMapa, TOUR_MAPA } from "../../tour/passosMapa";
 import { haQuanto, tipoRotulo, useMapaRede, useNomesClientes, useQuedasMapa, type EstadoMapa, type PontoMapa } from "../../services/redeOlt";
 
 const COR: Record<EstadoMapa, string> = {
@@ -73,6 +76,37 @@ function Cartao({ s, fechar, abrirFicha }: { s: Selecao; fechar: () => void; abr
   );
 }
 
+// Pontinhos fixos do esqueleto (posição em %), só para lembrar um mapa enquanto carrega.
+const PONTOS_ESQUELETO = [
+  [38, 30], [42, 34], [45, 28], [47, 38], [40, 42], [52, 44], [55, 36], [49, 50], [44, 55], [58, 52],
+  [61, 46], [36, 48], [50, 60], [46, 66], [54, 68], [42, 72], [57, 74], [63, 58], [33, 38], [60, 32],
+];
+
+/** Mesmo desenho da aba (barra, faixa, mapa e legenda), com brilho correndo, enquanto a primeira leitura chega. */
+function EsqueletoMapa() {
+  return (
+    <div className="rmapa" aria-busy="true" aria-label="Carregando o mapa da rede">
+      <div className="rmapa-barra">
+        <Skeleton className="rmapa-esq-busca" />
+        <Skeleton className="rmapa-esq-chip" />
+        <Skeleton className="rmapa-esq-chip" />
+        <Skeleton className="rmapa-esq-chip" />
+      </div>
+      <Skeleton className="rmapa-esq-faixa" />
+      <div className="rmapa-area rmapa-esq-mapa" data-tour="rmapa-mapa">
+        <Skeleton className="rmapa-esq-fundo" />
+        {PONTOS_ESQUELETO.map(([x, y], i) => (
+          <span key={i} className="rmapa-esq-ponto" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${(i % 7) * 0.18}s` }} />
+        ))}
+        <div className="rmapa-esq-texto">Lendo a rede… na primeira vez do dia pode levar alguns segundos.</div>
+      </div>
+      <div className="rmapa-legenda">
+        {Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="rmapa-esq-pilula" />)}
+      </div>
+    </div>
+  );
+}
+
 export default function MapaRede() {
   const q = useMapaRede(true);
   const quedasQ = useQuedasMapa(true);
@@ -85,6 +119,14 @@ export default function MapaRede() {
   const [buscaErro, setBuscaErro] = useState("");
   const mapa = useRef<L.Map | null>(null);
   const svg = useMemo(() => L.svg({ padding: 0.3 }), []);
+  const usuario = useSession((st) => st.user);
+  const iniciarTour = useTour((st) => st.iniciar);
+  const verApresentacao = () => {
+    if (usuario) marcarVisto(TOUR_MAPA, usuario.id, "convite");
+    setSel(null);
+    setFicha(null);
+    iniciarTour(TOUR_MAPA, passosTourMapa);
+  };
 
   const d = q.data;
   const estados = d?.estados ?? [];
@@ -131,15 +173,7 @@ export default function MapaRede() {
     mapa.current?.flyTo([p[0], p[1]], 17, { duration: 0.8 });
   };
 
-  if (q.isPending) {
-    return (
-      <div className="rede-lista" aria-busy="true">
-        <p className="muted">Lendo os equipamentos da rede (a primeira leitura leva até 30 segundos)…</p>
-        <Skeleton className="h-28" />
-        <Skeleton className="h-28" />
-      </div>
-    );
-  }
+  if (q.isPending) return <EsqueletoMapa />;
   if (q.isError || !d) {
     return (
       <EmptyState icon={ShieldAlert} tone="warn" title="Não foi possível abrir o mapa" action={<Button onClick={() => q.refetch()}>Tentar de novo</Button>}>
@@ -157,7 +191,7 @@ export default function MapaRede() {
       {ficha ? <Ficha id={ficha} voltar={() => setFicha(null)} rotuloVoltar="Voltar ao mapa" /> : null}
       <div className="rmapa-corpo" hidden={!!ficha}>
         <div className="rmapa-barra">
-          <form className="rmapa-busca" onSubmit={procurar}>
+          <form className="rmapa-busca" onSubmit={procurar} data-tour="rmapa-busca">
             <Search size={15} aria-hidden="true" />
             <input
               value={busca}
@@ -168,8 +202,11 @@ export default function MapaRede() {
             />
             <Button type="submit" size="sm" variant="soft"><Crosshair size={14} /> Achar</Button>
           </form>
-          <label className="rede-mapa-sat"><input type="checkbox" checked={verCtos} onChange={(e) => setVerCtos(e.target.checked)} /> CTOs</label>
+          <label className="rede-mapa-sat" data-tour="rmapa-camadas"><input type="checkbox" checked={verCtos} onChange={(e) => setVerCtos(e.target.checked)} /> CTOs</label>
           <label className="rede-mapa-sat"><input type="checkbox" checked={satelite} onChange={(e) => setSatelite(e.target.checked)} /> Satélite</label>
+          <Button variant="ghost" size="sm" data-tour="rmapa-tour" onClick={verApresentacao}>
+            <Sparkles size={15} /> Como usar
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => { void q.refetch(); void quedasQ.refetch(); }}>
             <RefreshCw size={15} className={clsx((q.isFetching || quedasQ.isFetching) && "girando")} /> Atualizar
           </Button>
@@ -184,7 +221,7 @@ export default function MapaRede() {
         ) : null}
 
         {quedas.length ? (
-          <div className="rmapa-quedas" role="status">
+          <div className="rmapa-quedas" role="status" data-tour="rmapa-quedas">
             <Zap size={15} />
             <strong>{quedas.length === 1 ? "1 queda agora" : `${quedas.length} quedas agora`}</strong>
             <span>· {totalQueda} {totalQueda === 1 ? "cliente afetado" : "clientes afetados"}</span>
@@ -208,7 +245,7 @@ export default function MapaRede() {
           </div>
         ) : null}
 
-        <div className="rmapa-area">
+        <div className="rmapa-area" data-tour="rmapa-mapa">
           <LeafletMap
             className="rmapa-mapa"
             satelite={satelite}
@@ -250,7 +287,7 @@ export default function MapaRede() {
           ) : null}
         </div>
 
-        <div className="rmapa-legenda" aria-label="Filtrar por estado">
+        <div className="rmapa-legenda" aria-label="Filtrar por estado" data-tour="rmapa-legenda">
           {LEGENDA.map((e) => (
             <button
               key={e}

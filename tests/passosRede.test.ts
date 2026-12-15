@@ -21,7 +21,7 @@ describe("tour da Rede (OLT)", () => {
   it("os passos rede-ab-* correspondem a abas que existem (a tela troca de aba por eles)", () => {
     const abas = fonte("modules/rede/Analises.tsx").match(/\["(\w+)", "[^"]+"\]/g)?.map((x) => x.slice(2, x.indexOf('"', 2))) ?? [];
     for (const p of passosTourRede.filter((x) => x.id.startsWith("rede-ab-"))) expect(abas).toContain(p.id.slice(8));
-    expect(passosTourRede.filter((p) => p.id.startsWith("rede-ab-")).length).toBe(4);
+    expect(passosTourRede.filter((p) => p.id.startsWith("rede-ab-")).length).toBe(5);
   });
   it("só os passos que dependem de um alerta aberto são opcionais; o tour não é obrigatório", () => {
     expect(TOURS_PULAVEIS.has(TOUR_REDE)).toBe(true);

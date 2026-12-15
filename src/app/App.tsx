@@ -113,6 +113,7 @@ import { TOUR_AGENDA_FIN } from "../tour/passosAgendaFinanceira";
 import { TOUR_REDE } from "../tour/passosRede";
 import BoasVindasAgendaFinanceira from "../components/BoasVindasAgendaFinanceira";
 import BoasVindasRede from "../components/BoasVindasRede";
+import BoasVindasMapa from "../components/BoasVindasMapa";
 import { PRECADASTRO, abrirSgpNoWorkspace } from "../services/navegadorInterno";
 import UpdateBanner from "../components/UpdateBanner";
 import PilhaAvisos from "../components/PilhaAvisos";
@@ -461,6 +462,7 @@ function Shell() {
       <ConviteTourBgp ativo={!!rede.data && !rede.data.negado} />
       <BoasVindasAgendaFinanceira ativo={agendaAllowed} />
       <BoasVindasRede ativo={!!rede.data && !rede.data.negado && !!rede.data.configurada} aguardarAgenda={agendaAllowed} />
+      <BoasVindasMapa ativo={!!rede.data && !rede.data.negado && !!rede.data.configurada} />
       <BoasVindasAcervo
         ativo={pode("acervo")}
         antes={[{ tour: TOUR_AGENDA_FIN, ativo: agendaAllowed }, { tour: TOUR_REDE, ativo: !!rede.data && !rede.data.negado && !!rede.data.configurada }]}
