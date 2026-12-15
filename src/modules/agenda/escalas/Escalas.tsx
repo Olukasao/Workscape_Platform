@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
-import { AlertTriangle, CalendarCheck, Clock, ShieldCheck, Trash2, ChevronLeft, ChevronRight, CheckCircle2, Eraser, Lightbulb, Settings2, Sparkles, UserPlus, Users, Wand2, X } from "lucide-react";
+import { AlertTriangle, Briefcase, CalendarCheck, Clock, ShieldCheck, Trash2, ChevronLeft, ChevronRight, CheckCircle2, Eraser, Lightbulb, Settings2, Sparkles, UserPlus, Users, Wand2, X } from "lucide-react";
 import { clsx } from "clsx";
 import { Button } from "../../../components/ui/button";
 import { Badge, EmptyState, Skeleton } from "../../../components/ui/primitives";
@@ -546,6 +546,15 @@ export default function Escalas({ active }: { active: boolean }) {
     if (!novos.length) { setAviso("Todos os dias do mês já estão marcados."); return; }
     void gravar(novos, `Mês montado: ${novos.length} dias preenchidos. Ajuste o que quiser clicando nas células.`);
   };
+  /** Marca como trabalho todos os dias em branco do mês, só da categoria aberta; depois é só ir encaixando as folgas. */
+  const preencherTrabalho = () => {
+    const ps = pessoas.filter((p) => p.grupo === categoria);
+    const itens: ItemDia[] = ps.flatMap((p) => dias.filter((d) => !grade.get(p.id)?.has(d)).map((d) => ({ pessoaId: p.id, data: d, tipo: "trabalho" as const })));
+    const nome = categoria === "noc" ? "NOC" : "Técnicos de rua";
+    if (!itens.length) { setAviso(`${nome}: todos os dias de ${tituloMes(mes)} já estão marcados.`); return; }
+    if (!window.confirm(`Marcar ${itens.length} dias em branco de ${tituloMes(mes)} como trabalho (${nome})? O que já está marcado não muda.`)) return;
+    void gravar(itens, `${nome}: ${itens.length} dias marcados como trabalho. Agora é só clicar nos dias para encaixar as folgas.`);
+  };
   const limparMes = () => {
     const alvo = (d?.dias ?? []).filter((x) => x.data.startsWith(mes) && (x.tipo === "trabalho" || x.tipo === "folga"));
     if (!alvo.length) return;
@@ -569,6 +578,7 @@ export default function Escalas({ active }: { active: boolean }) {
         {editavel ? (
           <div className="esc-botoes">
             <Button size="sm" data-tour="esc-montar" onClick={montar} disabled={!pessoas.length || salvarDias.isPending}><Wand2 size={14} /> Montar o mês</Button>
+            <Button size="sm" variant="ghost" onClick={preencherTrabalho} disabled={!pessoas.some((p) => p.grupo === categoria) || salvarDias.isPending} title="Marca os dias em branco da categoria aberta como trabalho"><Briefcase size={14} /> Preencher com trabalho</Button>
             <Button size="sm" variant="ghost" onClick={limparMes} disabled={!pessoas.length}><Eraser size={14} /> Limpar mês</Button>
             <Button size="sm" variant="ghost" onClick={() => setModeloAberto(true)} disabled={!pessoas.some((p) => p.grupo === categoria)}><CalendarCheck size={14} /> Modelo da semana</Button>
             <Button size="sm" variant="ghost" onClick={() => setPessoasAberto(true)}><Users size={14} /> Pessoas</Button>
