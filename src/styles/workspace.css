@@ -8645,3 +8645,15 @@ button.tool-card {
 .rmapa-esq-texto { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); padding: 6px 14px; border-radius: 999px; background: var(--surface-elevated, var(--surface)); border: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
 .rmapa-esq-pilula { width: 112px; height: 26px; border-radius: 999px; }
 @media (prefers-reduced-motion: reduce) { .rmapa-esq-ponto { animation: none; } }
+
+/* ---- Rede · Mapa: filtros, visitas, viabilidade ---- */
+.rmapa-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.rmapa-filtros select { border: 1px solid var(--line); border-radius: 10px; background: var(--surface, transparent); color: var(--ink); font: inherit; font-size: var(--fs-sm); padding: 5px 8px; max-width: 220px; }
+.rmapa-tecnicos { margin-bottom: 8px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: var(--fs-sm); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink); }
+.rmapa-tecnicos-lista { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.rmapa-viab { position: absolute; top: 12px; left: 56px; z-index: 500; width: 310px; max-height: calc(100% - 24px); overflow: auto; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-elevated, var(--surface)); color: var(--ink); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); }
+.rmapa-viab .rmapa-busca input { width: 100%; min-width: 0; }
+.rmapa-viab-dica { margin: 0; font-size: var(--fs-xs, 12px); }
+.rmapa-viab-lista, .rmapa-viab-ctos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.rmapa-viab-lista button { width: 100%; text-align: left; border: 1px solid var(--line); background: transparent; color: var(--ink); border-radius: 8px; padding: 5px 8px; font: inherit; font-size: var(--fs-xs, 12px); cursor: pointer; }
+.rmapa-viab-lista button:hover { background: rgba(245, 158, 11, 0.12); }

@@ -1,16 +1,18 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import L from "leaflet";
-import { Activity, Crosshair, RefreshCw, Router as RouterIcon, Search, ShieldAlert, Sparkles, X, Zap } from "lucide-react";
+import { Activity, CalendarCheck, Crosshair, MapPinned, RefreshCw, Router as RouterIcon, Search, ShieldAlert, Sparkles, Spline, X, Zap } from "lucide-react";
 import { clsx } from "clsx";
 import { Button } from "../../components/ui/button";
 import { Badge, EmptyState, Skeleton } from "../../components/ui/primitives";
 import { errorMessage } from "../../services/api";
-import { LeafletMap } from "../agenda/LeafletMap";
+import { LeafletMap, escapeHtml, pin } from "../agenda/LeafletMap";
+import { today, useAgendaFeed } from "../../services/agenda";
+import { clientesPerto, coresDosTecnicos, ctoMaisProxima, distanciaM, ctosMaisProximas, montarGrade, partesPon, passaNoFiltro, SEM_FILTRO, visitasDoDia, type FiltroRede } from "./mapaLogica";
 import { Ficha } from "./SaudeSinal";
 import { useSession } from "../../stores/workspace";
 import { marcarVisto, useTour } from "../../tour/tour";
 import { passosTourMapa, TOUR_MAPA } from "../../tour/passosMapa";
-import { haQuanto, tipoRotulo, useMapaRede, useNomesClientes, useQuedasMapa, type EstadoMapa, type PontoMapa } from "../../services/redeOlt";
+import { buscarEnderecoMapa, haQuanto, tipoRotulo, useMapaRede, useNomesClientes, useQuedasMapa, type CtoTupla, type EnderecoEncontrado, type EstadoMapa, type PontoMapa } from "../../services/redeOlt";
 
 const COR: Record<EstadoMapa, string> = {
   bom: "#22c55e",
@@ -48,7 +50,7 @@ function enquadrar(lats: number[], lngs: number[]) {
 
 const dbm = (v: number | null) => (v === null ? "—" : `${v.toFixed(1).replace(".", ",")} dBm`);
 
-interface Selecao { contrato: string; idOlt: string; estado: EstadoMapa; rx: number | null; lat: number; lng: number; naQueda?: string }
+interface Selecao { contrato: string; idOlt: string; estado: EstadoMapa; rx: number | null; lat: number; lng: number; naQueda?: string; pon?: string; bairro?: string; cto?: { nome: string; metros: number; registrada: boolean } }
 
 function Cartao({ s, fechar, abrirFicha }: { s: Selecao; fechar: () => void; abrirFicha: () => void }) {
   const nomes = useNomesClientes([s.contrato]);
@@ -61,6 +63,12 @@ function Cartao({ s, fechar, abrirFicha }: { s: Selecao; fechar: () => void; abr
       <div className="rmapa-cartao-estado">
         <i style={{ background: COR[s.estado] }} /> {ROTULO[s.estado]}{s.rx !== null ? ` · ${dbm(s.rx)}` : ""}
       </div>
+      {s.pon || s.bairro ? <div className="muted">{[s.bairro, s.pon].filter(Boolean).join(" · ")}</div> : null}
+      {s.cto ? (
+        <div className="muted" title={s.cto.registrada ? "A OLT tem essa ligação registrada" : "Estimada pela distância: a OLT não registra a CTO desse cliente"}>
+          CTO {s.cto.nome || "próxima"} · {Math.round(s.cto.metros)} m {s.cto.registrada ? "(registrada)" : "(estimada)"}
+        </div>
+      ) : null}
       {s.naQueda ? <Badge tone="crit">Na queda: {s.naQueda}</Badge> : null}
       <div className="rmapa-cartao-acoes">
         {s.idOlt ? <Button size="sm" onClick={abrirFicha}><RouterIcon size={14} /> Ficha da ONU</Button> : null}
@@ -72,6 +80,92 @@ function Cartao({ s, fechar, abrirFicha }: { s: Selecao; fechar: () => void; abr
           Copiar contrato
         </Button>
       </div>
+    </div>
+  );
+}
+
+const nomeCto = (c: CtoTupla) => c[4] || "sem nome";
+
+function veredito(metros: number) {
+  if (metros <= 120) return { tom: "ok" as const, texto: "Dentro do alcance da rede" };
+  if (metros <= 250) return { tom: "warn" as const, texto: "Dá para atender, com mais cabo" };
+  return { tom: "crit" as const, texto: "Longe da rede" };
+}
+
+/** Viabilidade: endereço ou clique no mapa -> CTOs mais próximas, distância e portas. */
+function PainelViabilidade({ ponto, ctos, pontos, aoEscolher, fechar }: {
+  ponto: [number, number] | null;
+  ctos: CtoTupla[];
+  pontos: PontoMapa[];
+  aoEscolher: (lat: number, lng: number) => void;
+  fechar: () => void;
+}) {
+  const [texto, setTexto] = useState("");
+  const [achados, setAchados] = useState<EnderecoEncontrado[]>([]);
+  const [erro, setErro] = useState("");
+  const [buscando, setBuscando] = useState(false);
+  const proximas = useMemo(() => (ponto ? ctosMaisProximas(ctos, ponto, 3) : []), [ctos, ponto]);
+  const buscar = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (texto.trim().length < 4) return;
+    setBuscando(true);
+    setErro("");
+    try {
+      const r = await buscarEnderecoMapa(texto);
+      setAchados(r);
+      if (!r.length) setErro("Endereço não encontrado. Tente com rua, número e cidade, ou clique no mapa.");
+      else if (r.length === 1) aoEscolher(r[0].lat, r[0].lng);
+    } catch (e) {
+      setErro(errorMessage(e));
+    } finally {
+      setBuscando(false);
+    }
+  };
+  const melhor = proximas[0];
+  const v = melhor ? veredito(melhor.metros) : null;
+  return (
+    <div className="rmapa-viab" role="dialog" aria-label="Viabilidade">
+      <button type="button" className="rmapa-cartao-fechar" aria-label="Fechar viabilidade" onClick={fechar}><X size={15} /></button>
+      <div className="rmapa-cartao-nome">Viabilidade</div>
+      <form className="rmapa-busca" onSubmit={buscar}>
+        <Search size={15} aria-hidden="true" />
+        <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Rua, número, cidade" aria-label="Endereço" />
+        <Button type="submit" size="sm" variant="soft" disabled={buscando}>{buscando ? "…" : "Buscar"}</Button>
+      </form>
+      <p className="muted rmapa-viab-dica">Ou clique no mapa no ponto do cliente. A busca de endereço usa o OpenStreetMap.</p>
+      {erro ? <p className="rmapa-aviso">{erro}</p> : null}
+      {achados.length > 1 ? (
+        <ul className="rmapa-viab-lista">
+          {achados.map((a, i) => (
+            <li key={i}><button type="button" onClick={() => { aoEscolher(a.lat, a.lng); setAchados([]); }}>{a.nome}</button></li>
+          ))}
+        </ul>
+      ) : null}
+      {v && melhor ? (
+        <>
+          <Badge tone={v.tom}>{v.texto}</Badge>
+          <ul className="rmapa-viab-ctos">
+            {proximas.map((p) => {
+              const portas = p.cto[2];
+              const ocup = p.cto[3] ?? 0;
+              const perto = clientesPerto(pontos, [p.cto[0], p.cto[1]]);
+              const cheia = portas ? perto >= portas : false;
+              return (
+                <li key={p.idx}>
+                  <strong>CTO {nomeCto(p.cto)}</strong> · {Math.round(p.metros)} m
+                  <div className="muted">
+                    {portas ? `${portas} portas` : "portas não informadas"}
+                    {ocup ? ` · ${ocup} registradas como ocupadas na OLT` : ""}
+                    {` · ${perto} ${perto === 1 ? "cliente" : "clientes"} num raio de 120 m`}
+                    {cheia ? " · pode estar cheia" : ""}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="muted rmapa-viab-dica">Distância em linha reta, sem considerar ruas e postes. A OLT quase não registra a ocupação das portas; os clientes por perto dão uma ideia de quantas estão em uso.</p>
+        </>
+      ) : ponto ? <p className="rmapa-aviso">Nenhuma CTO ativa por perto (2 km).</p> : null}
     </div>
   );
 }
@@ -117,6 +211,12 @@ export default function MapaRede() {
   const [ficha, setFicha] = useState<string | null>(null);
   const [busca, setBusca] = useState("");
   const [buscaErro, setBuscaErro] = useState("");
+  const [filtro, setFiltro] = useState<FiltroRede>(SEM_FILTRO);
+  const [ligar, setLigar] = useState(false);
+  const [verVisitas, setVerVisitas] = useState(false);
+  const [tecOcultos, setTecOcultos] = useState<Set<string>>(() => new Set());
+  const [viab, setViab] = useState(false);
+  const [pontoViab, setPontoViab] = useState<[number, number] | null>(null);
   const mapa = useRef<L.Map | null>(null);
   const svg = useMemo(() => L.svg({ padding: 0.3 }), []);
   const usuario = useSession((st) => st.user);
@@ -136,15 +236,65 @@ export default function MapaRede() {
     for (const qd of quedas) for (const p of qd.pontos) m.set(p[3], `${qd.olt} · PON ${qd.slotPon}`);
     return m;
   }, [quedas]);
+  const pons = d?.pons ?? [];
+  const bairros = d?.bairros ?? [];
+  const ctos = useMemo(() => d?.ctos ?? [], [d?.ctos]);
+  const filtrando = !!(filtro.olt || filtro.pon || filtro.bairro);
+  const pontosFiltrados = useMemo(
+    () => ((d?.pontos ?? []).filter((p) => !filtrando || passaNoFiltro(p, filtro, pons, bairros))),
+    [d?.pontos, filtro, filtrando, pons, bairros],
+  );
   const porEstado = useMemo(() => {
     const g = new Map<EstadoMapa, PontoMapa[]>();
-    for (const p of d?.pontos ?? []) {
+    for (const p of pontosFiltrados) {
       const e = estados[p[2]];
       if (!e) continue;
       (g.get(e) ?? g.set(e, []).get(e)!).push(p);
     }
     return g;
-  }, [d?.pontos, estados]);
+  }, [pontosFiltrados, estados]);
+  const contagemVista = useMemo(() => {
+    if (!filtrando) return d?.contagem;
+    const c = Object.fromEntries(estados.map((e) => [e, 0])) as Record<EstadoMapa, number>;
+    for (const p of pontosFiltrados) c[estados[p[2]]] += 1;
+    return c;
+  }, [filtrando, d?.contagem, estados, pontosFiltrados]);
+  const olts = useMemo(() => [...new Set(pons.map((x) => partesPon(x).olt))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })), [pons]);
+  const ponsDaOlt = useMemo(
+    () => [...new Set(pons.map(partesPon).filter((x) => !filtro.olt || x.olt === filtro.olt).map((x) => x.pon))].sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })),
+    [pons, filtro.olt],
+  );
+  const bairrosOrdenados = useMemo(() => [...bairros].sort((a, b) => a.localeCompare(b, "pt-BR")), [bairros]);
+  const grade = useMemo(() => montarGrade(ctos), [ctos]);
+  const ligacaoReal = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const [i, c] of d?.ligacoes ?? []) m.set(c, i);
+    return m;
+  }, [d?.ligacoes]);
+
+  const feed = useAgendaFeed("agenda", [today()], verVisitas);
+  const { visitas, semLocal: visitasSemLocal } = useMemo(() => visitasDoDia(feed.items as Array<Record<string, unknown>>), [feed.items]);
+  const coresTec = useMemo(() => coresDosTecnicos(visitas), [visitas]);
+  const tecnicos = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const v of visitas) c.set(v.tecnico, (c.get(v.tecnico) ?? 0) + 1);
+    return [...c.entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
+  }, [visitas]);
+  const visitasVisiveis = useMemo(() => (verVisitas ? visitas.filter((v) => !tecOcultos.has(v.tecnico)) : []), [verVisitas, visitas, tecOcultos]);
+
+  // Viabilidade: com o modo ligado, um clique no mapa escolhe o ponto.
+  useEffect(() => {
+    const m = mapa.current;
+    if (!viab || !m) return;
+    const aoClicar = (ev: L.LeafletMouseEvent) => setPontoViab([ev.latlng.lat, ev.latlng.lng]);
+    m.on("click", aoClicar);
+    m.getContainer().style.cursor = "crosshair";
+    return () => { m.off("click", aoClicar); m.getContainer().style.cursor = ""; };
+  }, [viab, q.isPending]);
+  const escolherPonto = (lat: number, lng: number) => {
+    setPontoViab([lat, lng]);
+    mapa.current?.flyTo([lat, lng], 17, { duration: 0.8 });
+  };
 
   const alternar = (e: EstadoMapa) =>
     setOcultos((s) => {
@@ -156,7 +306,18 @@ export default function MapaRede() {
 
   const selecionar = (p: PontoMapa) => {
     const estado = estados[p[2]];
-    setSel({ lat: p[0], lng: p[1], estado, contrato: p[3], idOlt: p[4], rx: p[5], naQueda: naQueda.get(p[3]) });
+    const registrada = ligacaoReal.get(p[3]);
+    const proxima = registrada === undefined ? ctoMaisProxima(ctos, grade, [p[0], p[1]]) : null;
+    const cto = registrada !== undefined && ctos[registrada]
+      ? { nome: ctos[registrada][4] ?? "", metros: distanciaM([p[0], p[1]], [ctos[registrada][0], ctos[registrada][1]]), registrada: true }
+      : proxima ? { nome: proxima.cto[4] ?? "", metros: proxima.metros, registrada: false } : undefined;
+    const pon = pons[p[6] ?? -1];
+    setSel({
+      lat: p[0], lng: p[1], estado, contrato: p[3], idOlt: p[4], rx: p[5], naQueda: naQueda.get(p[3]),
+      pon: pon ? `${partesPon(pon).olt} ${partesPon(pon).pon}` : undefined,
+      bairro: bairros[p[7] ?? -1],
+      cto,
+    });
   };
 
   const procurar = (ev: FormEvent) => {
@@ -204,6 +365,11 @@ export default function MapaRede() {
           </form>
           <label className="rede-mapa-sat" data-tour="rmapa-camadas"><input type="checkbox" checked={verCtos} onChange={(e) => setVerCtos(e.target.checked)} /> CTOs</label>
           <label className="rede-mapa-sat"><input type="checkbox" checked={satelite} onChange={(e) => setSatelite(e.target.checked)} /> Satélite</label>
+          <label className="rede-mapa-sat" title="Linha de cada cliente até a CTO (a registrada na OLT ou a mais próxima)"><input type="checkbox" checked={ligar} onChange={(e) => { setLigar(e.target.checked); if (e.target.checked) setVerCtos(true); }} /> <Spline size={13} /> Ligações</label>
+          <label className="rede-mapa-sat" data-tour="rmapa-visitas" title="Ordens de serviço de hoje, por técnico"><input type="checkbox" checked={verVisitas} onChange={(e) => setVerVisitas(e.target.checked)} /> <CalendarCheck size={13} /> Visitas de hoje</label>
+          <Button variant={viab ? "soft" : "ghost"} size="sm" data-tour="rmapa-viab" aria-pressed={viab} onClick={() => { setViab((v) => !v); setSel(null); }}>
+            <MapPinned size={15} /> Viabilidade
+          </Button>
           <Button variant="ghost" size="sm" data-tour="rmapa-tour" onClick={verApresentacao}>
             <Sparkles size={15} /> Como usar
           </Button>
@@ -212,6 +378,50 @@ export default function MapaRede() {
           </Button>
         </div>
         {buscaErro ? <p className="rmapa-aviso">{buscaErro}</p> : null}
+
+        <div className="rmapa-filtros" aria-label="Filtros do mapa" data-tour="rmapa-filtros">
+          <select value={filtro.olt} aria-label="OLT" onChange={(e) => setFiltro({ olt: e.target.value, pon: "", bairro: filtro.bairro })}>
+            <option value="">Todas as OLTs</option>
+            {olts.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+          <select value={filtro.pon} aria-label="PON" onChange={(e) => setFiltro({ ...filtro, pon: e.target.value })}>
+            <option value="">Todas as PONs</option>
+            {ponsDaOlt.map((o) => <option key={o} value={o}>PON {o}</option>)}
+          </select>
+          <select value={filtro.bairro} aria-label="Bairro" onChange={(e) => setFiltro({ ...filtro, bairro: e.target.value })}>
+            <option value="">Todos os bairros</option>
+            {bairrosOrdenados.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+          {filtrando ? (
+            <Button variant="ghost" size="sm" onClick={() => setFiltro(SEM_FILTRO)}><X size={14} /> Limpar filtros</Button>
+          ) : null}
+        </div>
+
+        {verVisitas ? (
+          <div className="rmapa-tecnicos" role="status">
+            <CalendarCheck size={15} />
+            {!feed.loaded ? <span>Buscando as visitas de hoje…</span> : !visitas.length ? <span>Nenhuma visita de hoje com localização{visitasSemLocal ? ` (${visitasSemLocal} sem coordenada)` : ""}.</span> : (
+              <>
+                <strong>{visitas.length} {visitas.length === 1 ? "visita" : "visitas"} hoje</strong>
+                {visitasSemLocal ? <span className="muted">· {visitasSemLocal} sem coordenada</span> : null}
+                <span className="rmapa-tecnicos-lista">
+                  {tecnicos.map(([nome, n]) => (
+                    <button
+                      key={nome}
+                      type="button"
+                      className={clsx("rmapa-filtro", tecOcultos.has(nome) && "desligado")}
+                      aria-pressed={!tecOcultos.has(nome)}
+                      title={tecOcultos.has(nome) ? "Mostrar no mapa" : "Esconder do mapa"}
+                      onClick={() => setTecOcultos((st) => { const n2 = new Set(st); if (n2.has(nome)) n2.delete(nome); else n2.add(nome); return n2; })}
+                    >
+                      <i style={{ background: coresTec.get(nome) }} /> {nome} <strong>{n}</strong>
+                    </button>
+                  ))}
+                </span>
+              </>
+            )}
+          </div>
+        ) : null}
 
         {loc?.rodando ? (
           <div className="rmapa-progresso" role="status">
@@ -249,15 +459,35 @@ export default function MapaRede() {
           <LeafletMap
             className="rmapa-mapa"
             satelite={satelite}
-            fitKey={d.pontos?.length ? "rede" : undefined}
-            deps={[porEstado, ocultos, verCtos, quedas, d.ctos]}
+            fitKey={d.pontos?.length ? `rede|${filtro.olt}|${filtro.pon}|${filtro.bairro}` : undefined}
+            deps={[porEstado, ocultos, verCtos, quedas, ctos, ligar, ligacaoReal, grade, visitasVisiveis, coresTec, pontoViab, viab, sel]}
             draw={(layer, m) => {
               mapa.current = m;
               const lats: number[] = [], lngs: number[] = [];
               if (verCtos) {
-                for (const c of d.ctos ?? []) {
+                for (const c of ctos) {
+                  if (c[5] === 1) continue; // projetada: ainda não existe na rua
                   L.circleMarker([c[0], c[1]], { radius: 2.5, color: "#3b4a63", weight: 1, fillColor: "#cbd5e1", fillOpacity: 0.9, interactive: false }).addTo(layer);
                 }
+              }
+              // Ligações: cliente -> CTO. Linha cheia = registrada na OLT; tracejada = a mais próxima (estimativa).
+              const linhaDe = (p: PontoMapa) => {
+                const reg = ligacaoReal.get(p[3]);
+                if (reg !== undefined && ctos[reg]) return { para: [ctos[reg][0], ctos[reg][1]] as [number, number], real: true };
+                const prox = ctoMaisProxima(ctos, grade, [p[0], p[1]]);
+                return prox ? { para: [prox.cto[0], prox.cto[1]] as [number, number], real: false } : null;
+              };
+              if (ligar) {
+                for (const e of ORDEM) {
+                  if (ocultos.has(e)) continue;
+                  for (const p of porEstado.get(e) ?? []) {
+                    const l = linhaDe(p);
+                    if (l) L.polyline([[p[0], p[1]], l.para], { color: l.real ? "#38bdf8" : "#64748b", weight: l.real ? 1.6 : 0.8, opacity: l.real ? 0.95 : 0.55, dashArray: l.real ? undefined : "3 4", interactive: false }).addTo(layer);
+                  }
+                }
+              } else if (sel) {
+                const l = linhaDe([sel.lat, sel.lng, 0, sel.contrato, "", null]);
+                if (l) L.polyline([[sel.lat, sel.lng], l.para], { color: l.real ? "#38bdf8" : "#94a3b8", weight: 2, dashArray: l.real ? undefined : "4 5", interactive: false }).addTo(layer);
               }
               for (const e of ORDEM) {
                 if (ocultos.has(e)) continue;
@@ -275,10 +505,31 @@ export default function MapaRede() {
                   L.circleMarker([p[0], p[1]], { renderer: svg, radius: 9, color: COR_QUEDA, weight: 2.5, fill: false, className: "rmapa-pulso", interactive: false }).addTo(layer);
                 }
               }
-              return enquadrar(lats, lngs);
+              // Visitas do dia: um alfinete por OS, na cor do técnico, com a inicial dele.
+              for (const v of visitasVisiveis) {
+                const cor = coresTec.get(v.tecnico) ?? "#2f6bff";
+                const detalhe = [v.hora && `Hora: ${v.hora}`, v.turno && `Turno: ${v.turno}`, v.status && `Status: ${v.status}`, v.endereco || v.bairro].filter(Boolean).map((x) => escapeHtml(x)).join("<br/>");
+                L.marker([v.lat, v.lng], { icon: pin(cor, v.tecnico.trim().charAt(0).toUpperCase(), 24), zIndexOffset: 800 })
+                  .bindPopup(`<strong>${escapeHtml(v.tecnico)}</strong><br/>${escapeHtml(v.cliente)}<br/>${detalhe}`)
+                  .addTo(layer);
+              }
+              // Viabilidade: o ponto escolhido, o círculo de 120 m e as 3 CTOs mais próximas.
+              if (viab && pontoViab) {
+                L.circle(pontoViab, { radius: 120, color: "#f59e0b", weight: 1.5, fillOpacity: 0.08, interactive: false }).addTo(layer);
+                L.marker(pontoViab, { icon: pin("#f59e0b", "★", 26), zIndexOffset: 1000, interactive: false }).addTo(layer);
+                ctosMaisProximas(ctos, pontoViab, 3).forEach((c, i) => {
+                  L.polyline([pontoViab, [c.cto[0], c.cto[1]]], { color: "#f59e0b", weight: i === 0 ? 2.5 : 1.5, dashArray: "5 5", interactive: false }).addTo(layer);
+                  L.circleMarker([c.cto[0], c.cto[1]], { radius: i === 0 ? 7 : 5, color: "#f59e0b", weight: 2, fillColor: "#fff", fillOpacity: 1, interactive: false }).addTo(layer);
+                });
+              }
+              // Com viabilidade ligada, o mapa não reenquadra sozinho a cada clique.
+              return viab && pontoViab ? null : enquadrar(lats, lngs);
             }}
           />
-          {sel ? (
+          {viab ? (
+            <PainelViabilidade ponto={pontoViab} ctos={ctos} pontos={d.pontos ?? []} aoEscolher={escolherPonto} fechar={() => { setViab(false); setPontoViab(null); }} />
+          ) : null}
+          {sel && !viab ? (
             <Cartao
               s={sel}
               fechar={() => setSel(null)}
@@ -297,13 +548,13 @@ export default function MapaRede() {
               onClick={() => alternar(e)}
               title={ocultos.has(e) ? "Mostrar no mapa" : "Esconder do mapa"}
             >
-              <i style={{ background: COR[e] }} /> {ROTULO[e]} <strong>{(d.contagem?.[e] ?? 0).toLocaleString("pt-BR")}</strong>
+              <i style={{ background: COR[e] }} /> {ROTULO[e]} <strong>{(contagemVista?.[e] ?? 0).toLocaleString("pt-BR")}</strong>
             </button>
           ))}
           {quedas.length ? <span className="rmapa-filtro estatico"><i className="anel" /> Queda agora</span> : null}
         </div>
         <p className="muted rmapa-rodape">
-          {(d.pontos?.length ?? 0).toLocaleString("pt-BR")} de {(d.clientes ?? 0).toLocaleString("pt-BR")} clientes no mapa
+          {pontosFiltrados.length.toLocaleString("pt-BR")} de {(d.clientes ?? 0).toLocaleString("pt-BR")} clientes no mapa{filtrando ? " (com filtro)" : ""}
           {d.semLocal ? ` · ${d.semLocal.toLocaleString("pt-BR")} sem localização no SGP${loc?.rodando ? " (ainda lendo)" : ""}` : ""}
           {` · sinal crítico a partir de ${d.limite ?? -27} dBm · atualizado ${haQuanto(d.atualizadoEm ?? null)}`}
         </p>

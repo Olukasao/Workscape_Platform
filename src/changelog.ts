@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.60",
+    data: "2026-12-15",
+    itens: [
+      "Mapa da Rede: filtros por OLT, PON e bairro, e linhas ligando cada cliente à CTO dele.",
+      "Mapa da Rede: botão Visitas de hoje mostra as ordens de serviço no mapa, por técnico.",
+      "Mapa da Rede: botão Viabilidade acha as CTOs mais próximas de um endereço ou ponto do mapa.",
+    ],
+  },
+  {
     versao: "0.7.59",
     data: "2026-12-15",
     itens: [

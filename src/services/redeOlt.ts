@@ -342,8 +342,10 @@ export function useFichaOnu(idOlt: string | null, dbm: number) {
 
 // ---- mapa da rede ----
 export type EstadoMapa = FaixaSinal | "semEnergia" | "loss";
-/** [lat, lng, índice em `estados`, contrato, idOlt, RX da ONU] */
-export type PontoMapa = [number, number, number, string, string, number | null];
+/** [lat, lng, índice em `estados`, contrato, idOlt, RX da ONU, índice em `pons`, índice em `bairros` (-1 = sem bairro)] */
+export type PontoMapa = [number, number, number, string, string, number | null, number?, number?];
+/** [lat, lng, portas, ocupadas registradas na OLT, nome, projetada (1) ou ativa (0)] — só lat/lng/portas vêm sempre. */
+export type CtoTupla = [number, number, number | null, number?, string?, number?];
 export interface MapaResposta {
   configurada: boolean;
   atualizadoEm?: string;
@@ -353,7 +355,12 @@ export interface MapaResposta {
   contagem?: Record<EstadoMapa, number>;
   clientes?: number;
   semLocal?: number;
-  ctos?: [number, number, number | null][];
+  ctos?: CtoTupla[];
+  /** Ligações CTO–cliente que a OLT registrou: [índice da CTO, contrato]. */
+  ligacoes?: [number, string][];
+  /** "OLT|slot/pon" e bairros, indexados pelos pontos. */
+  pons?: string[];
+  bairros?: string[];
   localizacao?: { rodando: boolean; feitos: number; total: number; falhas: number; conhecidos: number };
 }
 /** [lat, lng, 1 = sem energia / 0 = LOSS, contrato] */
@@ -388,4 +395,10 @@ export function useQuedasMapa(habilitado: boolean) {
     retry: 0,
     queryFn: async () => (await clients.chat.get<QuedasMapaResposta>("/integrations/olt/mapa/quedas", LONGO)).data,
   });
+}
+
+export interface EnderecoEncontrado { lat: number; lng: number; nome: string }
+/** Viabilidade: endereço digitado -> coordenadas. Só roda quando a pessoa busca. */
+export async function buscarEnderecoMapa(q: string) {
+  return (await clients.chat.get<{ itens: EnderecoEncontrado[] }>("/integrations/olt/mapa/endereco", { timeout: 20000, params: { q } })).data.itens;
 }
