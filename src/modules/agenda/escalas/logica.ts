@@ -5,19 +5,22 @@
 // o motor simula trocas de folga e de horário e só fica com as que baixam a nota.
 
 export type Grupo = "noc" | "rua";
-export type Tipo = "trabalho" | "folga" | "ferias" | "atestado";
+export type Tipo = "trabalho" | "folga" | "ferias" | "atestado" | "banco";
 export type TipoDiaSemana = "util" | "sab" | "dom";
 
 export interface Pessoa { id: number; nome: string; grupo: Grupo; entrada: string; saida: string }
 export interface DiaEscala { pessoaId: number; data: string; tipo: Tipo; entrada?: string | null; saida?: string | null; nota?: string | null }
 export interface Minimo { util: number; sab: number; dom: number }
 export interface Regras {
+  /** Duração de um dia de trabalho (para abater uma folga de banco de horas). */
+  jornadaMin: number;
   diasTrabalhoSemana: number;
   maxDiasSeguidos: number;
   noc: { inicio: string; fim: string; minimo: Minimo };
   rua: { minimo: Minimo };
 }
 export const REGRAS_PADRAO: Regras = {
+  jornadaMin: 480,
   diasTrabalhoSemana: 5,
   maxDiasSeguidos: 6,
   noc: { inicio: "08:00", fim: "22:00", minimo: { util: 1, sab: 1, dom: 1 } },
@@ -44,7 +47,7 @@ export const nomeDoDia = (s: string) => `${NOMES_DIA[diaDaSemana(s)]} ${s.slice(
 
 const minutos = (h: string) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-const FOLGA = new Set<Tipo>(["folga", "ferias", "atestado"]);
+const FOLGA = new Set<Tipo>(["folga", "ferias", "atestado", "banco"]);
 export const ehFolga = (t?: Tipo) => !!t && FOLGA.has(t);
 
 export function montarGrade(dias: DiaEscala[]): Grade {
@@ -438,7 +441,7 @@ export function resumoDasPessoas(pessoas: Pessoa[], g: Grade, mes: string): Resu
     const c = { trabalho: 0, folgas: 0, ferias: 0, atestados: 0 };
     for (const data of dias) {
       const t = ler(g, p.id, data)?.tipo;
-      if (t === "trabalho") c.trabalho += 1; else if (t === "folga") c.folgas += 1; else if (t === "ferias") c.ferias += 1; else if (t === "atestado") c.atestados += 1;
+      if (t === "trabalho") c.trabalho += 1; else if (t === "folga" || t === "banco") c.folgas += 1; else if (t === "ferias") c.ferias += 1; else if (t === "atestado") c.atestados += 1;
     }
     // algum sábado+domingo seguidos sem trabalhar?
     let completo = false;
@@ -481,4 +484,44 @@ export function comentarios(pessoas: Pessoa[], g: Grade, regras: Regras, mes: st
 /** Quem folga (ou está de férias/atestado) numa data. */
 export function quemFolga(pessoas: Pessoa[], g: Grade, data: string) {
   return pessoas.filter((p) => ehFolga(ler(g, p.id, data)?.tipo)).map((p) => ({ pessoa: p, tipo: ler(g, p.id, data)!.tipo }));
+}
+
+// ---------- horas extras ----------
+export interface Extra { id: number; pessoaId: number; data: string; minutos: number; destino: "pagar" | "banco"; motivo: string | null; lancadoPor?: string | null }
+export interface SaldoBanco { pessoaId: number; creditoMin: number; diasUsados: number }
+
+export const formatarMin = (min: number) => {
+  const sinal = min < 0 ? "-" : "";
+  const m = Math.abs(Math.round(min));
+  return `${sinal}${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, "0") : ""}`;
+};
+
+export interface ResumoExtras { pessoaId: number; totalMin: number; pagarMin: number; bancoMin: number; saldoBancoMin: number }
+/** Extras do mês por pessoa e saldo do banco de horas (créditos de sempre menos as folgas de banco já tiradas). */
+export function resumoDasExtras(pessoas: Pessoa[], extras: Extra[], banco: SaldoBanco[], regras: Regras, mes: string): ResumoExtras[] {
+  return pessoas.map((p) => {
+    const doMes = extras.filter((e) => e.pessoaId === p.id && e.data.startsWith(mes));
+    const pagarMin = doMes.filter((e) => e.destino === "pagar").reduce((s, e) => s + e.minutos, 0);
+    const bancoMin = doMes.filter((e) => e.destino === "banco").reduce((s, e) => s + e.minutos, 0);
+    const b = banco.find((x) => x.pessoaId === p.id);
+    return { pessoaId: p.id, totalMin: pagarMin + bancoMin, pagarMin, bancoMin, saldoBancoMin: (b?.creditoMin ?? 0) - (b?.diasUsados ?? 0) * regras.jornadaMin };
+  });
+}
+
+/** Observações sobre as horas extras do mês. */
+export function comentariosDeExtras(pessoas: Pessoa[], extras: Extra[], banco: SaldoBanco[], regras: Regras, mes: string): Comentario[] {
+  const out: Comentario[] = [];
+  const nome = (id: number) => pessoas.find((p) => p.id === id)?.nome ?? "Alguém";
+  const porDia = new Map<string, number>();
+  for (const e of extras.filter((x) => x.data.startsWith(mes))) porDia.set(`${e.pessoaId}|${e.data}`, (porDia.get(`${e.pessoaId}|${e.data}`) ?? 0) + e.minutos);
+  for (const [k, min] of porDia) {
+    if (min > 120) { const [id, data] = k.split("|"); out.push({ tom: "alerta", texto: `${nome(Number(id))} tem ${formatarMin(min)} de extra em ${nomeDoDia(data)}. O limite costuma ser 2 horas por dia; confirme com a contabilidade.` }); }
+  }
+  for (const r of resumoDasExtras(pessoas, extras, banco, regras, mes)) {
+    if (r.saldoBancoMin < 0) out.push({ tom: "alerta", texto: `${nome(r.pessoaId)} está com o banco de horas negativo (${formatarMin(r.saldoBancoMin)}): tirou mais folgas de banco do que horas lançadas.` });
+    else if (r.saldoBancoMin >= regras.jornadaMin * 2) out.push({ tom: "info", texto: `${nome(r.pessoaId)} acumula ${formatarMin(r.saldoBancoMin)} no banco de horas. Dá para planejar uma folga de banco.` });
+  }
+  const mais = [...resumoDasExtras(pessoas, extras, banco, regras, mes)].sort((a, b) => b.totalMin - a.totalMin)[0];
+  if (mais && mais.totalMin >= 600) out.push({ tom: "info", texto: `${nome(mais.pessoaId)} é quem mais fez extra no mês: ${formatarMin(mais.totalMin)}.` });
+  return out;
 }

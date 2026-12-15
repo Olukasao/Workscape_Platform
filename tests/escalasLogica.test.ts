@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   REGRAS_PADRAO, buracosDoNoc, comentarios, diasDoMes, gerarEscala, gradeParaLista, inicioDaSemana, montarGrade, nota, problemas, quemFolga,
-  resumoDasPessoas, somarDias, sugerir, tipoDoDia, type DiaEscala, type Pessoa, type Regras,
+  comentariosDeExtras, formatarMin, resumoDasExtras, resumoDasPessoas, somarDias, sugerir, tipoDoDia, type DiaEscala, type Extra, type Pessoa, type Regras,
 } from "../src/modules/agenda/escalas/logica";
 
 const noc: Pessoa[] = [
@@ -158,5 +158,36 @@ describe("nota rápida", () => {
     const solo = [noc[0]];
     const gs = montarGrade(torta.filter((d) => d.pessoaId === 1));
     expect(nota(solo, gs, regras, MES)).toBe(problemas(solo, gs, regras, MES).reduce((s, p) => s + p.peso, 0));
+  });
+});
+
+describe("horas extras e banco de horas", () => {
+  const extras: Extra[] = [
+    { id: 1, pessoaId: 1, data: "2026-12-10", minutos: 90, destino: "pagar", motivo: "queda" },
+    { id: 2, pessoaId: 1, data: "2026-12-12", minutos: 240, destino: "banco", motivo: null },
+    { id: 3, pessoaId: 1, data: "2026-11-30", minutos: 60, destino: "banco", motivo: null },
+    { id: 4, pessoaId: 2, data: "2026-12-10", minutos: 30, destino: "pagar", motivo: null },
+  ];
+  it("formata minutos", () => {
+    expect(formatarMin(90)).toBe("1h30");
+    expect(formatarMin(120)).toBe("2h");
+    expect(formatarMin(-480)).toBe("-8h");
+  });
+  it("soma o mês por destino e calcula o saldo do banco de sempre menos as folgas de banco", () => {
+    // créditos de sempre: 300 min no banco (já somados pelo servidor), 1 folga de banco usada (480 min)
+    const r = resumoDasExtras(noc, extras, [{ pessoaId: 1, creditoMin: 300, diasUsados: 1 }], regras, MES);
+    const ana = r.find((x) => x.pessoaId === 1)!;
+    expect(ana).toMatchObject({ pagarMin: 90, bancoMin: 240, totalMin: 330, saldoBancoMin: 300 - 480 });
+    expect(r.find((x) => x.pessoaId === 2)).toMatchObject({ totalMin: 30, saldoBancoMin: 0 });
+  });
+  it("avisa banco negativo e extra acima de 2h no dia", () => {
+    const c = comentariosDeExtras(noc, [{ id: 9, pessoaId: 3, data: "2026-12-11", minutos: 200, destino: "pagar", motivo: null }], [{ pessoaId: 1, creditoMin: 60, diasUsados: 1 }], regras, MES);
+    expect(c.some((x) => /2 horas por dia/.test(x.texto))).toBe(true);
+    expect(c.some((x) => /negativo/.test(x.texto))).toBe(true);
+  });
+  it("folga de banco de horas conta como folga na escala", () => {
+    const dias = gerarEscala(noc, [{ pessoaId: 1, data: "2026-12-16", tipo: "banco" }], regras, MES);
+    expect(dias.some((d) => d.pessoaId === 1 && d.data === "2026-12-16")).toBe(false);
+    expect(quemFolga(noc, montarGrade([{ pessoaId: 1, data: "2026-12-16", tipo: "banco" }]), "2026-12-16")).toHaveLength(1);
   });
 });

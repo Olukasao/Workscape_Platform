@@ -1,29 +1,29 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, CalendarCheck, ChevronLeft, ChevronRight, CheckCircle2, Eraser, Lightbulb, Settings2, Sparkles, UserPlus, Users, Wand2, X } from "lucide-react";
+import { AlertTriangle, CalendarCheck, Clock, ShieldCheck, Trash2, ChevronLeft, ChevronRight, CheckCircle2, Eraser, Lightbulb, Settings2, Sparkles, UserPlus, Users, Wand2, X } from "lucide-react";
 import { clsx } from "clsx";
 import { Button } from "../../../components/ui/button";
 import { Badge, EmptyState, Skeleton } from "../../../components/ui/primitives";
 import { errorMessage } from "../../../services/api";
 import { today, useAgendaFeed } from "../../../services/agenda";
 import {
-  useAdicionarPessoa, useEditarPessoa, useEscala, useRemoverPessoa, useSalvarDias, useSalvarRegras, type ItemDia,
+  useAdicionarPessoa, useApagarExtra, useEditarPessoa, useEscala, useLancarExtra, usePermissoes, useRemoverPessoa, useSalvarDias, useSalvarPermissoes, useSalvarRegras, type ItemDia,
 } from "./api";
 import {
-  comentarios, diaDaSemana, diasDoMes, escalados, gerarEscala, gradeParaLista, montarGrade, nomeDoDia, problemas, quemFolga, resumoDasPessoas,
+  comentarios, comentariosDeExtras, formatarMin, resumoDasExtras, type Extra, diaDaSemana, diasDoMes, escalados, gerarEscala, gradeParaLista, montarGrade, nomeDoDia, problemas, quemFolga, resumoDasPessoas,
   somarDias, sugerir, tipoDoDia, type DiaEscala, type Grade, type Grupo, type Pessoa, type Regras, type Sugestao, type Tipo,
 } from "./logica";
 
 const LETRA = ["D", "S", "T", "Q", "Q", "S", "S"];
 const GRUPOS: Array<[Grupo, string]> = [["noc", "NOC"], ["rua", "Técnicos de rua"]];
-const TIPOS: Array<[Tipo, string]> = [["trabalho", "Trabalho"], ["folga", "Folga"], ["ferias", "Férias"], ["atestado", "Atestado"]];
-const ROTULO_CELULA: Record<Tipo, string> = { trabalho: "", folga: "F", ferias: "Fé", atestado: "At" };
+const TIPOS: Array<[Tipo, string]> = [["trabalho", "Trabalho"], ["folga", "Folga"], ["ferias", "Férias"], ["atestado", "Atestado"], ["banco", "Banco de horas"]];
+const ROTULO_CELULA: Record<Tipo, string> = { trabalho: "", folga: "F", ferias: "Fé", atestado: "At", banco: "Bh" };
 
 const mesAtual = () => today().slice(0, 7);
 const somarMes = (mes: string, n: number) => { const d = new Date(`${mes}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
 const tituloMes = (mes: string) => new Date(`${mes}-01T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
 const hora = (h: string) => (h.endsWith(":00") ? `${Number(h.slice(0, 2))}h` : `${Number(h.slice(0, 2))}h${h.slice(3)}`);
 
-function Celula({ dia, pessoa, editavel, hoje, aoClicar }: { dia?: DiaEscala; pessoa: Pessoa; editavel: boolean; hoje: boolean; aoClicar: () => void }) {
+function Celula({ dia, pessoa, editavel, hoje, extraMin, aoClicar }: { dia?: DiaEscala; pessoa: Pessoa; editavel: boolean; hoje: boolean; extraMin: number; aoClicar: () => void }) {
   const tipo = dia?.tipo;
   const horarioProprio = tipo === "trabalho" && !!dia?.entrada;
   const entrada = dia?.entrada ?? pessoa.entrada;
@@ -36,15 +36,26 @@ function Celula({ dia, pessoa, editavel, hoje, aoClicar }: { dia?: DiaEscala; pe
         title={tipo === "trabalho" ? `Trabalha das ${dia?.entrada ?? pessoa.entrada} às ${dia?.saida ?? pessoa.saida}${dia?.nota ? ` · ${dia.nota}` : ""}` : tipo ? `${TIPOS.find((t) => t[0] === tipo)?.[1]}${dia?.nota ? ` · ${dia.nota}` : ""}` : "Sem marcação"}
       >
         {tipo === "trabalho" ? <>{hora(entrada)}{horarioProprio ? <i className="esc-ponto" /> : null}</> : tipo ? ROTULO_CELULA[tipo] : ""}
+        {extraMin > 0 ? <em className="esc-extra" title={`Hora extra: ${formatarMin(extraMin)}`}>+{formatarMin(extraMin)}</em> : null}
       </button>
     </td>
   );
 }
 
 /** Pequeno painel para marcar um dia (ou vários) de uma pessoa. */
-function EditorCelula({ pessoa, data, atual, fechar, salvar, ocupado }: {
-  pessoa: Pessoa; data: string; atual?: DiaEscala; fechar: () => void; salvar: (itens: ItemDia[]) => void; ocupado: boolean;
+function EditorCelula({ pessoa, data, atual, extras, fechar, salvar, ocupado }: {
+  pessoa: Pessoa; data: string; atual?: DiaEscala; extras: Extra[]; fechar: () => void; salvar: (itens: ItemDia[]) => void; ocupado: boolean;
 }) {
+  const lancar = useLancarExtra(), apagar = useApagarExtra();
+  const [horas, setHoras] = useState("1"), [minutosExtra, setMinutosExtra] = useState("0");
+  const [destino, setDestino] = useState<"pagar" | "banco">("pagar");
+  const [motivo, setMotivo] = useState("");
+  const [erroExtra, setErroExtra] = useState("");
+  const totalExtra = Math.max(0, Math.floor(Number(horas) || 0)) * 60 + Math.max(0, Math.floor(Number(minutosExtra) || 0));
+  const lancarExtra = async () => {
+    setErroExtra("");
+    try { await lancar.mutateAsync({ pessoaId: pessoa.id, data, minutos: totalExtra, destino, motivo: motivo.trim() || undefined }); setMotivo(""); } catch (e) { setErroExtra(errorMessage(e)); }
+  };
   const [tipo, setTipo] = useState<Tipo | "limpar">(atual?.tipo ?? "folga");
   const [ate, setAte] = useState(data);
   const [horario, setHorario] = useState(!!atual?.entrada);
@@ -81,6 +92,68 @@ function EditorCelula({ pessoa, data, atual, fechar, salvar, ocupado }: {
         <div className="esc-acoes">
           <Button variant="ghost" size="sm" onClick={fechar}>Cancelar</Button>
           <Button size="sm" disabled={ocupado} onClick={aplicar}>Salvar</Button>
+        </div>
+        <section className="esc-extras-form">
+          <h4><Clock size={14} /> Hora extra neste dia</h4>
+          {extras.map((e) => (
+            <div key={e.id} className="esc-extra-item">
+              <span><strong>{formatarMin(e.minutos)}</strong> · {e.destino === "banco" ? "banco de horas" : "a pagar"}{e.motivo ? ` · ${e.motivo}` : ""}{e.lancadoPor ? <small className="muted"> · {e.lancadoPor}</small> : null}</span>
+              <Button size="icon-sm" variant="ghost" aria-label="Apagar hora extra" onClick={() => void apagar.mutateAsync(e.id)}><Trash2 size={13} /></Button>
+            </div>
+          ))}
+          <div className="esc-linha">
+            <input type="number" min={0} max={12} value={horas} onChange={(e) => setHoras(e.target.value)} aria-label="Horas" /> h
+            <input type="number" min={0} max={59} value={minutosExtra} onChange={(e) => setMinutosExtra(e.target.value)} aria-label="Minutos" /> min
+            <select value={destino} onChange={(e) => setDestino(e.target.value as "pagar" | "banco")} aria-label="Destino da hora extra"><option value="pagar">A pagar</option><option value="banco">Banco de horas</option></select>
+          </div>
+          <input className="esc-nota" placeholder="Motivo (ex.: queda na rede, plantão)" maxLength={200} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          {erroExtra ? <p className="rmapa-aviso">{erroExtra}</p> : null}
+          <Button size="sm" variant="soft" disabled={totalExtra < 1 || lancar.isPending} onClick={() => void lancarExtra()}>Lançar {totalExtra ? formatarMin(totalExtra) : "hora extra"}</Button>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+/** Painel do administrador: por enquanto todos editam; aqui dá para restringir a algumas pessoas. */
+function PainelPermissoes({ fechar }: { fechar: () => void }) {
+  const q = usePermissoes(true);
+  const salvar = useSalvarPermissoes();
+  const [modo, setModo] = useState<"todos" | "lista" | null>(null);
+  const [ids, setIds] = useState<Set<number> | null>(null);
+  const [busca, setBusca] = useState("");
+  const [erro, setErro] = useState("");
+  const modoAtual = modo ?? q.data?.modo ?? "todos";
+  const idsAtuais = ids ?? new Set(q.data?.ids ?? []);
+  const lista = (q.data?.usuarios ?? []).filter((u) => `${u.nome} ${u.setor ?? ""}`.toLowerCase().includes(busca.toLowerCase()));
+  const alternar = (id: number) => { const n = new Set(idsAtuais); if (n.has(id)) n.delete(id); else n.add(id); setIds(n); };
+  return (
+    <div className="esc-modal-fundo" role="dialog" aria-label="Permissões da escala" onMouseDown={(e) => { if (e.target === e.currentTarget) fechar(); }}>
+      <div className="esc-modal">
+        <button type="button" className="esc-fechar" aria-label="Fechar" onClick={fechar}><X size={16} /></button>
+        <h3><ShieldCheck size={16} /> Quem pode editar a escala</h3>
+        <p className="muted">Todos sempre podem ver. Administradores sempre podem editar.</p>
+        {q.isPending ? <Skeleton lines={4} /> : q.isError ? <p className="rmapa-aviso">{errorMessage(q.error)}</p> : (
+          <>
+            <label className="esc-radio"><input type="radio" name="modo" checked={modoAtual === "todos"} onChange={() => setModo("todos")} /> <span><strong>Todos podem editar</strong> (como está hoje)</span></label>
+            <label className="esc-radio"><input type="radio" name="modo" checked={modoAtual === "lista"} onChange={() => setModo("lista")} /> <span><strong>Só as pessoas escolhidas</strong> (e administradores)</span></label>
+            {modoAtual === "lista" ? (
+              <>
+                <input placeholder="Buscar pessoa ou setor" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar pessoa" />
+                <div className="esc-usuarios">
+                  {lista.map((u) => (
+                    <label key={u.id}><input type="checkbox" checked={idsAtuais.has(u.id)} onChange={() => alternar(u.id)} /> {u.nome}{u.setor ? <small className="muted"> · {u.setor}</small> : null}</label>
+                  ))}
+                </div>
+                <p className="muted">{idsAtuais.size} {idsAtuais.size === 1 ? "pessoa escolhida" : "pessoas escolhidas"}.</p>
+              </>
+            ) : null}
+          </>
+        )}
+        {erro ? <p className="rmapa-aviso">{erro}</p> : null}
+        <div className="esc-acoes">
+          <Button variant="ghost" size="sm" onClick={fechar}>Cancelar</Button>
+          <Button size="sm" disabled={salvar.isPending || q.isPending} onClick={async () => { try { await salvar.mutateAsync({ modo: modoAtual, ids: [...idsAtuais] }); fechar(); } catch (e) { setErro(errorMessage(e)); } }}>Salvar</Button>
         </div>
       </div>
     </div>
@@ -167,6 +240,7 @@ function PainelRegras({ regras, fechar }: { regras: Regras; fechar: () => void }
           <div className="esc-form">
             <label>Dias de trabalho por semana <input type="number" min={1} max={7} value={r.diasTrabalhoSemana} onChange={(e) => setR({ ...r, diasTrabalhoSemana: num(e.target.value) })} /></label>
             <label>Máximo de dias seguidos <input type="number" min={1} max={14} value={r.maxDiasSeguidos} onChange={(e) => setR({ ...r, maxDiasSeguidos: num(e.target.value) })} /></label>
+            <label>Horas de um dia de trabalho <input type="number" min={1} max={12} value={Math.round(r.jornadaMin / 60)} onChange={(e) => setR({ ...r, jornadaMin: Math.min(12, Math.max(1, num(e.target.value))) * 60 })} /></label>
           </div>
           <p className="muted">5 dias de trabalho = escala 5x2 (duas folgas por semana).</p>
         </section>
@@ -220,6 +294,8 @@ export default function Escalas({ active }: { active: boolean }) {
   const [celula, setCelula] = useState<{ pessoa: Pessoa; data: string } | null>(null);
   const [pessoasAberto, setPessoasAberto] = useState(false);
   const [regrasAberto, setRegrasAberto] = useState(false);
+  const [permissoesAberto, setPermissoesAberto] = useState(false);
+  const apagarExtra = useApagarExtra();
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [todasSugestoes, setTodasSugestoes] = useState(false);
@@ -233,16 +309,24 @@ export default function Escalas({ active }: { active: boolean }) {
   const editavel = !!d?.podeEditar;
   const hoje = today();
 
+  const extras = useMemo(() => d?.extras ?? [], [d?.extras]);
+  const extraPorCelula = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const e of extras) m.set(`${e.pessoaId}|${e.data}`, (m.get(`${e.pessoaId}|${e.data}`) ?? 0) + e.minutos);
+    return m;
+  }, [extras]);
   const analise = useMemo(() => {
     if (!regras || !pessoas.length) return null;
     const lista = gradeParaLista(grade);
     return {
+      extras: resumoDasExtras(pessoas, extras, d?.banco ?? [], regras, mes),
+      comentariosExtras: comentariosDeExtras(pessoas, extras, d?.banco ?? [], regras, mes),
       alertas: problemas(pessoas, grade, regras, mes),
       sugestoes: sugerir(pessoas, lista, regras, mes),
       comentarios: comentarios(pessoas, grade, regras, mes),
       resumo: resumoDasPessoas(pessoas, grade, mes),
     };
-  }, [pessoas, grade, regras, mes]);
+  }, [pessoas, grade, regras, mes, extras, d?.banco]);
 
   const tecnicosDaAgenda = useMemo(() => [...new Set(feed.items.map((o) => String(o.tecnico || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")), [feed.items]);
 
@@ -282,8 +366,10 @@ export default function Escalas({ active }: { active: boolean }) {
             <Button size="sm" variant="ghost" onClick={limparMes} disabled={!pessoas.length}><Eraser size={14} /> Limpar mês</Button>
             <Button size="sm" variant="ghost" onClick={() => setPessoasAberto(true)}><Users size={14} /> Pessoas</Button>
             <Button size="sm" variant="ghost" onClick={() => setRegrasAberto(true)}><Settings2 size={14} /> Regras</Button>
+            {d.admin ? <Button size="sm" variant="ghost" onClick={() => setPermissoesAberto(true)}><ShieldCheck size={14} /> Permissões</Button> : null}
           </div>
         ) : <Badge tone="neutral">Só visualização</Badge>}
+        {!editavel && d.admin ? <Button size="sm" variant="ghost" onClick={() => setPermissoesAberto(true)}><ShieldCheck size={14} /> Permissões</Button> : null}
       </div>
       {erro ? <p className="rmapa-aviso">{erro}</p> : null}
       {aviso ? <p className="esc-aviso" role="status">{aviso}</p> : null}
@@ -311,7 +397,7 @@ export default function Escalas({ active }: { active: boolean }) {
                   const ps = pessoas.filter((p) => p.grupo === g);
                   if (!ps.length) return null;
                   return (
-                    <GrupoLinhas key={g} titulo={titulo} grupo={g} pessoas={ps} todas={pessoas} grade={grade} dias={dias} regras={regras} hoje={hoje} editavel={editavel} aoClicar={(pessoa, data) => setCelula({ pessoa, data })} />
+                    <GrupoLinhas key={g} titulo={titulo} grupo={g} pessoas={ps} todas={pessoas} grade={grade} extraPorCelula={extraPorCelula} dias={dias} regras={regras} hoje={hoje} editavel={editavel} aoClicar={(pessoa, data) => setCelula({ pessoa, data })} />
                   );
                 })}
               </tbody>
@@ -322,6 +408,8 @@ export default function Escalas({ active }: { active: boolean }) {
             <span className="esc-folga"><b>F</b> folga</span>
             <span className="esc-ferias"><b>Fé</b> férias</span>
             <span className="esc-atestado"><b>At</b> atestado</span>
+            <span className="esc-banco"><b>Bh</b> folga de banco de horas</span>
+            <span><em className="esc-extra">+2h</em> hora extra</span>
             <span><i className="esc-ponto" /> horário diferente do padrão</span>
           </div>
 
@@ -345,7 +433,7 @@ export default function Escalas({ active }: { active: boolean }) {
               </section>
               <section className="esc-card">
                 <h4><CheckCircle2 size={15} /> Comentários</h4>
-                {analise.comentarios.map((c, i) => <p key={i} className={`esc-coment esc-coment--${c.tom}`}>{c.texto}</p>)}
+                {[...analise.comentarios, ...analise.comentariosExtras].map((c, i) => <p key={i} className={`esc-coment esc-coment--${c.tom}`}>{c.texto}</p>)}
                 {analise.alertas.length ? (
                   <>
                     <h5>Alertas ({analise.alertas.length})</h5>
@@ -355,10 +443,27 @@ export default function Escalas({ active }: { active: boolean }) {
                 ) : null}
               </section>
               <section className="esc-card esc-card--larga">
+                <h4><Clock size={15} /> Horas extras de {tituloMes(mes)}</h4>
+                {extras.filter((e) => e.data.startsWith(mes)).length ? (
+                  <table className="esc-resumo">
+                    <thead><tr><th>Quando</th><th>Pessoa</th><th>Tempo</th><th>Destino</th><th>Motivo</th><th>Lançado por</th>{editavel ? <th /> : null}</tr></thead>
+                    <tbody>
+                      {extras.filter((e) => e.data.startsWith(mes)).map((e) => (
+                        <tr key={e.id}>
+                          <td>{nomeDoDia(e.data)}</td><td>{pessoas.find((p) => p.id === e.pessoaId)?.nome ?? "—"}</td><td>{formatarMin(e.minutos)}</td>
+                          <td>{e.destino === "banco" ? "Banco de horas" : "A pagar"}</td><td>{e.motivo ?? "—"}</td><td>{e.lancadoPor ?? "—"}</td>
+                          {editavel ? <td><Button size="icon-sm" variant="ghost" aria-label="Apagar hora extra" onClick={() => void apagarExtra.mutateAsync(e.id)}><Trash2 size={13} /></Button></td> : null}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : <p className="muted">Nenhuma hora extra lançada neste mês. Clique no dia da pessoa e use “Hora extra neste dia”.</p>}
+              </section>
+              <section className="esc-card esc-card--larga">
                 <h4>Resumo do mês</h4>
                 <table className="esc-resumo">
-                  <thead><tr><th>Pessoa</th><th>Trabalho</th><th>Folgas</th><th>Férias</th><th>Sábados</th><th>Domingos</th></tr></thead>
-                  <tbody>{analise.resumo.map((r) => <tr key={r.pessoa.id}><td>{r.pessoa.nome} <small className="muted">{r.pessoa.grupo === "noc" ? "NOC" : "rua"}</small></td><td>{r.trabalho}</td><td>{r.folgas}</td><td>{r.ferias + r.atestados}</td><td>{r.sabados}</td><td>{r.domingos}</td></tr>)}</tbody>
+                  <thead><tr><th>Pessoa</th><th>Trabalho</th><th>Folgas</th><th>Férias</th><th>Sábados</th><th>Domingos</th><th>Extras</th><th>Banco de horas</th></tr></thead>
+                  <tbody>{analise.resumo.map((r) => <tr key={r.pessoa.id}><td>{r.pessoa.nome} <small className="muted">{r.pessoa.grupo === "noc" ? "NOC" : "rua"}</small></td><td>{r.trabalho}</td><td>{r.folgas}</td><td>{r.ferias + r.atestados}</td><td>{r.sabados}</td><td>{r.domingos}</td>{(() => { const x = analise.extras.find((e) => e.pessoaId === r.pessoa.id); return <><td title={x ? `A pagar ${formatarMin(x.pagarMin)} · banco ${formatarMin(x.bancoMin)}` : ""}>{x && x.totalMin ? formatarMin(x.totalMin) : "—"}</td><td className={x && x.saldoBancoMin < 0 ? "esc-neg" : ""}>{x && (x.saldoBancoMin || x.bancoMin) ? formatarMin(x.saldoBancoMin) : "—"}</td></>; })()}</tr>)}</tbody>
                 </table>
               </section>
             </div>
@@ -366,15 +471,16 @@ export default function Escalas({ active }: { active: boolean }) {
         </>
       )}
 
-      {celula ? <EditorCelula pessoa={celula.pessoa} data={celula.data} atual={grade.get(celula.pessoa.id)?.get(celula.data)} fechar={() => setCelula(null)} salvar={(i) => void gravar(i)} ocupado={salvarDias.isPending} /> : null}
+      {celula ? <EditorCelula pessoa={celula.pessoa} data={celula.data} atual={grade.get(celula.pessoa.id)?.get(celula.data)} extras={extras.filter((e) => e.pessoaId === celula.pessoa.id && e.data === celula.data)} fechar={() => setCelula(null)} salvar={(i) => void gravar(i)} ocupado={salvarDias.isPending} /> : null}
       {pessoasAberto ? <PainelPessoas pessoas={pessoas} sugeridos={tecnicosDaAgenda} fechar={() => setPessoasAberto(false)} /> : null}
       {regrasAberto ? <PainelRegras regras={regras} fechar={() => setRegrasAberto(false)} /> : null}
+      {permissoesAberto ? <PainelPermissoes fechar={() => setPermissoesAberto(false)} /> : null}
     </div>
   );
 }
 
-function GrupoLinhas({ titulo, grupo, pessoas, todas, grade, dias, regras, hoje, editavel, aoClicar }: {
-  titulo: string; grupo: Grupo; pessoas: Pessoa[]; todas: Pessoa[]; grade: Grade; dias: string[]; regras: Regras; hoje: string; editavel: boolean; aoClicar: (p: Pessoa, data: string) => void;
+function GrupoLinhas({ titulo, grupo, pessoas, todas, grade, extraPorCelula, dias, regras, hoje, editavel, aoClicar }: {
+  titulo: string; grupo: Grupo; pessoas: Pessoa[]; todas: Pessoa[]; grade: Grade; extraPorCelula: Map<string, number>; dias: string[]; regras: Regras; hoje: string; editavel: boolean; aoClicar: (p: Pessoa, data: string) => void;
 }) {
   return (
     <>
@@ -382,7 +488,7 @@ function GrupoLinhas({ titulo, grupo, pessoas, todas, grade, dias, regras, hoje,
       {pessoas.map((p) => (
         <tr key={p.id}>
           <th className="esc-nome-col" scope="row">{p.nome}<small>{p.entrada}–{p.saida}</small></th>
-          {dias.map((dia) => <Celula key={dia} dia={grade.get(p.id)?.get(dia)} pessoa={p} editavel={editavel} hoje={dia === hoje} aoClicar={() => aoClicar(p, dia)} />)}
+          {dias.map((dia) => <Celula key={dia} dia={grade.get(p.id)?.get(dia)} pessoa={p} editavel={editavel} hoje={dia === hoje} extraMin={extraPorCelula.get(`${p.id}|${dia}`) ?? 0} aoClicar={() => aoClicar(p, dia)} />)}
         </tr>
       ))}
       <tr className="esc-total">

@@ -4,12 +4,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { clients } from "../../../services/api";
 import { socket } from "../../../services/socket";
-import type { DiaEscala, Grupo, Pessoa, Regras } from "./logica";
+import type { DiaEscala, Extra, Grupo, Pessoa, Regras, SaldoBanco } from "./logica";
 
 const api = clients.chat;
 const BASE = "/escalas";
 
-export interface EscalaMes { mes: string; pessoas: Pessoa[]; dias: DiaEscala[]; regras: Regras; podeEditar: boolean }
+export interface EscalaMes { mes: string; pessoas: Pessoa[]; dias: DiaEscala[]; extras: Extra[]; banco: SaldoBanco[]; regras: Regras; podeEditar: boolean; admin: boolean }
+export interface ExtraEntrada { pessoaId: number; data: string; minutos: number; destino: "pagar" | "banco"; motivo?: string }
+export interface Permissoes { modo: "todos" | "lista"; ids: number[] }
 export interface PessoaEntrada { nome: string; grupo: Grupo; entrada: string; saida: string }
 
 /** A aba só existe quando o servidor diz que está ligada (chave WORKSCAPE_ESCALAS_ENABLED); desligada, ele responde 404. */
@@ -18,9 +20,9 @@ export function useEscalasStatus() {
     queryKey: ["escalas", "status"],
     queryFn: async () => {
       try {
-        return (await api.get<{ enabled: boolean; podeEditar: boolean }>(`${BASE}/status`)).data;
+        return (await api.get<{ enabled: boolean; podeEditar: boolean; admin: boolean }>(`${BASE}/status`)).data;
       } catch (e) {
-        if (axios.isAxiosError(e) && (e.response?.status === 404 || e.response?.status === 503)) return { enabled: false, podeEditar: false };
+        if (axios.isAxiosError(e) && (e.response?.status === 404 || e.response?.status === 503)) return { enabled: false, podeEditar: false, admin: false };
         throw e;
       }
     },
@@ -60,3 +62,21 @@ export const useAdicionarPessoa = () => useMut(async (p: PessoaEntrada) => (awai
 export const useEditarPessoa = () => useMut(async (p: PessoaEntrada & { id: number }) => (await api.put(`${BASE}/pessoas/${p.id}`, p)).data);
 export const useRemoverPessoa = () => useMut(async (id: number) => (await api.delete(`${BASE}/pessoas/${id}`)).data);
 export const useSalvarRegras = () => useMut(async (r: Regras) => (await api.put(`${BASE}/regras`, r)).data);
+export const useLancarExtra = () => useMut(async (x: ExtraEntrada) => (await api.post(`${BASE}/extras`, x)).data);
+export const useApagarExtra = () => useMut(async (id: number) => (await api.delete(`${BASE}/extras/${id}`)).data);
+
+/** Painel do administrador: quem pode editar a escala. */
+export function usePermissoes(ativo: boolean) {
+  return useQuery({
+    queryKey: ["escalas", "permissoes"],
+    enabled: ativo,
+    queryFn: async () => (await api.get<Permissoes & { usuarios: Array<{ id: number; nome: string; setor: string | null }> }>(`${BASE}/permissoes`)).data,
+  });
+}
+export function useSalvarPermissoes() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (p: Permissoes) => (await api.put<Permissoes>(`${BASE}/permissoes`, p)).data,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["escalas"] }); },
+  });
+}
