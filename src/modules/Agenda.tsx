@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
   Search,
@@ -49,13 +50,15 @@ import AgendaWeb from "./agenda/AgendaWeb";
 import MapaChamados from "./agenda/MapaChamados";
 import HistoricoAcoes from "./agenda/HistoricoAcoes";
 import CalendarioColaborativo from "./agenda/CalendarioColaborativo";
+import Escalas from "./agenda/escalas/Escalas";
+import { useEscalasStatus } from "./agenda/escalas/api";
 import NotasDoDia, { AvisosCalendario } from "./agenda/calendario/NotasDoDia";
 import { useCalendarioStatus } from "./agenda/calendario/api";
 import GerenciarAgenda, { type Tecnico } from "./agenda/GerenciarAgenda";
 import AgendaInterativa, { INICIO_AGENDA, TIPOS_BLOQUEIO, inicioPeloClique, type Popup } from "./agenda/AgendaInterativa";
 
-type Aba = "instalacao" | "financeira" | "tecnica" | "rota" | "mapa" | "calendario" | "historico";
-const ABAS: Aba[] = ["tecnica", "instalacao", "financeira", "rota", "mapa", "calendario", "historico"];
+type Aba = "instalacao" | "financeira" | "tecnica" | "rota" | "mapa" | "calendario" | "escalas" | "historico";
+const ABAS: Aba[] = ["tecnica", "instalacao", "financeira", "rota", "mapa", "calendario", "escalas", "historico"];
 interface Absence {
   id?: number;
   ref?: string;
@@ -127,6 +130,7 @@ export default function Agenda({
   const [visitadas, setVisitadas] = useState<Set<Aba>>(() => new Set(["tecnica"]));
   // Calendário colaborativo (Workscape Pulse): a aba só existe se o servidor disser que está ligado.
   const calendarioLigado = !!useCalendarioStatus().data?.enabled;
+  const escalasLigado = !!useEscalasStatus().data?.enabled;
   const setAba = (a: Aba) => {
     setAbaState(a);
     setTechnician("");
@@ -502,9 +506,10 @@ export default function Agenda({
             ["rota", "Coordenador de Rota", Navigation],
             ["mapa", "Mapa de Chamados", MapPin],
             ["calendario", "Calendário", NotebookPen],
+            ["escalas", "Escalas", CalendarClock],
             ["historico", "Histórico de Ações", History],
           ] as const
-        ).filter(([id]) => id !== "calendario" || calendarioLigado).map(([id, label, Icon]) => (
+        ).filter(([id]) => (id !== "calendario" || calendarioLigado) && (id !== "escalas" || escalasLigado)).map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
@@ -536,6 +541,11 @@ export default function Agenda({
       {calendarioLigado && visitadas.has("calendario") ? (
         <div hidden={aba !== "calendario"}>
           <CalendarioColaborativo date={date} setDate={setDate} active={pageActive && aba === "calendario"} />
+        </div>
+      ) : null}
+      {escalasLigado && visitadas.has("escalas") ? (
+        <div hidden={aba !== "escalas"}>
+          <Escalas active={pageActive && aba === "escalas"} />
         </div>
       ) : null}
       {calendarioLigado ? <AvisosCalendario /> : null}
