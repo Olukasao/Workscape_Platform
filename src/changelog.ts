@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.65",
+    data: "2026-12-15",
+    itens: [
+      "Escala: botão Preencher com trabalho marca os dias em branco do mês como trabalho. Depois é só clicar nos dias para encaixar as folgas.",
+    ],
+  },
+  {
     versao: "0.7.64",
     data: "2026-12-15",
     itens: [
