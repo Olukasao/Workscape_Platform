@@ -18,8 +18,9 @@ export interface Regras {
   jornadaMin: number;
   diasTrabalhoSemana: number;
   maxDiasSeguidos: number;
-  noc: { inicio: string; fim: string; minimo: Minimo };
-  rua: { minimo: Minimo };
+  /** `porDia`: mínimo de cada dia da semana (0=domingo ... 6=sábado); onde for nulo vale o `minimo` do tipo de dia. */
+  noc: { inicio: string; fim: string; minimo: Minimo; porDia?: Array<number | null> };
+  rua: { minimo: Minimo; porDia?: Array<number | null> };
   /** Conferir se o NOC cobre a janela de horas. O foco da escala é o dia da semana, então começa desligado. */
   conferirHorarios?: boolean;
 }
@@ -74,7 +75,13 @@ export function faixaDe(p: Pessoa, d?: DiaEscala): [number, number] {
 }
 
 // ---------- cobertura ----------
-function minimoDoDia(regras: Regras, grupo: Grupo, data: string) { return regras[grupo].minimo[tipoDoDia(data)]; }
+/** Mínimo de gente de um grupo num dia da semana (0=domingo ... 6=sábado): o específico do dia, se houver, ou o do tipo de dia. */
+export function minimoNoDiaSemana(regras: Regras, grupo: Grupo, dow: number): number {
+  const esp = regras[grupo].porDia?.[dow];
+  if (typeof esp === "number") return esp;
+  return regras[grupo].minimo[dow === 0 ? "dom" : dow === 6 ? "sab" : "util"];
+}
+function minimoDoDia(regras: Regras, grupo: Grupo, data: string) { return minimoNoDiaSemana(regras, grupo, diaDaSemana(data)); }
 
 /** Quem está trabalhando no dia, num grupo. */
 export function escalados(pessoas: Pessoa[], g: Grade, grupo: Grupo, data: string) {
@@ -196,6 +203,7 @@ export function nota(pessoas: Pessoa[], g: Grade, regras: Regras, mes: string) {
   for (const p of pessoas) fds.set(p.id, [0, 0]);
   for (let i = 0; i < dias.length; i++) {
     const data = dias[i], tipo = tipos[i];
+    const dow = diaDaSemana(data), minNoc = minimoNoDiaSemana(regras, "noc", dow), minRua = minimoNoDiaSemana(regras, "rua", dow);
     let planejado = false, nNoc = 0, nRua = 0;
     const faixas: Array<[number, number]> = [];
     for (const p of pessoas) {
@@ -207,9 +215,9 @@ export function nota(pessoas: Pessoa[], g: Grade, regras: Regras, mes: string) {
       if (tipo !== "util") fds.get(p.id)![tipo === "sab" ? 0 : 1] += 1;
     }
     if (!planejado) continue;
-    if (temGrupo.noc && nNoc < regras.noc.minimo[tipo]) total += (regras.noc.minimo[tipo] - nNoc) * 100;
-    if (temGrupo.rua && nRua < regras.rua.minimo[tipo]) total += (regras.rua.minimo[tipo] - nRua) * 100;
-    if (regras.conferirHorarios && regras.noc.minimo[tipo] > 0) {
+    if (temGrupo.noc && nNoc < minNoc) total += (minNoc - nNoc) * 100;
+    if (temGrupo.rua && nRua < minRua) total += (minRua - nRua) * 100;
+    if (regras.conferirHorarios && minNoc > 0) {
       const ini = minutos(regras.noc.inicio), fim = minutos(regras.noc.fim);
       faixas.sort((a, b) => a[0] - b[0]);
       let cursor = ini;
@@ -281,7 +289,7 @@ export function sugerirModelo(pessoas: Pessoa[], grupo: Grupo, regras: Regras, i
       for (const c of combinacoes(DIA_DA_SEMANA_SEG_DOM, folgasPorSemana)) {
         let custo = 0;
         for (const d of c) {
-          const min = regras[grupo].minimo[d === 0 ? "dom" : d === 6 ? "sab" : "util"];
+          const min = minimoNoDiaSemana(regras, grupo, d);
           if (ps.length - folgaNoDia[d] - 1 < min) custo += 1000;
           custo += folgaNoDia[d] * 10;
           if (d === 0 || d === 6) custo += (fdsFolga.get(p.id) ?? 0) * 6;
@@ -309,7 +317,7 @@ export function coberturaPorDiaDaSemana(pessoas: Pessoa[], grupo: Grupo, regras:
       for (const p of ps) { const t = trabalha(p, data); if (t !== undefined) conhecido = true; if (t) n += 1; }
       if (conhecido) contagens.push(n);
     }
-    return { dia, min: contagens.length ? Math.min(...contagens) : 0, max: contagens.length ? Math.max(...contagens) : 0, exigido: regras[grupo].minimo[dia === 0 ? "dom" : dia === 6 ? "sab" : "util"] };
+    return { dia, min: contagens.length ? Math.min(...contagens) : 0, max: contagens.length ? Math.max(...contagens) : 0, exigido: minimoNoDiaSemana(regras, grupo, dia) };
   });
 }
 /** Cobertura pelo modelo semanal (as próximas 12 semanas cobrem qualquer rodízio de 1 a 4). */
@@ -624,4 +632,41 @@ export function comentariosDeExtras(pessoas: Pessoa[], extras: Extra[], banco: S
   const mais = [...resumoDasExtras(pessoas, extras, banco, regras, mes)].sort((a, b) => b.totalMin - a.totalMin)[0];
   if (mais && mais.totalMin >= 600) out.push({ tom: "info", texto: `${nome(mais.pessoaId)} é quem mais fez extra no mês: ${formatarMin(mais.totalMin)}.` });
   return out;
+}
+
+// ---------- demanda (histórico da Agenda) ----------
+export interface OsDia { data: string; total: number }
+export interface DemandaDia { dia: number; dias: number; media: number; max: number; necessarios: number }
+
+const mediana = (v: number[]) => { const o = [...v].sort((a, b) => a - b); const m = Math.floor(o.length / 2); return o.length ? (o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2) : 0; };
+
+/**
+ * Quantas ordens de serviço um técnico costuma atender por dia de trabalho: pega o total de cada técnico no período
+ * (ignorando quem apareceu pouco, como cobertura de férias) e divide pelos dias de trabalho de uma escala 5x2.
+ */
+export function capacidadePorTecnico(totaisPorTecnico: number[], semanas: number, diasPorSemana = 5): number {
+  const maior = Math.max(0, ...totaisPorTecnico);
+  const ativos = totaisPorTecnico.filter((t) => t >= maior * 0.4 && t > 0);
+  if (!ativos.length || semanas <= 0) return 0;
+  return Math.round((mediana(ativos) / (semanas * diasPorSemana)) * 10) / 10;
+}
+
+/** Demanda por dia da semana (segunda a domingo): média e pico de OS e quantos técnicos isso pede, dada a capacidade de cada um. */
+export function demandaPorDiaDaSemana(osPorDia: OsDia[], datas: string[], capacidade: number): DemandaDia[] {
+  const total = new Map(osPorDia.map((o) => [o.data, o.total]));
+  return DIA_DA_SEMANA_SEG_DOM.map((dia) => {
+    const dias = datas.filter((d) => diaDaSemana(d) === dia).map((d) => total.get(d) ?? 0);
+    const media = dias.length ? dias.reduce((a, b) => a + b, 0) / dias.length : 0;
+    return { dia, dias: dias.length, media: Math.round(media * 10) / 10, max: Math.max(0, ...dias), necessarios: media > 0 && capacidade > 0 ? Math.ceil(media / capacidade - 1e-9) : 0 };
+  });
+}
+
+export interface FuroDia { dia: number; necessarios: number; escalados: number; furo: number }
+/** Compara quantos técnicos o dia da semana pede com o menor número escalado nele (furo = o que falta). */
+export function furosPorDiaDaSemana(demanda: DemandaDia[], cobertura: CoberturaDia[]): FuroDia[] {
+  return demanda.map((d) => {
+    const c = cobertura.find((x) => x.dia === d.dia);
+    const escalados = c && c.max > 0 ? c.min : 0;
+    return { dia: d.dia, necessarios: d.necessarios, escalados, furo: Math.max(0, d.necessarios - escalados) };
+  });
 }

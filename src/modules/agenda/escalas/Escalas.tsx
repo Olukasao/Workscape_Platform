@@ -5,11 +5,12 @@ import { Button } from "../../../components/ui/button";
 import { Badge, EmptyState, Skeleton } from "../../../components/ui/primitives";
 import { errorMessage } from "../../../services/api";
 import { today, useAgendaFeed, useInstallationFeed } from "../../../services/agenda";
+import { useDemandaHistorico, type DemandaEquipe } from "./demanda";
 import {
   useAdicionarPessoa, useApagarExtra, useEditarPessoa, useEscala, useLancarExtra, usePermissoes, useRemoverPessoa, useSalvarDias, useSalvarPermissoes, useSalvarRegras, type ItemDia,
 } from "./api";
 import {
-  coberturaDaGrade, coberturaDoModelo, comentarios, comentariosDeExtras, formatarMin, sugerirModelo, DIAS_SEMANA_CURTO, DIA_DA_SEMANA_SEG_DOM, inicioDaSemana, type Padrao, resumoDasExtras, type Extra, diaDaSemana, diasDoMes, escalados, gerarEscala, gradeParaLista, montarGrade, nomeDoDia, problemas, quemFolga, resumoDasPessoas,
+  coberturaDaGrade, coberturaDoModelo, demandaPorDiaDaSemana, furosPorDiaDaSemana, comentarios, comentariosDeExtras, formatarMin, sugerirModelo, DIAS_SEMANA_CURTO, DIA_DA_SEMANA_SEG_DOM, inicioDaSemana, NOMES_DIA, type Padrao, resumoDasExtras, type Extra, diaDaSemana, diasDoMes, escalados, gerarEscala, gradeParaLista, montarGrade, nomeDoDia, problemas, quemFolga, resumoDasPessoas,
   somarDias, sugerir, tipoDoDia, type DiaEscala, type Grade, type Grupo, type Pessoa, type Regras, type Sugestao, type Tipo,
 } from "./logica";
 
@@ -112,6 +113,74 @@ function EditorCelula({ pessoa, data, atual, extras, fechar, salvar, ocupado }: 
         </section>
       </div>
     </div>
+  );
+}
+
+/** Demanda real da Agenda (últimas 4 semanas) contra quem está escalado em cada dia da semana: mostra o furo e sugere o mínimo. */
+function PainelDemanda({ pessoas, grade, regras, mes, editavel }: { pessoas: Pessoa[]; grade: Grade; regras: Regras; mes: string; editavel: boolean }) {
+  const [ligado, setLigado] = useState(false);
+  const q = useDemandaHistorico(ligado);
+  const salvar = useSalvarRegras();
+  const [cap, setCap] = useState<Record<string, string>>(() => { try { return JSON.parse(localStorage.getItem("escala:capacidade") || "{}"); } catch { return {}; } });
+  const [aviso, setAviso] = useState("");
+  const mudarCap = (eq: string, v: string) => { const n = { ...cap, [eq]: v }; setCap(n); try { localStorage.setItem("escala:capacidade", JSON.stringify(n)); } catch { /* sem armazenamento */ } };
+  const equipes = [["manutencao", "Técnicos (manutenção)"], ["instalacao", "Técnicos instalação"]] as const;
+  const calcular = (eq: "manutencao" | "instalacao") => {
+    const d = q.data?.[eq] as DemandaEquipe;
+    const capacidade = Number(cap[eq]) > 0 ? Number(cap[eq]) : d.capacidade;
+    const ps = pessoas.filter((p) => p.grupo === "rua" && (eq === "instalacao" ? p.equipe === "instalacao" : p.equipe !== "instalacao"));
+    const demanda = demandaPorDiaDaSemana(d.osPorDia, q.data!.datas, capacidade);
+    const cobertura = coberturaDaGrade(ps, grade, "rua", regras, mes);
+    const planejado = cobertura.some((c) => c.max > 0);
+    const pede = demanda.reduce((a, x) => a + x.necessarios, 0), da = ps.length * regras.diasTrabalhoSemana;
+    return { d, capacidade, demanda, cobertura, planejado, furos: furosPorDiaDaSemana(demanda, cobertura), pede, da, pessoas: ps.length };
+  };
+  const aplicar = async (res: Array<ReturnType<typeof calcular>>) => {
+    const porDia: Array<number | null> = Array.from({ length: 7 }, (_, dow) => res.reduce((a, r) => a + (r.demanda.find((x) => x.dia === dow)?.necessarios ?? 0), 0));
+    try { await salvar.mutateAsync({ ...regras, rua: { ...regras.rua, porDia } }); setAviso("Mínimos por dia da semana atualizados nas Regras."); } catch (e) { setAviso(errorMessage(e)); }
+  };
+  if (!ligado) return (
+    <section className="esc-card esc-card--larga" data-tour="esc-demanda">
+      <h4>Demanda e furos</h4>
+      <p className="muted">Lê as ordens de serviço das últimas 4 semanas na Agenda e mostra quantos técnicos cada dia da semana pede, e quantos faltam na escala.</p>
+      <Button size="sm" variant="soft" onClick={() => setLigado(true)}>Calcular com o histórico da Agenda</Button>
+    </section>
+  );
+  if (q.isPending) return <section className="esc-card esc-card--larga"><h4>Demanda e furos</h4><Skeleton lines={3} /><p className="muted">Lendo as últimas 4 semanas da Agenda. Pode levar alguns segundos.</p></section>;
+  if (q.isError || !q.data) return <section className="esc-card esc-card--larga"><h4>Demanda e furos</h4><p className="rmapa-aviso">{errorMessage(q.error)}</p><Button size="sm" variant="ghost" onClick={() => void q.refetch()}>Tentar de novo</Button></section>;
+  const res = equipes.map(([eq]) => calcular(eq));
+  const maior = res.flatMap((r, i) => r.planejado ? r.furos.filter((f) => f.furo > 0).map((f) => ({ ...f, equipe: equipes[i][1] })) : []).sort((a, b) => b.furo - a.furo)[0];
+  const periodo = `${q.data.de.split("-").reverse().join("/")} a ${q.data.ate.split("-").reverse().join("/")}`;
+  return (
+    <section className="esc-card esc-card--larga" data-tour="esc-demanda">
+      <h4>Demanda e furos <small className="muted">Agenda de {periodo}</small></h4>
+      {equipes.map(([eq, nome], i) => {
+        const r = res[i];
+        return (
+          <div key={eq} className="esc-demanda-bloco">
+            <h5>{nome} <small className="muted">{r.d.totalOs} OS · {r.d.tecnicos} técnicos no período</small></h5>
+            <label className="esc-cap">OS que um técnico atende por dia: <input type="number" min={0.5} step={0.5} value={cap[eq] ?? ""} placeholder={String(r.capacidade || "")} onChange={(e) => mudarCap(eq, e.target.value)} aria-label={`OS por técnico por dia, ${nome}`} /> <small className="muted">{cap[eq] ? "valor seu" : "estimado pelo histórico"}</small></label>
+            <p className={r.pede > r.da ? "esc-aviso-vermelho" : "muted"}>
+              Na semana, a demanda pede {r.pede} dias de técnico; {r.pessoas} {r.pessoas === 1 ? "técnico" : "técnicos"} em {regras.diasTrabalhoSemana}x{7 - regras.diasTrabalhoSemana} dão {r.da}.
+              {r.pede > r.da ? ` Faltam cerca de ${Math.ceil((r.pede - r.da) / regras.diasTrabalhoSemana)} ${Math.ceil((r.pede - r.da) / regras.diasTrabalhoSemana) === 1 ? "técnico" : "técnicos"}: nenhuma troca de folga resolve isso sozinha.` : " Dá para cobrir; o furo, se houver, é de distribuição das folgas."}
+            </p>
+            <table className="esc-cobertura" aria-label={`Demanda de ${nome}`}>
+              <thead><tr><th />{DIA_DA_SEMANA_SEG_DOM.map((dia, k) => <th key={dia}>{DIAS_SEMANA_CURTO[k]}</th>)}</tr></thead>
+              <tbody>
+                <tr><th scope="row">OS por dia (média · pico)</th>{r.demanda.map((x) => <td key={x.dia}>{x.media.toLocaleString("pt-BR")} <small>pico {x.max}</small></td>)}</tr>
+                <tr><th scope="row">Técnicos que pede</th>{r.demanda.map((x) => <td key={x.dia}>{x.necessarios}</td>)}</tr>
+                <tr><th scope="row">Escalados (menor número)</th>{r.furos.map((x) => <td key={x.dia}>{r.planejado ? x.escalados : "—"}</td>)}</tr>
+                <tr><th scope="row">Falta</th>{r.furos.map((x) => <td key={x.dia} className={clsx(r.planejado && x.furo > 0 && "esc-falta")}>{r.planejado ? (x.furo > 0 ? `−${x.furo}` : "ok") : "—"}</td>)}</tr>
+              </tbody>
+            </table>
+          </div>
+        );
+      })}
+      {maior ? <p className="esc-aviso-vermelho">O maior furo é {NOMES_DIA[maior.dia]}: faltam {maior.furo} em {maior.equipe}.</p> : <p className="muted">{res.some((r) => r.planejado) ? "Nenhum dia da semana fica abaixo da demanda média." : "Monte o mês para ver quantos técnicos faltam em cada dia."}</p>}
+      <p className="muted">“Técnicos que pede” = média de OS do dia da semana ÷ OS que um técnico atende por dia. Quem tem folga, férias ou atestado já está fora da conta.</p>
+      {aviso ? <p className="esc-aviso" role="status">{aviso}</p> : null}
+      {editavel ? <Button size="sm" variant="soft" disabled={salvar.isPending} onClick={() => void aplicar(res)}>Usar como mínimo de cada dia da semana (técnicos de rua)</Button> : null}
+    </section>
   );
 }
 
@@ -357,6 +426,18 @@ function PainelRegras({ regras, fechar }: { regras: Regras; fechar: () => void }
         <section>
           <h4>Técnicos de rua: mínimo por dia</h4>
           <div className="esc-form">{campos("rua")}</div>
+          <h5>Mínimo por dia da semana <small className="muted">(vazio = usa o de cima)</small></h5>
+          <div className="esc-form">
+            {DIA_DA_SEMANA_SEG_DOM.map((dow, k) => (
+              <label key={dow}>{DIAS_SEMANA_CURTO[k]} <input type="number" min={0} max={50} value={r.rua.porDia?.[dow] ?? ""} placeholder="—" onChange={(e) => {
+                const v = e.target.value === "" ? null : num(e.target.value);
+                const porDia = Array.from({ length: 7 }, (_, i) => (i === dow ? v : r.rua.porDia?.[i] ?? null));
+                setR({ ...r, rua: { ...r.rua, porDia: porDia.some((x) => x !== null) ? porDia : undefined } });
+              }} /></label>
+            ))}
+            {r.rua.porDia ? <Button size="sm" variant="ghost" onClick={() => setR({ ...r, rua: { ...r.rua, porDia: undefined } })}>Limpar</Button> : null}
+          </div>
+          <p className="muted">Preenchido pelo botão “Usar como mínimo” do painel Demanda e furos, ou à mão.</p>
         </section>
         {erro ? <p className="rmapa-aviso">{erro}</p> : null}
         <div className="esc-acoes">
@@ -574,6 +655,7 @@ export default function Escalas({ active }: { active: boolean }) {
                   </>
                 ) : null}
               </section>
+              {categoria === "rua" ? <PainelDemanda pessoas={pessoas} grade={grade} regras={regras} mes={mes} editavel={editavel} /> : null}
               <section className="esc-card esc-card--larga">
                 <h4><Clock size={15} /> Horas extras de {tituloMes(mes)}</h4>
                 {extras.filter((e) => e.data.startsWith(mes)).length ? (

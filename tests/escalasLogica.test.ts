@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  REGRAS_PADRAO, buracosDoNoc, coberturaDaGrade, coberturaDoModelo, folgaPeloModelo, sugerirModelo, comentarios, diasDoMes, gerarEscala, gradeParaLista, inicioDaSemana, montarGrade, nota, problemas, quemFolga,
+  REGRAS_PADRAO, buracosDoNoc, capacidadePorTecnico, demandaPorDiaDaSemana, furosPorDiaDaSemana, minimoNoDiaSemana, coberturaDaGrade, coberturaDoModelo, folgaPeloModelo, sugerirModelo, comentarios, diasDoMes, gerarEscala, gradeParaLista, inicioDaSemana, montarGrade, nota, problemas, quemFolga,
   comentariosDeExtras, formatarMin, resumoDasExtras, resumoDasPessoas, somarDias, sugerir, tipoDoDia, type DiaEscala, type Extra, type Pessoa, type Regras,
 } from "../src/modules/agenda/escalas/logica";
 
@@ -235,5 +235,34 @@ describe("modelo semanal", () => {
     const cob = coberturaDaGrade(noc, montarGrade(dias), "noc", regras, MES);
     expect(cob).toHaveLength(7);
     expect(cob.every((c) => c.min >= 1)).toBe(true);
+  });
+});
+
+describe("demanda e furo", () => {
+  it("capacidade por técnico ignora quem apareceu pouco", () => {
+    expect(capacidadePorTecnico([100, 96, 90, 10], 4)).toBe(4.8); // mediana 96 / 20 dias
+    expect(capacidadePorTecnico([], 4)).toBe(0);
+  });
+  it("demanda por dia da semana e técnicos necessários", () => {
+    const datas = Array.from({ length: 14 }, (_, i) => somarDias("2026-11-30", i)); // 2 semanas, de segunda a domingo
+    const os = datas.map((data) => ({ data, total: tipoDoDia(data) === "util" ? 20 : 0 }));
+    const d = demandaPorDiaDaSemana(os, datas, 5);
+    expect(d).toHaveLength(7);
+    expect(d[0]).toMatchObject({ dia: 1, dias: 2, media: 20, necessarios: 4 });
+    expect(d[6]).toMatchObject({ dia: 0, necessarios: 0 });
+  });
+  it("furo é o que falta entre o necessário e o menor número escalado", () => {
+    const demanda = [{ dia: 1, dias: 4, media: 20, max: 24, necessarios: 4 }, { dia: 2, dias: 4, media: 10, max: 12, necessarios: 2 }];
+    const cobertura = [{ dia: 1, min: 3, max: 5, exigido: 3 }, { dia: 2, min: 4, max: 4, exigido: 3 }];
+    const f = furosPorDiaDaSemana(demanda, cobertura);
+    expect(f[0]).toMatchObject({ escalados: 3, furo: 1 });
+    expect(f[1]).toMatchObject({ escalados: 4, furo: 0 });
+  });
+  it("mínimo por dia da semana vence o mínimo do tipo de dia", () => {
+    const r: Regras = { ...REGRAS_PADRAO, rua: { minimo: { util: 3, sab: 1, dom: 0 }, porDia: [null, 5, null, null, null, null, 2] } };
+    expect(minimoNoDiaSemana(r, "rua", 1)).toBe(5);
+    expect(minimoNoDiaSemana(r, "rua", 2)).toBe(3);
+    expect(minimoNoDiaSemana(r, "rua", 6)).toBe(2);
+    expect(minimoNoDiaSemana(r, "rua", 0)).toBe(0);
   });
 });

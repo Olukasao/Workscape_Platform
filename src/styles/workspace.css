@@ -8766,3 +8766,8 @@ button.tool-card {
 .esc-mod-cel { width: 34px; height: 28px; border: 0; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 600; }
 .esc-aviso-vermelho { color: #b91c1c; font-size: 12px; }
 .esc-sugeridos-linha { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }
+.esc-demanda-bloco { margin: 10px 0 14px; }
+.esc-demanda-bloco h5 { margin: 0 0 4px; }
+.esc-cap { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 4px 0; }
+.esc-cap input { width: 70px; }
+.esc-cobertura th[scope=row] { text-align: left; font-weight: 500; font-size: 12px; white-space: nowrap; }
