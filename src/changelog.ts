@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.58",
+    data: "2026-12-15",
+    itens: [
+      "Rollback de atualização.",
+    ],
+  },
+  {
     versao: "0.7.57",
     data: "2026-12-15",
     itens: [
