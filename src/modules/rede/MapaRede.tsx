@@ -12,6 +12,7 @@ import { Ficha } from "./SaudeSinal";
 import { useSession } from "../../stores/workspace";
 import { marcarVisto, useTour } from "../../tour/tour";
 import { passosTourMapa, TOUR_MAPA } from "../../tour/passosMapa";
+import AvisoSemColeta from "./AvisoSemColeta";
 import { buscarEnderecoMapa, haQuanto, tipoRotulo, useMapaRede, useNomesClientes, useQuedasMapa, type CtoTupla, type EnderecoEncontrado, type EstadoMapa, type PontoMapa } from "../../services/redeOlt";
 
 const COR: Record<EstadoMapa, string> = {
@@ -50,7 +51,7 @@ function enquadrar(lats: number[], lngs: number[]) {
 
 const dbm = (v: number | null) => (v === null ? "—" : `${v.toFixed(1).replace(".", ",")} dBm`);
 
-interface Selecao { contrato: string; idOlt: string; estado: EstadoMapa; rx: number | null; lat: number; lng: number; naQueda?: string; pon?: string; bairro?: string; cto?: { nome: string; metros: number; registrada: boolean } }
+interface Selecao { contrato: string; idOlt: string; estado: EstadoMapa; rx: number | null; ultimaLeitura?: string | null; lat: number; lng: number; naQueda?: string; pon?: string; bairro?: string; cto?: { nome: string; metros: number; registrada: boolean } }
 
 function Cartao({ s, fechar, abrirFicha }: { s: Selecao; fechar: () => void; abrirFicha: () => void }) {
   const nomes = useNomesClientes([s.contrato]);
@@ -63,6 +64,9 @@ function Cartao({ s, fechar, abrirFicha }: { s: Selecao; fechar: () => void; abr
       <div className="rmapa-cartao-estado">
         <i style={{ background: COR[s.estado] }} /> {ROTULO[s.estado]}{s.rx !== null ? ` · ${dbm(s.rx)}` : ""}
       </div>
+      {s.estado === "sem_leitura" && s.ultimaLeitura !== undefined ? (
+        <div className="muted">{s.ultimaLeitura ? `Última leitura de sinal: ${new Date(s.ultimaLeitura).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}` : "A OLT Cloud nunca leu o sinal dessa ONU"}</div>
+      ) : null}
       {s.pon || s.bairro ? <div className="muted">{[s.bairro, s.pon].filter(Boolean).join(" · ")}</div> : null}
       {s.cto ? (
         <div className="muted" title={s.cto.registrada ? "A OLT tem essa ligação registrada" : "Estimada pela distância: a OLT não registra a CTO desse cliente"}>
@@ -313,7 +317,7 @@ export default function MapaRede() {
       : proxima ? { nome: proxima.cto[4] ?? "", metros: proxima.metros, registrada: false } : undefined;
     const pon = pons[p[6] ?? -1];
     setSel({
-      lat: p[0], lng: p[1], estado, contrato: p[3], idOlt: p[4], rx: p[5], naQueda: naQueda.get(p[3]),
+      lat: p[0], lng: p[1], estado, contrato: p[3], idOlt: p[4], rx: p[5], ultimaLeitura: p.length > 8 ? p[8] : undefined, naQueda: naQueda.get(p[3]),
       pon: pon ? `${partesPon(pon).olt} ${partesPon(pon).pon}` : undefined,
       bairro: bairros[p[7] ?? -1],
       cto,
@@ -351,6 +355,7 @@ export default function MapaRede() {
     <div className="rmapa">
       {ficha ? <Ficha id={ficha} voltar={() => setFicha(null)} rotuloVoltar="Voltar ao mapa" /> : null}
       <div className="rmapa-corpo" hidden={!!ficha}>
+        <AvisoSemColeta olts={d?.semColeta} />
         <div className="rmapa-barra">
           <form className="rmapa-busca" onSubmit={procurar} data-tour="rmapa-busca">
             <Search size={15} aria-hidden="true" />

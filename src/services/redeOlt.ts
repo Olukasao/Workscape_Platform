@@ -298,6 +298,7 @@ export interface SaudeResposta {
   distribuicao?: Record<FaixaSinal, number>;
   piores?: OnuLinha[];
   altos?: OnuLinha[];
+  semColeta?: OltSemColeta[];
 }
 export interface PontoSinal { em: string; rxOnu: number | null; rxOlt: number | null; txOnu: number | null; temperatura: number | null }
 export interface FichaOnu extends OnuLinha {
@@ -343,7 +344,10 @@ export function useFichaOnu(idOlt: string | null, dbm: number) {
 // ---- mapa da rede ----
 export type EstadoMapa = FaixaSinal | "semEnergia" | "loss";
 /** [lat, lng, índice em `estados`, contrato, idOlt, RX da ONU, índice em `pons`, índice em `bairros` (-1 = sem bairro)] */
-export type PontoMapa = [number, number, number, string, string, number | null, number?, number?];
+/** [lat, lng, estado, contrato, idOlt, RX, PON, bairro, última leitura de sinal (só em "sem leitura"; null = nunca lida)] */
+export type PontoMapa = [number, number, number, string, string, number | null, number?, number?, (string | null)?];
+/** OLT em que a OLT Cloud parou de ler o sinal (mais da metade dos clientes online sem leitura recente). */
+export interface OltSemColeta { olt: string; online: number; comSinal: number; semSinal: number; nuncaLidos: number; leituraTipica: string | null }
 /** [lat, lng, portas, ocupadas registradas na OLT, nome, projetada (1) ou ativa (0)] — só lat/lng/portas vêm sempre. */
 export type CtoTupla = [number, number, number | null, number?, string?, number?];
 export interface MapaResposta {
@@ -362,6 +366,7 @@ export interface MapaResposta {
   pons?: string[];
   bairros?: string[];
   localizacao?: { rodando: boolean; feitos: number; total: number; falhas: number; conhecidos: number };
+  semColeta?: OltSemColeta[];
 }
 /** [lat, lng, 1 = sem energia / 0 = LOSS, contrato] */
 export interface QuedaMapa { id: string; tipo: string; olt: string; slotPon: string; inicio: string | null; afetados: number; pontos: [number, number, number, string][] }

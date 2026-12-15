@@ -1,3 +1,4 @@
+import AvisoSemColeta from "./AvisoSemColeta";
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertTriangle, ArrowLeft, CheckCircle2, Copy, RefreshCw, Router as RouterIcon, Search, ShieldAlert } from "lucide-react";
@@ -113,6 +114,7 @@ function Painel({ abrir }: { abrir: (id: string) => void }) {
 
   return (
     <section className="sbase" aria-label="Saúde do sinal da base">
+      <AvisoSemColeta olts={d.semColeta} />
       <div className={clsx("sbase-faixa", tudoBem ? "tom-ok" : "tom-warn")}>
         <div className="sbase-faixa-icone" aria-hidden="true">{tudoBem ? <CheckCircle2 size={24} /> : <AlertTriangle size={24} />}</div>
         <div className="sbase-faixa-texto">

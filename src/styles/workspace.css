@@ -8786,3 +8786,9 @@ button.tool-card {
 .esc-feriado-txt { color: #c2410c; }
 [data-theme="escuro"] .esc-dia.esc-sab, [data-theme="escuro"] .esc-dia.esc-dom, [data-theme="escuro"] .esc-leg-fds { color: #93c5fd; }
 [data-theme="escuro"] .esc-dia.esc-feriado, [data-theme="escuro"] .esc-dia.esc-feriado .esc-dia-tag, [data-theme="escuro"] .esc-leg-feriado, [data-theme="escuro"] .esc-feriado-txt { color: #fdba74; }
+
+/* Rede · OLT sem coleta de sinal */
+.rede-sem-coleta { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; margin: 0 0 10px; border-radius: 10px; background: rgba(234, 88, 12, .1); border: 1px solid rgba(234, 88, 12, .35); color: inherit; font-size: 13px; }
+.rede-sem-coleta > svg { color: #ea580c; flex: none; margin-top: 2px; }
+.rede-sem-coleta ul { margin: 4px 0; padding-left: 18px; }
+.rede-sem-coleta small { opacity: .8; }
