@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.66",
+    data: "2026-12-15",
+    itens: [
+      "Rede: o mapa e a saúde do sinal avisam quando a OLT Cloud para de ler o sinal de uma OLT inteira.",
+      "Rede: sinal lido há mais de um dia e meio aparece como sem leitura, em vez de mostrar um valor antigo como se fosse de agora.",
+      "Mapa da Rede: ao clicar num cliente sem leitura, mostra a data da última leitura de sinal.",
+    ],
+  },
+  {
     versao: "0.7.65",
     data: "2026-12-15",
     itens: [
