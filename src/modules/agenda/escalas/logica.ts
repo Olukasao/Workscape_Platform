@@ -267,6 +267,14 @@ export function folgaPeloModelo(p: Pessoa, data: string): boolean | undefined {
   return pd.semanas[sem].includes(diaDaSemana(data));
 }
 
+/** Gira as semanas do rodízio para que a posição 0 seja a semana que começa em `segunda` (para mostrar e salvar todos alinhados). */
+export function alinharPadrao(pd: Padrao, segunda: string): number[][] {
+  const n = pd.semanas.length;
+  if (!n) return [];
+  const desloc = modulo(Math.floor(diasEntre(inicioDaSemana(pd.inicio), inicioDaSemana(segunda)) / 7), n);
+  return pd.semanas.map((_, i) => [...pd.semanas[(i + desloc) % n]]);
+}
+
 export const DIAS_SEMANA_CURTO = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]; // ordem segunda a domingo
 export const DIA_DA_SEMANA_SEG_DOM = [1, 2, 3, 4, 5, 6, 0]; // converte posição (segunda..domingo) para getUTCDay
 

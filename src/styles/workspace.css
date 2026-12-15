@@ -8771,3 +8771,18 @@ button.tool-card {
 .esc-cap { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 4px 0; }
 .esc-cap input { width: 70px; }
 .esc-cobertura th[scope=row] { text-align: left; font-weight: 500; font-size: 12px; white-space: nowrap; }
+
+/* Escala · fim de semana e feriado em destaque */
+.esc-dia { position: relative; }
+.esc-dia-tag { display: block; min-height: 11px; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: .02em; line-height: 11px; }
+.esc-dia.esc-sab, .esc-dia.esc-dom { background: rgba(59, 130, 246, .16) !important; color: #1d4ed8; }
+.esc-dia.esc-feriado { background: rgba(234, 88, 12, .2) !important; color: #c2410c; }
+.esc-dia.esc-feriado .esc-dia-tag { color: #c2410c; }
+.esc-cel.esc-col-fds { box-shadow: inset 0 0 0 999px rgba(59, 130, 246, .06); }
+.esc-cel.esc-col-feriado { box-shadow: inset 0 0 0 999px rgba(234, 88, 12, .09); }
+.esc-leg-fds, .esc-leg-feriado { font-size: 9px; padding: 1px 4px; border-radius: 4px; }
+.esc-leg-fds { background: rgba(59, 130, 246, .16); color: #1d4ed8; }
+.esc-leg-feriado { background: rgba(234, 88, 12, .2); color: #c2410c; }
+.esc-feriado-txt { color: #c2410c; }
+[data-theme="escuro"] .esc-dia.esc-sab, [data-theme="escuro"] .esc-dia.esc-dom, [data-theme="escuro"] .esc-leg-fds { color: #93c5fd; }
+[data-theme="escuro"] .esc-dia.esc-feriado, [data-theme="escuro"] .esc-dia.esc-feriado .esc-dia-tag, [data-theme="escuro"] .esc-leg-feriado, [data-theme="escuro"] .esc-feriado-txt { color: #fdba74; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  REGRAS_PADRAO, buracosDoNoc, capacidadePorTecnico, demandaPorDiaDaSemana, furosPorDiaDaSemana, minimoNoDiaSemana, coberturaDaGrade, coberturaDoModelo, folgaPeloModelo, sugerirModelo, comentarios, diasDoMes, gerarEscala, gradeParaLista, inicioDaSemana, montarGrade, nota, problemas, quemFolga,
+  REGRAS_PADRAO, alinharPadrao, buracosDoNoc, capacidadePorTecnico, demandaPorDiaDaSemana, furosPorDiaDaSemana, minimoNoDiaSemana, coberturaDaGrade, coberturaDoModelo, folgaPeloModelo, sugerirModelo, comentarios, diasDoMes, gerarEscala, gradeParaLista, inicioDaSemana, montarGrade, nota, problemas, quemFolga,
   comentariosDeExtras, formatarMin, resumoDasExtras, resumoDasPessoas, somarDias, sugerir, tipoDoDia, type DiaEscala, type Extra, type Pessoa, type Regras,
 } from "../src/modules/agenda/escalas/logica";
 
@@ -264,5 +264,16 @@ describe("demanda e furo", () => {
     expect(minimoNoDiaSemana(r, "rua", 2)).toBe(3);
     expect(minimoNoDiaSemana(r, "rua", 6)).toBe(2);
     expect(minimoNoDiaSemana(r, "rua", 0)).toBe(0);
+  });
+});
+
+describe("modelo alinhado à semana atual", () => {
+  it("gira o rodízio para a 1ª semana ser a semana pedida, sem mudar o que cai em cada data", () => {
+    const pd = { inicio: "2026-11-30", semanas: [[1], [5]] }; // semana de 30/11: folga segunda; seguinte: sexta
+    const semanas = alinharPadrao(pd, "2026-12-07");
+    expect(semanas).toEqual([[5], [1]]);
+    const p: Pessoa = { ...noc[0], padrao: pd }, q: Pessoa = { ...noc[0], padrao: { inicio: "2026-12-07", semanas } };
+    for (let i = 0; i < 28; i++) { const d = somarDias("2026-12-07", i); expect(folgaPeloModelo(q, d)).toBe(folgaPeloModelo(p, d)); }
+    expect(alinharPadrao({ inicio: "2026-12-07", semanas: [[0, 6]] }, "2027-03-01")).toEqual([[0, 6]]);
   });
 });

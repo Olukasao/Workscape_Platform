@@ -6,11 +6,12 @@ import { Badge, EmptyState, Skeleton } from "../../../components/ui/primitives";
 import { errorMessage } from "../../../services/api";
 import { today, useAgendaFeed, useInstallationFeed } from "../../../services/agenda";
 import { useDemandaHistorico, type DemandaEquipe } from "./demanda";
+import { feriadoEm } from "./feriados";
 import {
   useAdicionarPessoa, useApagarExtra, useEditarPessoa, useEscala, useLancarExtra, usePermissoes, useRemoverPessoa, useSalvarDias, useSalvarPermissoes, useSalvarRegras, type ItemDia,
 } from "./api";
 import {
-  coberturaDaGrade, coberturaDoModelo, demandaPorDiaDaSemana, furosPorDiaDaSemana, comentarios, comentariosDeExtras, formatarMin, sugerirModelo, DIAS_SEMANA_CURTO, DIA_DA_SEMANA_SEG_DOM, inicioDaSemana, NOMES_DIA, type Padrao, resumoDasExtras, type Extra, diaDaSemana, diasDoMes, escalados, gerarEscala, gradeParaLista, montarGrade, nomeDoDia, problemas, quemFolga, resumoDasPessoas,
+  coberturaDaGrade, alinharPadrao, minimoNoDiaSemana, demandaPorDiaDaSemana, furosPorDiaDaSemana, comentarios, comentariosDeExtras, formatarMin, sugerirModelo, DIAS_SEMANA_CURTO, DIA_DA_SEMANA_SEG_DOM, inicioDaSemana, NOMES_DIA, type Padrao, resumoDasExtras, type Extra, diaDaSemana, diasDoMes, escalados, gerarEscala, gradeParaLista, montarGrade, nomeDoDia, problemas, quemFolga, resumoDasPessoas,
   somarDias, sugerir, tipoDoDia, type DiaEscala, type Grade, type Grupo, type Pessoa, type Regras, type Sugestao, type Tipo,
 } from "./logica";
 
@@ -24,12 +25,12 @@ const somarMes = (mes: string, n: number) => { const d = new Date(`${mes}-01T12:
 const tituloMes = (mes: string) => new Date(`${mes}-01T12:00:00Z`).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
 const hora = (h: string) => (h.endsWith(":00") ? `${Number(h.slice(0, 2))}h` : `${Number(h.slice(0, 2))}h${h.slice(3)}`);
 
-function Celula({ dia, pessoa, editavel, hoje, extraMin, aoClicar }: { dia?: DiaEscala; pessoa: Pessoa; editavel: boolean; hoje: boolean; extraMin: number; aoClicar: () => void }) {
+function Celula({ dia, pessoa, editavel, hoje, extraMin, aoClicar, marca }: { dia?: DiaEscala; pessoa: Pessoa; editavel: boolean; hoje: boolean; extraMin: number; aoClicar: () => void; marca?: "fds" | "feriado" }) {
   const tipo = dia?.tipo;
   const horarioProprio = tipo === "trabalho" && !!dia?.entrada;
   const entrada = dia?.entrada ?? pessoa.entrada;
   return (
-    <td className={clsx("esc-cel", tipo && `esc-${tipo}`, hoje && "esc-hoje")}>
+    <td className={clsx("esc-cel", tipo && `esc-${tipo}`, hoje && "esc-hoje", marca && `esc-col-${marca}`)}>
       <button
         type="button"
         disabled={!editavel}
@@ -75,7 +76,7 @@ function EditorCelula({ pessoa, data, atual, extras, fechar, salvar, ocupado }: 
       <div className="esc-modal esc-modal--peq">
         <button type="button" className="esc-fechar" aria-label="Fechar" onClick={fechar}><X size={16} /></button>
         <h3>{pessoa.nome}</h3>
-        <p className="muted">{nomeDoDia(data)} · escolha trabalho, folga ou outro</p>
+        <p className="muted">{nomeDoDia(data)}{feriadoEm(data) ? <strong className="esc-feriado-txt"> · {feriadoEm(data)!.nome}</strong> : null} · escolha trabalho, folga ou outro</p>
         <div className="esc-tipos" role="group" aria-label="Tipo do dia">
           {TIPOS.map(([id, nome]) => <button key={id} type="button" aria-pressed={tipo === id} className={`esc-tipo esc-${id}`} onClick={() => setTipo(id)}>{nome}</button>)}
           <button type="button" aria-pressed={tipo === "limpar"} className="esc-tipo" onClick={() => setTipo("limpar")}><Eraser size={13} /> Limpar</button>
@@ -311,14 +312,14 @@ function PainelModelo({ pessoas, regras, categoria, fechar }: { pessoas: Pessoa[
   const editar = useEditarPessoa();
   const ps = pessoas.filter((p) => p.grupo === categoria);
   const inicio = inicioDaSemana(today());
-  const [modelos, setModelos] = useState<Map<number, Padrao | null>>(() => new Map(ps.map((p) => [p.id, p.padrao ?? null])));
+  const [modelos, setModelos] = useState<Map<number, Padrao | null>>(() => new Map(ps.map((p) => [p.id, p.padrao ? { inicio, semanas: alinharPadrao(p.padrao, inicio) } : null])));
   const [rodizio, setRodizio] = useState(() => Math.max(1, ...ps.map((p) => p.padrao?.semanas.length ?? 1)));
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
   const atual = (p: Pessoa): Padrao => {
     const m = modelos.get(p.id);
     const semanas = Array.from({ length: rodizio }, (_, i) => m?.semanas[i % Math.max(1, m.semanas.length)] ?? []);
-    return { inicio: m?.inicio ?? inicio, semanas };
+    return { inicio, semanas };
   };
   const alternar = (p: Pessoa, semana: number, dia: number) => {
     const m = atual(p);
@@ -332,14 +333,18 @@ function PainelModelo({ pessoas, regras, categoria, fechar }: { pessoas: Pessoa[
     const r = sugerirModelo(ps.map((p) => ({ ...p, padrao: null })), categoria, regras, inicio, rodizio);
     setModelos(new Map(ps.map((p) => [p.id, r.get(p.id) ?? null])));
   };
-  const comModelo = ps.map((p) => ({ ...p, padrao: modelos.get(p.id) ? atual(p) : null }));
-  const cobertura = coberturaDoModelo(comModelo.filter((p) => p.padrao), categoria, regras, inicio);
+  // Conta exatamente o que está na tabela: quem não está com F naquele dia da semana, em cada semana do rodízio.
+  const trabalhando = Array.from({ length: rodizio }, (_, i) => DIA_DA_SEMANA_SEG_DOM.map((dia) => ({
+    dia, n: ps.filter((p) => !atual(p).semanas[i].includes(dia)).length, exigido: minimoNoDiaSemana(regras, categoria, dia),
+  })));
+  const abaixo = trabalhando.some((sem) => sem.some((c) => c.n < c.exigido));
   const salvar = async () => {
     setErro(""); setSalvando(true);
     try {
       for (const p of ps) {
         const novo = modelos.get(p.id) ? atual(p) : null;
-        if (JSON.stringify(novo) === JSON.stringify(p.padrao ?? null)) continue;
+        const antes = p.padrao ? { inicio, semanas: alinharPadrao(p.padrao, inicio) } : null;
+        if (JSON.stringify(novo) === JSON.stringify(antes)) continue;
         await editar.mutateAsync({ id: p.id, nome: p.nome, grupo: p.grupo, entrada: p.entrada, saida: p.saida, equipe: p.equipe ?? null, padrao: novo });
       }
       fechar();
@@ -362,21 +367,24 @@ function PainelModelo({ pessoas, regras, categoria, fechar }: { pessoas: Pessoa[
               {ps.map((p) => atual(p).semanas.map((sem, i) => (
                 <tr key={`${p.id}-${i}`}>
                   {i === 0 ? <th scope="row" rowSpan={rodizio}>{p.nome}</th> : null}
-                  {rodizio > 1 ? <td className="muted">{i + 1}ª</td> : null}
+                  {rodizio > 1 ? <td className="muted">{i + 1}ª{i === 0 ? " (esta)" : i === 1 ? " (próxima)" : ""}</td> : null}
                   {DIA_DA_SEMANA_SEG_DOM.map((dia) => {
                     const folga = sem.includes(dia);
                     return <td key={dia}><button type="button" aria-pressed={folga} aria-label={`${p.nome}, ${DIAS_SEMANA_CURTO[DIA_DA_SEMANA_SEG_DOM.indexOf(dia)]}${i ? `, semana ${i + 1}` : ""}: ${folga ? "folga" : "trabalha"}`} className={clsx("esc-mod-cel", folga ? "esc-folga" : "esc-trabalho")} onClick={() => alternar(p, i, dia)}>{folga ? "F" : "T"}</button></td>;
                   })}
                 </tr>
               )))}
-              <tr className="esc-total">
-                <th scope="row">Trabalhando</th>{rodizio > 1 ? <td /> : null}
-                {cobertura.map((c) => <td key={c.dia} className={clsx(c.min < c.exigido && "esc-falta")} title={`Mínimo ${c.exigido}`}>{c.min === c.max ? c.min : `${c.min}–${c.max}`}</td>)}
-              </tr>
+              {trabalhando.map((sem, i) => (
+                <tr key={`t${i}`} className="esc-total">
+                  {i === 0 ? <th scope="row" rowSpan={rodizio}>Trabalhando</th> : null}
+                  {rodizio > 1 ? <td className="muted">{i + 1}ª</td> : null}
+                  {sem.map((c) => <td key={c.dia} className={clsx(c.n < c.exigido && "esc-falta")} title={`Mínimo ${c.exigido}`}>{c.n}</td>)}
+                </tr>
+              ))}
             </tbody>
           </table>
         )}
-        {cobertura.some((c) => c.min < c.exigido) ? <p className="esc-aviso-vermelho">Há dia da semana abaixo do mínimo (em vermelho). Ajuste as folgas ou o mínimo em Regras.</p> : null}
+        {abaixo ? <p className="esc-aviso-vermelho">Há dia da semana abaixo do mínimo (em vermelho). Ajuste as folgas ou o mínimo em Regras.</p> : null}
         {erro ? <p className="rmapa-aviso">{erro}</p> : null}
         <div className="esc-acoes">
           <Button variant="ghost" size="sm" onClick={fechar}>Cancelar</Button>
@@ -589,8 +597,14 @@ export default function Escalas({ active }: { active: boolean }) {
                 <tr>
                   <th className="esc-nome-col">Pessoa</th>
                   {dias.map((dia) => {
-                    const t = tipoDoDia(dia);
-                    return <th key={dia} className={clsx("esc-dia", t !== "util" && "esc-fds", dia === hoje && "esc-hoje")}><span>{dia.slice(8)}</span><small>{LETRA[diaDaSemana(dia)]}</small></th>;
+                    const t = tipoDoDia(dia), f = feriadoEm(dia);
+                    return (
+                      <th key={dia} className={clsx("esc-dia", t !== "util" && "esc-fds", t === "sab" && "esc-sab", t === "dom" && "esc-dom", f && "esc-feriado", dia === hoje && "esc-hoje")}
+                        title={f ? `${f.nome}${f.facultativo ? " (ponto facultativo)" : " (feriado nacional)"}` : t === "sab" ? "Sábado" : t === "dom" ? "Domingo" : undefined}>
+                        <em className="esc-dia-tag">{f ? (f.facultativo ? "FAC" : "FER") : t === "sab" ? "SÁB" : t === "dom" ? "DOM" : ""}</em>
+                        <span>{dia.slice(8)}</span><small>{LETRA[diaDaSemana(dia)]}</small>
+                      </th>
+                    );
                   })}
                 </tr>
               </thead>
@@ -624,6 +638,8 @@ export default function Escalas({ active }: { active: boolean }) {
             <span className="esc-banco"><b>Bh</b> folga de banco de horas</span>
             <span><em className="esc-extra">+2h</em> hora extra</span>
             <span><i className="esc-ponto" /> horário diferente do padrão</span>
+            <span><b className="esc-leg-fds">SÁB/DOM</b> fim de semana</span>
+            <span><b className="esc-leg-feriado">FER</b> feriado nacional · <b className="esc-leg-feriado">FAC</b> ponto facultativo</span>
           </div>
 
           {analise ? (
@@ -705,7 +721,7 @@ function GrupoLinhas({ secoes, grupo, todas, grade, extraPorCelula, dias, regras
           {pessoas.length ? pessoas.map((p) => (
             <tr key={p.id}>
               <th className="esc-nome-col" scope="row">{p.nome}<small>{p.entrada}–{p.saida}</small></th>
-              {dias.map((dia) => <Celula key={dia} dia={grade.get(p.id)?.get(dia)} pessoa={p} editavel={editavel} hoje={dia === hoje} extraMin={extraPorCelula.get(`${p.id}|${dia}`) ?? 0} aoClicar={() => aoClicar(p, dia)} />)}
+              {dias.map((dia) => <Celula key={dia} dia={grade.get(p.id)?.get(dia)} pessoa={p} editavel={editavel} hoje={dia === hoje} marca={feriadoEm(dia) ? "feriado" : tipoDoDia(dia) !== "util" ? "fds" : undefined} extraMin={extraPorCelula.get(`${p.id}|${dia}`) ?? 0} aoClicar={() => aoClicar(p, dia)} />)}
             </tr>
           )) : <tr><td colSpan={dias.length + 1} className="muted esc-vazio-secao">Ninguém aqui ainda.</td></tr>}
         </Fragment>
