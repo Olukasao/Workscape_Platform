@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  REGRAS_PADRAO, buracosDoNoc, comentarios, diasDoMes, gerarEscala, gradeParaLista, inicioDaSemana, montarGrade, nota, problemas, quemFolga,
+  REGRAS_PADRAO, buracosDoNoc, coberturaDaGrade, coberturaDoModelo, folgaPeloModelo, sugerirModelo, comentarios, diasDoMes, gerarEscala, gradeParaLista, inicioDaSemana, montarGrade, nota, problemas, quemFolga,
   comentariosDeExtras, formatarMin, resumoDasExtras, resumoDasPessoas, somarDias, sugerir, tipoDoDia, type DiaEscala, type Extra, type Pessoa, type Regras,
 } from "../src/modules/agenda/escalas/logica";
 
@@ -13,6 +13,7 @@ const noc: Pessoa[] = [
 const rua: Pessoa[] = Array.from({ length: 8 }, (_, i) => ({ id: 10 + i, nome: `Tec ${i + 1}`, grupo: "rua" as const, entrada: "08:00", saida: "17:00" }));
 const MES = "2026-12";
 const regras: Regras = { ...REGRAS_PADRAO };
+const comHorarios: Regras = { ...REGRAS_PADRAO, conferirHorarios: true };
 
 const folgasPorSemana = (dias: DiaEscala[], id: number) => {
   const m = new Map<string, number>();
@@ -85,7 +86,8 @@ describe("conferência", () => {
     const dias: DiaEscala[] = [{ pessoaId: 1, data: "2026-12-15", tipo: "trabalho" }, { pessoaId: 2, data: "2026-12-15", tipo: "folga" }, { pessoaId: 3, data: "2026-12-15", tipo: "folga" }, { pessoaId: 4, data: "2026-12-15", tipo: "folga" }];
     const g = montarGrade(dias);
     expect(buracosDoNoc(noc, g, regras, "2026-12-15")).toEqual([[17 * 60, 22 * 60]]);
-    expect(problemas(noc, g, regras, MES).some((x) => x.tipo === "janela")).toBe(true);
+    expect(problemas(noc, g, regras, MES).some((x) => x.tipo === "janela")).toBe(false); // horários desligados por padrão
+    expect(problemas(noc, g, comHorarios, MES).some((x) => x.tipo === "janela")).toBe(true);
     const sem: DiaEscala[] = noc.map((p) => ({ pessoaId: p.id, data: "2026-12-16", tipo: "folga" as const }));
     expect(problemas(noc, montarGrade(sem), regras, MES).some((x) => x.tipo === "cobertura")).toBe(true);
   });
@@ -123,41 +125,41 @@ describe("sugestões", () => {
       { pessoaId: 1, data: "2026-12-15", tipo: "trabalho" }, { pessoaId: 2, data: "2026-12-15", tipo: "trabalho" },
       { pessoaId: 3, data: "2026-12-15", tipo: "folga" }, { pessoaId: 4, data: "2026-12-15", tipo: "folga" },
     ];
-    const sug = sugerir(noc, dias, regras, MES);
+    const sug = sugerir(noc, dias, comHorarios, MES);
     expect(sug.some((s) => /horário/.test(s.titulo))).toBe(true);
   });
 
   it("horários escalonados: no dia em que o das 8h folga, o motor acha o buraco e propõe ajuste de horário", () => {
-    const dias = gerarEscala(noc, [], regras, MES);
+    const dias = gerarEscala(noc, [], comHorarios, MES);
     const g = montarGrade(dias);
-    expect(problemas(noc, g, regras, MES).filter((x) => x.tipo === "cobertura")).toEqual([]);
-    const sug = sugerir(noc, gradeParaLista(g), regras, MES);
+    expect(problemas(noc, g, comHorarios, MES).filter((x) => x.tipo === "cobertura")).toEqual([]);
+    const sug = sugerir(noc, gradeParaLista(g), comHorarios, MES);
     expect(sug.length).toBeGreaterThan(0);
     expect(sug.every((s) => /horário|folga/.test(s.titulo))).toBe(true);
-    const antes = nota(noc, g, regras, MES);
+    const antes = nota(noc, g, comHorarios, MES);
     for (const s of sug) for (const m of s.mudancas) g.get(m.pessoaId)!.set(m.data, m);
-    expect(nota(noc, g, regras, MES)).toBeLessThan(antes);
+    expect(nota(noc, g, comHorarios, MES)).toBeLessThan(antes);
   });
 
   it("escala sem buraco não gera sugestão e o comentário elogia", () => {
     const inteiros = noc.map((p) => ({ ...p, entrada: "08:00", saida: "22:00" }));
-    const g = montarGrade(gerarEscala(inteiros, [], regras, MES));
-    expect(sugerir(inteiros, gradeParaLista(g), regras, MES)).toEqual([]);
-    expect(comentarios(inteiros, g, regras, MES).some((c) => c.tom === "ok")).toBe(true);
+    const g = montarGrade(gerarEscala(inteiros, [], comHorarios, MES));
+    expect(sugerir(inteiros, gradeParaLista(g), comHorarios, MES)).toEqual([]);
+    expect(comentarios(inteiros, g, comHorarios, MES).some((c) => c.tom === "ok")).toBe(true);
   });
 });
 
 describe("nota rápida", () => {
   it("dá o mesmo valor que somar os problemas (mais a injustiça) numa escala torta", () => {
-    const dias = gerarEscala(noc, [], regras, MES).map((d) => (d.pessoaId === 2 && d.data.endsWith("-2") ? { ...d, tipo: "trabalho" as const } : d));
+    const dias = gerarEscala(noc, [], comHorarios, MES).map((d) => (d.pessoaId === 2 && d.data.endsWith("-2") ? { ...d, tipo: "trabalho" as const } : d));
     const torta = dias.map((d, i) => (i % 7 === 0 ? { ...d, tipo: "folga" as const } : i % 11 === 0 ? { ...d, tipo: "trabalho" as const, entrada: "09:00", saida: "14:00" } : d));
     const g = montarGrade(torta);
-    const soma = problemas(noc, g, regras, MES).reduce((s, p) => s + p.peso, 0);
-    expect(nota(noc, g, regras, MES)).toBeGreaterThanOrEqual(soma);
+    const soma = problemas(noc, g, comHorarios, MES).reduce((s, p) => s + p.peso, 0);
+    expect(nota(noc, g, comHorarios, MES)).toBeGreaterThanOrEqual(soma);
     // sem injustiça (grupo com 1 pessoa) a conta tem de bater exatamente
     const solo = [noc[0]];
     const gs = montarGrade(torta.filter((d) => d.pessoaId === 1));
-    expect(nota(solo, gs, regras, MES)).toBe(problemas(solo, gs, regras, MES).reduce((s, p) => s + p.peso, 0));
+    expect(nota(solo, gs, comHorarios, MES)).toBe(problemas(solo, gs, comHorarios, MES).reduce((s, p) => s + p.peso, 0));
   });
 });
 
@@ -175,19 +177,63 @@ describe("horas extras e banco de horas", () => {
   });
   it("soma o mês por destino e calcula o saldo do banco de sempre menos as folgas de banco", () => {
     // créditos de sempre: 300 min no banco (já somados pelo servidor), 1 folga de banco usada (480 min)
-    const r = resumoDasExtras(noc, extras, [{ pessoaId: 1, creditoMin: 300, diasUsados: 1 }], regras, MES);
+    const r = resumoDasExtras(noc, extras, [{ pessoaId: 1, creditoMin: 300, diasUsados: 1 }], comHorarios, MES);
     const ana = r.find((x) => x.pessoaId === 1)!;
     expect(ana).toMatchObject({ pagarMin: 90, bancoMin: 240, totalMin: 330, saldoBancoMin: 300 - 480 });
     expect(r.find((x) => x.pessoaId === 2)).toMatchObject({ totalMin: 30, saldoBancoMin: 0 });
   });
   it("avisa banco negativo e extra acima de 2h no dia", () => {
-    const c = comentariosDeExtras(noc, [{ id: 9, pessoaId: 3, data: "2026-12-11", minutos: 200, destino: "pagar", motivo: null }], [{ pessoaId: 1, creditoMin: 60, diasUsados: 1 }], regras, MES);
+    const c = comentariosDeExtras(noc, [{ id: 9, pessoaId: 3, data: "2026-12-11", minutos: 200, destino: "pagar", motivo: null }], [{ pessoaId: 1, creditoMin: 60, diasUsados: 1 }], comHorarios, MES);
     expect(c.some((x) => /2 horas por dia/.test(x.texto))).toBe(true);
     expect(c.some((x) => /negativo/.test(x.texto))).toBe(true);
   });
   it("folga de banco de horas conta como folga na escala", () => {
-    const dias = gerarEscala(noc, [{ pessoaId: 1, data: "2026-12-16", tipo: "banco" }], regras, MES);
+    const dias = gerarEscala(noc, [{ pessoaId: 1, data: "2026-12-16", tipo: "banco" }], comHorarios, MES);
     expect(dias.some((d) => d.pessoaId === 1 && d.data === "2026-12-16")).toBe(false);
     expect(quemFolga(noc, montarGrade([{ pessoaId: 1, data: "2026-12-16", tipo: "banco" }]), "2026-12-16")).toHaveLength(1);
+  });
+});
+
+describe("modelo semanal", () => {
+  const modelo = { inicio: "2026-12-07", semanas: [[1], [5]] }; // rodízio: folga segunda, depois sexta
+  it("folga pelo modelo respeita o rodízio de semanas", () => {
+    const p: Pessoa = { ...noc[0], padrao: modelo };
+    expect(folgaPeloModelo(p, "2026-12-07")).toBe(true); // segunda da semana 1
+    expect(folgaPeloModelo(p, "2026-12-11")).toBe(false); // sexta da semana 1
+    expect(folgaPeloModelo(p, "2026-12-18")).toBe(true); // sexta da semana 2
+    expect(folgaPeloModelo(p, "2026-12-21")).toBe(true); // o rodízio volta à semana 1 (folga na segunda)
+    expect(folgaPeloModelo(p, "2026-12-25")).toBe(false); // sexta da semana 1 do novo ciclo trabalha
+  });
+  it("gerarEscala segue o modelo de quem tem e preenche os outros", () => {
+    const pessoas = noc.map((p, i) => (i === 0 ? { ...p, padrao: { inicio: "2026-12-07", semanas: [[1, 2]] } } : p));
+    const dias = gerarEscala(pessoas, [], regras, MES);
+    const g = montarGrade(dias);
+    for (const d of diasDoMes(MES)) {
+      const t = g.get(1)!.get(d)!.tipo;
+      expect(t).toBe([1, 2].includes(new Date(`${d}T12:00:00Z`).getUTCDay()) ? "folga" : "trabalho");
+    }
+    expect(g.get(2)!.size).toBe(31);
+  });
+  it("sugerirModelo cobre todos os dias e reparte as folgas e os fins de semana", () => {
+    const m = sugerirModelo(noc, "noc", regras, "2026-12-07", 1);
+    const pessoas = noc.map((p) => ({ ...p, padrao: m.get(p.id)! }));
+    for (const c of coberturaDoModelo(pessoas, "noc", regras, "2026-12-07")) expect(c.min).toBeGreaterThanOrEqual(c.exigido);
+    const fds = pessoas.filter((p) => p.padrao!.semanas[0].some((d) => d === 0 || d === 6)).length;
+    expect(fds).toBeGreaterThanOrEqual(2);
+    expect(pessoas.every((p) => p.padrao!.semanas[0].length === 2)).toBe(true);
+  });
+  it("sugerirModelo em rodízio de 2 semanas alterna o fim de semana", () => {
+    const m = sugerirModelo(rua.slice(0, 4).map((p) => ({ ...p })), "rua", regras, "2026-12-07", 2);
+    for (const p of rua.slice(0, 4)) {
+      const [a, b] = m.get(p.id)!.semanas;
+      const fa = a.filter((d) => d === 0 || d === 6).length, fb = b.filter((d) => d === 0 || d === 6).length;
+      expect(Math.abs(fa - fb)).toBeLessThanOrEqual(2);
+    }
+  });
+  it("cobertura da grade mostra o menor e o maior número por dia da semana", () => {
+    const dias = gerarEscala(noc, [], regras, MES);
+    const cob = coberturaDaGrade(noc, montarGrade(dias), "noc", regras, MES);
+    expect(cob).toHaveLength(7);
+    expect(cob.every((c) => c.min >= 1)).toBe(true);
   });
 });

@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { clients } from "../../../services/api";
 import { socket } from "../../../services/socket";
-import type { DiaEscala, Extra, Grupo, Pessoa, Regras, SaldoBanco } from "./logica";
+import type { DiaEscala, Extra, Grupo, Padrao, Pessoa, Regras, SaldoBanco } from "./logica";
 
 const api = clients.chat;
 const BASE = "/escalas";
@@ -12,7 +12,7 @@ const BASE = "/escalas";
 export interface EscalaMes { mes: string; pessoas: Pessoa[]; dias: DiaEscala[]; extras: Extra[]; banco: SaldoBanco[]; regras: Regras; podeEditar: boolean; admin: boolean }
 export interface ExtraEntrada { pessoaId: number; data: string; minutos: number; destino: "pagar" | "banco"; motivo?: string }
 export interface Permissoes { modo: "todos" | "lista"; ids: number[] }
-export interface PessoaEntrada { nome: string; grupo: Grupo; entrada: string; saida: string }
+export interface PessoaEntrada { nome: string; grupo: Grupo; entrada: string; saida: string; padrao?: Padrao | null; equipe?: "manutencao" | "instalacao" | null }
 
 /** A aba só existe quando o servidor diz que está ligada (chave WORKSCAPE_ESCALAS_ENABLED); desligada, ele responde 404. */
 export function useEscalasStatus() {

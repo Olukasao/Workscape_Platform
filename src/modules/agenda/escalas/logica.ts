@@ -8,7 +8,9 @@ export type Grupo = "noc" | "rua";
 export type Tipo = "trabalho" | "folga" | "ferias" | "atestado" | "banco";
 export type TipoDiaSemana = "util" | "sab" | "dom";
 
-export interface Pessoa { id: number; nome: string; grupo: Grupo; entrada: string; saida: string }
+/** Modelo semanal: dias de folga (0=domingo ... 6=sábado) de cada semana do rodízio; `inicio` é a segunda-feira da semana 1. */
+export interface Padrao { inicio: string; semanas: number[][] }
+export interface Pessoa { id: number; nome: string; grupo: Grupo; entrada: string; saida: string; padrao?: Padrao | null; equipe?: "manutencao" | "instalacao" | null }
 export interface DiaEscala { pessoaId: number; data: string; tipo: Tipo; entrada?: string | null; saida?: string | null; nota?: string | null }
 export interface Minimo { util: number; sab: number; dom: number }
 export interface Regras {
@@ -18,6 +20,8 @@ export interface Regras {
   maxDiasSeguidos: number;
   noc: { inicio: string; fim: string; minimo: Minimo };
   rua: { minimo: Minimo };
+  /** Conferir se o NOC cobre a janela de horas. O foco da escala é o dia da semana, então começa desligado. */
+  conferirHorarios?: boolean;
 }
 export const REGRAS_PADRAO: Regras = {
   jornadaMin: 480,
@@ -25,6 +29,7 @@ export const REGRAS_PADRAO: Regras = {
   maxDiasSeguidos: 6,
   noc: { inicio: "08:00", fim: "22:00", minimo: { util: 1, sab: 1, dom: 1 } },
   rua: { minimo: { util: 3, sab: 1, dom: 0 } },
+  conferirHorarios: false,
 };
 
 export type Grade = Map<number, Map<string, DiaEscala>>;
@@ -130,7 +135,7 @@ export function problemas(pessoas: Pessoa[], g: Grade, regras: Regras, mes: stri
         out.push({ chave: `cob|${grupo}|${data}`, tipo: "cobertura", data, grupo, peso: (min - n) * 100, texto: `${nomeDoDia(data)}: ${n} ${rotuloGrupo(grupo, n)} escalado${n === 1 ? "" : "s"}, o mínimo é ${min}.` });
       }
     }
-    for (const [a, b] of buracosDoNoc(pessoas, g, regras, data)) {
+    if (regras.conferirHorarios) for (const [a, b] of buracosDoNoc(pessoas, g, regras, data)) {
       out.push({ chave: `jan|${data}|${a}`, tipo: "janela", data, grupo: "noc", peso: Math.ceil((b - a) / 10), texto: `${nomeDoDia(data)}: ninguém no NOC das ${hhmm(a)} às ${hhmm(b)}.` });
     }
   }
@@ -204,7 +209,7 @@ export function nota(pessoas: Pessoa[], g: Grade, regras: Regras, mes: string) {
     if (!planejado) continue;
     if (temGrupo.noc && nNoc < regras.noc.minimo[tipo]) total += (regras.noc.minimo[tipo] - nNoc) * 100;
     if (temGrupo.rua && nRua < regras.rua.minimo[tipo]) total += (regras.rua.minimo[tipo] - nRua) * 100;
-    if (regras.noc.minimo[tipo] > 0) {
+    if (regras.conferirHorarios && regras.noc.minimo[tipo] > 0) {
       const ini = minutos(regras.noc.inicio), fim = minutos(regras.noc.fim);
       faixas.sort((a, b) => a[0] - b[0]);
       let cursor = ini;
@@ -241,6 +246,78 @@ export function nota(pessoas: Pessoa[], g: Grade, regras: Regras, mes: string) {
   }
   return total;
 }
+
+// ---------- modelo semanal ----------
+const diasEntre = (a: string, b: string) => Math.round((paraData(b).getTime() - paraData(a).getTime()) / 86_400_000);
+const modulo = (n: number, m: number) => ((n % m) + m) % m;
+
+/** A pessoa folga nesta data pelo modelo dela? (undefined = não tem modelo.) */
+export function folgaPeloModelo(p: Pessoa, data: string): boolean | undefined {
+  const pd = p.padrao;
+  if (!pd || !pd.semanas.length) return undefined;
+  const sem = modulo(Math.floor(diasEntre(inicioDaSemana(pd.inicio), inicioDaSemana(data)) / 7), pd.semanas.length);
+  return pd.semanas[sem].includes(diaDaSemana(data));
+}
+
+export const DIAS_SEMANA_CURTO = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]; // ordem segunda a domingo
+export const DIA_DA_SEMANA_SEG_DOM = [1, 2, 3, 4, 5, 6, 0]; // converte posição (segunda..domingo) para getUTCDay
+
+/**
+ * Sugere o modelo semanal de um grupo: escolhe, pessoa a pessoa, os dias de folga que mantêm o mínimo de cada dia da
+ * semana, espalham as folgas e repartem os fins de semana. Com rodízio de mais de uma semana, quem folgou no fim de
+ * semana trabalha no seguinte. Devolve o modelo de cada pessoa do grupo.
+ */
+export function sugerirModelo(pessoas: Pessoa[], grupo: Grupo, regras: Regras, inicio: string, semanasRodizio = 1): Map<number, Padrao> {
+  const ps = pessoas.filter((p) => p.grupo === grupo);
+  const out = new Map<number, number[][]>(ps.map((p) => [p.id, []]));
+  const folgasPorSemana = Math.max(0, Math.min(6, 7 - regras.diasTrabalhoSemana));
+  const fdsFolga = new Map(ps.map((p) => [p.id, 0]));
+  const seg = inicioDaSemana(inicio);
+  for (let w = 0; w < semanasRodizio; w++) {
+    const folgaNoDia = new Array(7).fill(0);
+    const ordem = [...ps].sort((a, b) => (fdsFolga.get(a.id)! - fdsFolga.get(b.id)!) || a.id - b.id); // quem folgou menos fins de semana escolhe primeiro
+    for (const p of ordem) {
+      let melhor: number[] = [], custoMelhor = Infinity;
+      for (const c of combinacoes(DIA_DA_SEMANA_SEG_DOM, folgasPorSemana)) {
+        let custo = 0;
+        for (const d of c) {
+          const min = regras[grupo].minimo[d === 0 ? "dom" : d === 6 ? "sab" : "util"];
+          if (ps.length - folgaNoDia[d] - 1 < min) custo += 1000;
+          custo += folgaNoDia[d] * 10;
+          if (d === 0 || d === 6) custo += (fdsFolga.get(p.id) ?? 0) * 6;
+        }
+        const pos = c.map((d) => modulo(d - 1, 7)).sort((a, b) => a - b);
+        if (pos.length === 2 && (pos[1] - pos[0] === 1)) custo -= 15; // folgas coladas descansam mais
+        if (custo < custoMelhor) { custoMelhor = custo; melhor = c; }
+      }
+      for (const d of melhor) { folgaNoDia[d] += 1; if (d === 0 || d === 6) fdsFolga.set(p.id, fdsFolga.get(p.id)! + 1); }
+      out.get(p.id)!.push([...melhor].sort((a, b) => a - b));
+    }
+  }
+  return new Map([...out].map(([id, semanas]) => [id, { inicio: seg, semanas }]));
+}
+
+export interface CoberturaDia { dia: number; min: number; max: number; exigido: number }
+/** Quantos trabalham em cada dia da semana (segunda a domingo), do menor ao maior número que aparece no período dado. */
+export function coberturaPorDiaDaSemana(pessoas: Pessoa[], grupo: Grupo, regras: Regras, datas: string[], trabalha: (p: Pessoa, data: string) => boolean | undefined): CoberturaDia[] {
+  const ps = pessoas.filter((p) => p.grupo === grupo);
+  return DIA_DA_SEMANA_SEG_DOM.map((dia) => {
+    const contagens: number[] = [];
+    for (const data of datas) {
+      if (diaDaSemana(data) !== dia) continue;
+      let n = 0, conhecido = false;
+      for (const p of ps) { const t = trabalha(p, data); if (t !== undefined) conhecido = true; if (t) n += 1; }
+      if (conhecido) contagens.push(n);
+    }
+    return { dia, min: contagens.length ? Math.min(...contagens) : 0, max: contagens.length ? Math.max(...contagens) : 0, exigido: regras[grupo].minimo[dia === 0 ? "dom" : dia === 6 ? "sab" : "util"] };
+  });
+}
+/** Cobertura pelo modelo semanal (as próximas 12 semanas cobrem qualquer rodízio de 1 a 4). */
+export const coberturaDoModelo = (pessoas: Pessoa[], grupo: Grupo, regras: Regras, inicio: string) =>
+  coberturaPorDiaDaSemana(pessoas, grupo, regras, Array.from({ length: 84 }, (_, i) => somarDias(inicioDaSemana(inicio), i)), (p, d) => { const f = folgaPeloModelo(p, d); return f === undefined ? undefined : !f; });
+/** Cobertura do que está marcado na escala do mês. */
+export const coberturaDaGrade = (pessoas: Pessoa[], g: Grade, grupo: Grupo, regras: Regras, mes: string) =>
+  coberturaPorDiaDaSemana(pessoas, grupo, regras, diasDoMes(mes), (p, d) => { const t = ler(g, p.id, d)?.tipo; return t === undefined ? undefined : t === "trabalho"; });
 
 // ---------- gerar ----------
 function combinacoes<T>(lista: T[], k: number): T[][] {
@@ -301,12 +378,26 @@ export function gerarEscala(pessoas: Pessoa[], existentes: DiaEscala[], regras: 
       cob.set(chaveCob(grupo, data), total);
     }
   }
+  // Quem tem modelo semanal segue o modelo (e não entra nas trocas de folga do final).
+  const comModelo = new Set<number>();
+  for (const p of pessoas) {
+    if (!p.padrao) continue;
+    comModelo.add(p.id);
+    for (const d of dias) {
+      if (ler(g, p.id, d)) continue;
+      const folga = !!folgaPeloModelo(p, d);
+      gravar(g, { pessoaId: p.id, data: d, tipo: folga ? "folga" : "trabalho" });
+      novos.add(`${p.id}|${d}`);
+      if (folga) { cob.set(chaveCob(p.grupo, d), (cob.get(chaveCob(p.grupo, d)) ?? 0) - 1); if (tipoDoDia(d) !== "util") fds.set(p.id, (fds.get(p.id) ?? 0) + 1); }
+    }
+  }
   const semanas = [...new Set(dias.map(inicioDaSemana))];
   for (const seg of semanas) {
     const diasSemana = Array.from({ length: 7 }, (_, i) => somarDias(seg, i)).filter((d) => d.startsWith(mes));
     // quem tem menos fins de semana de folga escolhe primeiro
     const ordem = [...pessoas].sort((a, b) => (fds.get(a.id)! - fds.get(b.id)!) || a.id - b.id);
     for (const p of ordem) {
+      if (comModelo.has(p.id)) continue;
       const livres = diasSemana.filter((d) => !ler(g, p.id, d));
       if (!livres.length) continue;
       const jaFolga = diasSemana.filter((d) => ehFolga(ler(g, p.id, d)?.tipo)).length;
@@ -343,6 +434,7 @@ export function gerarEscala(pessoas: Pessoa[], existentes: DiaEscala[], regras: 
     let escolha: { p: Pessoa; de: string; para: string } | null = null;
     const base = nota(pessoas, g, regras, mes);
     for (const p of pessoas) {
+      if (comModelo.has(p.id)) continue;
       for (const [de, para] of trocasDaPessoa(g, p, mes, novos)) {
         const ganho = base - notaComTroca(pessoas, g, regras, mes, p, de, para);
         if (ganho > melhorGanho + 1e-9) { melhorGanho = ganho; escolha = { p, de, para }; }
@@ -392,7 +484,7 @@ export function sugerir(pessoas: Pessoa[], dias: DiaEscala[], regras: Regras, me
       }
     }
     // horário do NOC: quem trabalha no dia com buraco pode entrar mais cedo ou sair mais tarde
-    for (const data of diasDoMes(mes)) {
+    for (const data of regras.conferirHorarios ? diasDoMes(mes) : []) {
       const buracos = buracosDoNoc(pessoas, g, regras, data);
       if (!buracos.length) continue;
       for (const p of escalados(pessoas, g, "noc", data)) {
@@ -477,6 +569,14 @@ export function comentarios(pessoas: Pessoa[], g: Grade, regras: Regras, mes: st
     if (apertados.length && !prob.some((x) => x.grupo === grupo && x.tipo === "cobertura")) {
       out.push({ tom: "info", texto: `${grupo === "noc" ? "NOC" : "Rua"}: ${apertados.length} dia(s) no limite do mínimo. Uma falta nesses dias deixa o time descoberto.` });
     }
+  }
+  // equilíbrio entre os dias da semana
+  for (const grupo of ["noc", "rua"] as const) {
+    if (pessoas.filter((p) => p.grupo === grupo).length < 3) continue;
+    const cob = coberturaDaGrade(pessoas, g, grupo, regras, mes).filter((c) => c.max > 0);
+    if (cob.length < 7) continue;
+    const baixo = [...cob].sort((a, b) => a.min - b.min)[0], alto = [...cob].sort((a, b) => b.max - a.max)[0];
+    if (alto.max - baixo.min >= 2) out.push({ tom: "info", texto: `${grupo === "noc" ? "NOC" : "Rua"}: ${NOMES_DIA[baixo.dia]} chega a ter só ${baixo.min} trabalhando e ${NOMES_DIA[alto.dia]} até ${alto.max}. Dá para espalhar melhor as folgas pela semana.` });
   }
   return out;
 }

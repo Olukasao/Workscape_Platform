@@ -8746,3 +8746,23 @@ button.tool-card {
 .esc-usuarios { max-height: 40vh; overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; }
 .esc-usuarios label { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); }
 .esc-neg { color: #ef4444; font-weight: 700; }
+
+/* Escala · categorias, modelo da semana e cobertura por dia */
+.esc-pagina { display: flex; flex-direction: column; gap: 12px; padding: 4px 2px; }
+.esc-categorias { display: flex; gap: 6px; margin: 8px 0; }
+.esc-categoria { border: 1px solid var(--border, #d6dae3); background: transparent; border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; color: inherit; }
+.esc-categoria.ativa { background: var(--accent, #2563eb); color: #fff; border-color: transparent; }
+.esc-categoria small { opacity: .75; margin-left: 4px; }
+.esc-vazio-secao { padding: 6px 10px; font-size: 12px; }
+.esc-cobertura { border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+.esc-cobertura caption { text-align: left; color: var(--muted, #6b7280); font-size: 12px; padding-bottom: 4px; }
+.esc-cobertura th, .esc-cobertura td { border: 1px solid var(--border, #d6dae3); padding: 4px 12px; text-align: center; }
+.esc-cobertura td small { display: block; color: var(--muted, #6b7280); font-size: 10px; }
+.esc-cobertura td.esc-falta, .esc-modelo td.esc-falta { background: rgba(220, 38, 38, .15); color: #b91c1c; font-weight: 600; }
+.esc-modal--larga { width: min(720px, 94vw); }
+.esc-modelo { border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+.esc-modelo th, .esc-modelo td { border: 1px solid var(--border, #d6dae3); padding: 3px 6px; text-align: center; }
+.esc-modelo th[scope=row] { text-align: left; padding-right: 12px; }
+.esc-mod-cel { width: 34px; height: 28px; border: 0; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 600; }
+.esc-aviso-vermelho { color: #b91c1c; font-size: 12px; }
+.esc-sugeridos-linha { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0; }

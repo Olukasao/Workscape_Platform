@@ -17,6 +17,7 @@ import {
   ChartNoAxesCombined,
   MessageSquare,
   CalendarDays,
+  CalendarClock,
   Wrench,
   Globe,
   RadioTower,
@@ -77,6 +78,8 @@ const Marketing = lazy(carregar.Marketing);
 const RoteadorPublico = lazy(carregar.RoteadorPublico);
 const ClubeVantagens = lazy(carregar.ClubeVantagens);
 const ClientesAtraso = lazy(carregar.ClientesAtraso);
+import { useEscalasStatus } from "../modules/agenda/escalas/api";
+const EscalaPagina = lazy(carregar.EscalaPagina);
 /** Clube de Vantagens desligado por enquanto (pedido em 11/12). Para ligar no ambiente de teste, troque para true. */
 const CLUBE_VANTAGENS_LIGADO = false;
 const Acervo = lazy(carregar.Acervo);
@@ -348,6 +351,7 @@ function Shell() {
     return () => window.removeEventListener("keydown", key);
   }, [toggleSidebar]);
   const { pode } = useFuncoes();
+  const escalasLigado = !!useEscalasStatus().data?.enabled;
   const compras = useComprasAcesso(pode("compras"));
   const acervoNovos = useAcervoNovos(pode("acervo"), path === "/acervo" || path.startsWith("/acervo/"), user?.id);
   const allowed = allowedIds(access.data);
@@ -381,6 +385,8 @@ function Shell() {
         ...(agendaAllowed
           ? [{ path: "/agenda", label: "Agenda de Técnicos", icon: CalendarDays }]
           : []),
+        // Escala: atalho logo abaixo da Agenda, só quando o servidor liberar o módulo.
+        ...(agendaAllowed && escalasLigado ? [{ path: "/escala", label: "Escala", icon: CalendarClock }] : []),
         ...(pode("contratacoes") ? [{ path: "/contratacoes", label: "Contratações", icon: ClipboardCheck, badge: contratacoesPendentes }] : []),
         ...(compras.visivel ? [{ path: "/solicitacoes", label: "Compras", icon: ShoppingCart, badge: compras.naoLidas }] : []),
         ...(pode("chamados") ? [{ path: "/chamados", label: "Chamados", icon: ClipboardList }] : []),
@@ -555,6 +561,7 @@ function Shell() {
                     <Route path="/chamados" element={<Chamados />} />
                     <Route path="/retiradas" element={<Retiradas />} />
                     <Route path="/cobranca" element={<ClientesAtraso />} />
+                    <Route path="/escala" element={<EscalaPagina />} />
                     <Route path="/solicitacoes" element={<ComprasSolicitante />} />
                     <Route path="/solicitacoes-compras" element={<ComprasPainel />} />
                     <Route path="/painel-almoxarifado" element={<Navigate to="/solicitacoes-compras" replace />} />

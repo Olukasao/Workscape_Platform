@@ -1,15 +1,15 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { AlertTriangle, CalendarCheck, Clock, ShieldCheck, Trash2, ChevronLeft, ChevronRight, CheckCircle2, Eraser, Lightbulb, Settings2, Sparkles, UserPlus, Users, Wand2, X } from "lucide-react";
 import { clsx } from "clsx";
 import { Button } from "../../../components/ui/button";
 import { Badge, EmptyState, Skeleton } from "../../../components/ui/primitives";
 import { errorMessage } from "../../../services/api";
-import { today, useAgendaFeed } from "../../../services/agenda";
+import { today, useAgendaFeed, useInstallationFeed } from "../../../services/agenda";
 import {
   useAdicionarPessoa, useApagarExtra, useEditarPessoa, useEscala, useLancarExtra, usePermissoes, useRemoverPessoa, useSalvarDias, useSalvarPermissoes, useSalvarRegras, type ItemDia,
 } from "./api";
 import {
-  comentarios, comentariosDeExtras, formatarMin, resumoDasExtras, type Extra, diaDaSemana, diasDoMes, escalados, gerarEscala, gradeParaLista, montarGrade, nomeDoDia, problemas, quemFolga, resumoDasPessoas,
+  coberturaDaGrade, coberturaDoModelo, comentarios, comentariosDeExtras, formatarMin, sugerirModelo, DIAS_SEMANA_CURTO, DIA_DA_SEMANA_SEG_DOM, inicioDaSemana, type Padrao, resumoDasExtras, type Extra, diaDaSemana, diasDoMes, escalados, gerarEscala, gradeParaLista, montarGrade, nomeDoDia, problemas, quemFolga, resumoDasPessoas,
   somarDias, sugerir, tipoDoDia, type DiaEscala, type Grade, type Grupo, type Pessoa, type Regras, type Sugestao, type Tipo,
 } from "./logica";
 
@@ -58,14 +58,14 @@ function EditorCelula({ pessoa, data, atual, extras, fechar, salvar, ocupado }: 
   };
   const [tipo, setTipo] = useState<Tipo | "limpar">(atual?.tipo ?? "folga");
   const [ate, setAte] = useState(data);
-  const [horario, setHorario] = useState(!!atual?.entrada);
   const [entrada, setEntrada] = useState(atual?.entrada ?? pessoa.entrada);
   const [saida, setSaida] = useState(atual?.saida ?? pessoa.saida);
   const [nota, setNota] = useState(atual?.nota ?? "");
   const aplicar = () => {
     const itens: ItemDia[] = [];
     for (let d = data; d <= (ate < data ? data : ate) && itens.length < 62; d = somarDias(d, 1)) {
-      itens.push({ pessoaId: pessoa.id, data: d, tipo, entrada: tipo === "trabalho" && horario ? entrada : null, saida: tipo === "trabalho" && horario ? saida : null, nota: nota.trim() || null });
+      const diferente = entrada !== pessoa.entrada || saida !== pessoa.saida; // só guarda horário próprio se mudou
+      itens.push({ pessoaId: pessoa.id, data: d, tipo, entrada: tipo === "trabalho" && diferente ? entrada : null, saida: tipo === "trabalho" && diferente ? saida : null, nota: nota.trim() || null });
     }
     salvar(itens);
   };
@@ -74,15 +74,15 @@ function EditorCelula({ pessoa, data, atual, extras, fechar, salvar, ocupado }: 
       <div className="esc-modal esc-modal--peq">
         <button type="button" className="esc-fechar" aria-label="Fechar" onClick={fechar}><X size={16} /></button>
         <h3>{pessoa.nome}</h3>
-        <p className="muted">{nomeDoDia(data)}</p>
+        <p className="muted">{nomeDoDia(data)} · escolha trabalho, folga ou outro</p>
         <div className="esc-tipos" role="group" aria-label="Tipo do dia">
           {TIPOS.map(([id, nome]) => <button key={id} type="button" aria-pressed={tipo === id} className={`esc-tipo esc-${id}`} onClick={() => setTipo(id)}>{nome}</button>)}
           <button type="button" aria-pressed={tipo === "limpar"} className="esc-tipo" onClick={() => setTipo("limpar")}><Eraser size={13} /> Limpar</button>
         </div>
         {tipo === "trabalho" ? (
           <div className="esc-linha">
-            <label><input type="checkbox" checked={horario} onChange={(e) => setHorario(e.target.checked)} /> Horário diferente do padrão ({pessoa.entrada}–{pessoa.saida})</label>
-            {horario ? <span className="esc-horas"><input type="time" value={entrada} onChange={(e) => setEntrada(e.target.value)} /> às <input type="time" value={saida} onChange={(e) => setSaida(e.target.value)} /></span> : null}
+            <span className="esc-horas">Horário: <input type="time" value={entrada} onChange={(e) => setEntrada(e.target.value)} aria-label="Entrada" /> às <input type="time" value={saida} onChange={(e) => setSaida(e.target.value)} aria-label="Saída" /></span>
+            {entrada !== pessoa.entrada || saida !== pessoa.saida ? <small className="muted">Só neste(s) dia(s); o padrão de {pessoa.nome.split(" ")[0]} é {pessoa.entrada}–{pessoa.saida}.</small> : null}
           </div>
         ) : null}
         <div className="esc-linha">
@@ -160,16 +160,21 @@ function PainelPermissoes({ fechar }: { fechar: () => void }) {
   );
 }
 
-function PainelPessoas({ pessoas, fechar, sugeridos }: { pessoas: Pessoa[]; fechar: () => void; sugeridos: string[] }) {
+type Sugerido = { nome: string; equipe: "manutencao" | "instalacao" };
+const NOME_EQUIPE = { manutencao: "Técnicos (manutenção)", instalacao: "Técnicos instalação" } as const;
+
+function PainelPessoas({ pessoas, fechar, sugeridos }: { pessoas: Pessoa[]; fechar: () => void; sugeridos: Sugerido[] }) {
   const adicionar = useAdicionarPessoa(), editar = useEditarPessoa(), remover = useRemoverPessoa();
   const [nome, setNome] = useState("");
   const [grupo, setGrupo] = useState<Grupo>("noc");
+  const [equipe, setEquipe] = useState<"manutencao" | "instalacao">("manutencao");
   const [entrada, setEntrada] = useState("08:00");
   const [saida, setSaida] = useState("17:00");
   const [erro, setErro] = useState("");
   const tentar = async (f: () => Promise<unknown>) => { setErro(""); try { await f(); } catch (e) { setErro(errorMessage(e)); } };
   const jaTem = new Set(pessoas.map((p) => p.nome.toLowerCase()));
-  const novos = sugeridos.filter((n) => !jaTem.has(n.toLowerCase()));
+  const novos = sugeridos.filter((n) => !jaTem.has(n.nome.toLowerCase()));
+  const importar = (lista: Sugerido[]) => tentar(async () => { for (const n of lista) await adicionar.mutateAsync({ nome: n.nome, grupo: "rua", entrada: "08:00", saida: "17:00", equipe: n.equipe }); });
   return (
     <div className="esc-modal-fundo" role="dialog" aria-label="Pessoas da escala" onMouseDown={(e) => { if (e.target === e.currentTarget) fechar(); }}>
       <div className="esc-modal">
@@ -179,7 +184,7 @@ function PainelPessoas({ pessoas, fechar, sugeridos }: { pessoas: Pessoa[]; fech
         {GRUPOS.map(([g, titulo]) => (
           <section key={g}>
             <h4>{titulo}</h4>
-            {pessoas.filter((p) => p.grupo === g).map((p) => <LinhaPessoa key={p.id} p={p} salvar={(v) => tentar(() => editar.mutateAsync({ ...v, id: p.id }))} remover={() => tentar(() => remover.mutateAsync(p.id))} />)}
+            {pessoas.filter((p) => p.grupo === g).map((p) => <LinhaPessoa key={p.id} p={p} salvar={(v) => tentar(() => editar.mutateAsync({ ...v, padrao: p.padrao ?? null, id: p.id }))} remover={() => tentar(() => remover.mutateAsync(p.id))} />)}
             {!pessoas.some((p) => p.grupo === g) ? <p className="muted">Ninguém ainda.</p> : null}
           </section>
         ))}
@@ -187,16 +192,26 @@ function PainelPessoas({ pessoas, fechar, sugeridos }: { pessoas: Pessoa[]; fech
           <h4><UserPlus size={14} /> Adicionar</h4>
           {novos.length ? (
             <div className="esc-sugeridos">
-              <span className="muted">Técnicos da agenda de hoje:</span>
-              {novos.map((n) => <button key={n} type="button" className="esc-chip" onClick={() => { setNome(n); setGrupo("rua"); setEntrada("08:00"); setSaida("17:00"); }}>{n}</button>)}
+              {(["manutencao", "instalacao"] as const).map((eq) => {
+                const lista = novos.filter((n) => n.equipe === eq);
+                if (!lista.length) return null;
+                return (
+                  <div key={eq} className="esc-sugeridos-linha">
+                    <span className="muted">{eq === "manutencao" ? "Agenda Manutenção" : "Agenda Instalação"}:</span>
+                    {lista.map((n) => <button key={n.nome} type="button" className="esc-chip" onClick={() => { setNome(n.nome); setGrupo("rua"); setEquipe(n.equipe); setEntrada("08:00"); setSaida("17:00"); }}>{n.nome}</button>)}
+                    <Button size="sm" variant="soft" disabled={adicionar.isPending} onClick={() => void importar(lista)}>Adicionar todos ({lista.length})</Button>
+                  </div>
+                );
+              })}
             </div>
           ) : null}
           <div className="esc-form">
             <input placeholder="Nome" value={nome} maxLength={80} onChange={(e) => setNome(e.target.value)} aria-label="Nome" />
             <select value={grupo} onChange={(e) => setGrupo(e.target.value as Grupo)} aria-label="Grupo"><option value="noc">NOC</option><option value="rua">Técnico de rua</option></select>
+            {grupo === "rua" ? <select value={equipe} onChange={(e) => setEquipe(e.target.value as "manutencao" | "instalacao")} aria-label="Equipe"><option value="manutencao">Manutenção</option><option value="instalacao">Instalação</option></select> : null}
             <input type="time" value={entrada} onChange={(e) => setEntrada(e.target.value)} aria-label="Entrada" />
             <input type="time" value={saida} onChange={(e) => setSaida(e.target.value)} aria-label="Saída" />
-            <Button size="sm" disabled={nome.trim().length < 2 || adicionar.isPending} onClick={() => tentar(async () => { await adicionar.mutateAsync({ nome, grupo, entrada, saida }); setNome(""); })}>Adicionar</Button>
+            <Button size="sm" disabled={nome.trim().length < 2 || adicionar.isPending} onClick={() => tentar(async () => { await adicionar.mutateAsync({ nome, grupo, entrada, saida, equipe: grupo === "rua" ? equipe : null }); setNome(""); })}>Adicionar</Button>
           </div>
         </section>
         {erro ? <p className="rmapa-aviso">{erro}</p> : null}
@@ -205,17 +220,100 @@ function PainelPessoas({ pessoas, fechar, sugeridos }: { pessoas: Pessoa[]; fech
   );
 }
 
-function LinhaPessoa({ p, salvar, remover }: { p: Pessoa; salvar: (v: { nome: string; grupo: Grupo; entrada: string; saida: string }) => void; remover: () => void }) {
+function LinhaPessoa({ p, salvar, remover }: { p: Pessoa; salvar: (v: { nome: string; grupo: Grupo; entrada: string; saida: string; equipe: "manutencao" | "instalacao" | null }) => void; remover: () => void }) {
   const [nome, setNome] = useState(p.nome), [grupo, setGrupo] = useState(p.grupo), [entrada, setEntrada] = useState(p.entrada), [saida, setSaida] = useState(p.saida);
-  const mudou = nome !== p.nome || grupo !== p.grupo || entrada !== p.entrada || saida !== p.saida;
+  const [equipe, setEquipe] = useState(p.equipe ?? "manutencao");
+  const mudou = nome !== p.nome || grupo !== p.grupo || (grupo === "rua" && equipe !== (p.equipe ?? "manutencao")) || entrada !== p.entrada || saida !== p.saida;
   return (
     <div className="esc-form">
       <input value={nome} onChange={(e) => setNome(e.target.value)} aria-label={`Nome de ${p.nome}`} />
       <select value={grupo} onChange={(e) => setGrupo(e.target.value as Grupo)} aria-label="Grupo"><option value="noc">NOC</option><option value="rua">Técnico de rua</option></select>
+      {grupo === "rua" ? <select value={equipe} onChange={(e) => setEquipe(e.target.value as "manutencao" | "instalacao")} aria-label="Equipe"><option value="manutencao">Manutenção</option><option value="instalacao">Instalação</option></select> : null}
       <input type="time" value={entrada} onChange={(e) => setEntrada(e.target.value)} aria-label="Entrada" />
       <input type="time" value={saida} onChange={(e) => setSaida(e.target.value)} aria-label="Saída" />
-      <Button size="sm" variant={mudou ? "default" : "ghost"} disabled={!mudou} onClick={() => salvar({ nome, grupo, entrada, saida })}>Salvar</Button>
+      <Button size="sm" variant={mudou ? "default" : "ghost"} disabled={!mudou} onClick={() => salvar({ nome, grupo, entrada, saida, equipe: grupo === "rua" ? equipe : null })}>Salvar</Button>
       <Button size="sm" variant="ghost" aria-label={`Remover ${p.nome}`} onClick={() => { if (window.confirm(`Tirar ${p.nome} da escala? O histórico dos dias fica guardado.`)) remover(); }}><X size={14} /></Button>
+    </div>
+  );
+}
+
+/** Modelo da semana: marca, para cada pessoa, os dias de folga que se repetem (com rodízio de 1 a 4 semanas). */
+function PainelModelo({ pessoas, regras, categoria, fechar }: { pessoas: Pessoa[]; regras: Regras; categoria: Grupo; fechar: () => void }) {
+  const editar = useEditarPessoa();
+  const ps = pessoas.filter((p) => p.grupo === categoria);
+  const inicio = inicioDaSemana(today());
+  const [modelos, setModelos] = useState<Map<number, Padrao | null>>(() => new Map(ps.map((p) => [p.id, p.padrao ?? null])));
+  const [rodizio, setRodizio] = useState(() => Math.max(1, ...ps.map((p) => p.padrao?.semanas.length ?? 1)));
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const atual = (p: Pessoa): Padrao => {
+    const m = modelos.get(p.id);
+    const semanas = Array.from({ length: rodizio }, (_, i) => m?.semanas[i % Math.max(1, m.semanas.length)] ?? []);
+    return { inicio: m?.inicio ?? inicio, semanas };
+  };
+  const alternar = (p: Pessoa, semana: number, dia: number) => {
+    const m = atual(p);
+    const set = new Set(m.semanas[semana]);
+    if (set.has(dia)) set.delete(dia); else set.add(dia);
+    if (set.size > 6) return;
+    const semanas = m.semanas.map((x, i) => (i === semana ? [...set].sort((a, b) => a - b) : x));
+    setModelos(new Map(modelos).set(p.id, { ...m, semanas }));
+  };
+  const sugerirTudo = () => {
+    const r = sugerirModelo(ps.map((p) => ({ ...p, padrao: null })), categoria, regras, inicio, rodizio);
+    setModelos(new Map(ps.map((p) => [p.id, r.get(p.id) ?? null])));
+  };
+  const comModelo = ps.map((p) => ({ ...p, padrao: modelos.get(p.id) ? atual(p) : null }));
+  const cobertura = coberturaDoModelo(comModelo.filter((p) => p.padrao), categoria, regras, inicio);
+  const salvar = async () => {
+    setErro(""); setSalvando(true);
+    try {
+      for (const p of ps) {
+        const novo = modelos.get(p.id) ? atual(p) : null;
+        if (JSON.stringify(novo) === JSON.stringify(p.padrao ?? null)) continue;
+        await editar.mutateAsync({ id: p.id, nome: p.nome, grupo: p.grupo, entrada: p.entrada, saida: p.saida, equipe: p.equipe ?? null, padrao: novo });
+      }
+      fechar();
+    } catch (e) { setErro(errorMessage(e)); } finally { setSalvando(false); }
+  };
+  return (
+    <div className="esc-modal-fundo" role="dialog" aria-label="Modelo da semana" onMouseDown={(e) => { if (e.target === e.currentTarget) fechar(); }}>
+      <div className="esc-modal esc-modal--larga">
+        <button type="button" className="esc-fechar" aria-label="Fechar" onClick={fechar}><X size={16} /></button>
+        <h3>Modelo da semana · {categoria === "noc" ? "NOC" : "Técnicos de rua"}</h3>
+        <p className="muted">Marque os dias de <strong>folga</strong> de cada pessoa. “Montar o mês” repete esse modelo semana a semana. Com rodízio, a folga muda a cada semana (ex.: quem folgou na segunda trabalha no sábado).</p>
+        <div className="esc-form">
+          <label>Rodízio de <select value={rodizio} onChange={(e) => setRodizio(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} {n === 1 ? "semana (igual toda semana)" : "semanas"}</option>)}</select></label>
+          <Button size="sm" variant="soft" onClick={sugerirTudo} disabled={!ps.length}><Sparkles size={13} /> Sugerir modelo</Button>
+        </div>
+        {!ps.length ? <p className="muted">Ninguém neste grupo ainda. Cadastre em Pessoas.</p> : (
+          <table className="esc-modelo">
+            <thead><tr><th>Pessoa</th>{rodizio > 1 ? <th>Semana</th> : null}{DIAS_SEMANA_CURTO.map((d) => <th key={d}>{d}</th>)}</tr></thead>
+            <tbody>
+              {ps.map((p) => atual(p).semanas.map((sem, i) => (
+                <tr key={`${p.id}-${i}`}>
+                  {i === 0 ? <th scope="row" rowSpan={rodizio}>{p.nome}</th> : null}
+                  {rodizio > 1 ? <td className="muted">{i + 1}ª</td> : null}
+                  {DIA_DA_SEMANA_SEG_DOM.map((dia) => {
+                    const folga = sem.includes(dia);
+                    return <td key={dia}><button type="button" aria-pressed={folga} aria-label={`${p.nome}, ${DIAS_SEMANA_CURTO[DIA_DA_SEMANA_SEG_DOM.indexOf(dia)]}${i ? `, semana ${i + 1}` : ""}: ${folga ? "folga" : "trabalha"}`} className={clsx("esc-mod-cel", folga ? "esc-folga" : "esc-trabalho")} onClick={() => alternar(p, i, dia)}>{folga ? "F" : "T"}</button></td>;
+                  })}
+                </tr>
+              )))}
+              <tr className="esc-total">
+                <th scope="row">Trabalhando</th>{rodizio > 1 ? <td /> : null}
+                {cobertura.map((c) => <td key={c.dia} className={clsx(c.min < c.exigido && "esc-falta")} title={`Mínimo ${c.exigido}`}>{c.min === c.max ? c.min : `${c.min}–${c.max}`}</td>)}
+              </tr>
+            </tbody>
+          </table>
+        )}
+        {cobertura.some((c) => c.min < c.exigido) ? <p className="esc-aviso-vermelho">Há dia da semana abaixo do mínimo (em vermelho). Ajuste as folgas ou o mínimo em Regras.</p> : null}
+        {erro ? <p className="rmapa-aviso">{erro}</p> : null}
+        <div className="esc-acoes">
+          <Button variant="ghost" size="sm" onClick={fechar}>Cancelar</Button>
+          <Button size="sm" disabled={salvando || !ps.length} onClick={() => void salvar()}>Salvar modelo</Button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -247,10 +345,13 @@ function PainelRegras({ regras, fechar }: { regras: Regras; fechar: () => void }
         <section>
           <h4>NOC: mínimo de pessoas por dia</h4>
           <div className="esc-form">{campos("noc")}</div>
-          <div className="esc-form">
-            <label>Alguém no NOC das <input type="time" value={r.noc.inicio} onChange={(e) => setR({ ...r, noc: { ...r.noc, inicio: e.target.value } })} /></label>
-            <label>até <input type="time" value={r.noc.fim} onChange={(e) => setR({ ...r, noc: { ...r.noc, fim: e.target.value } })} /></label>
-          </div>
+          <label className="esc-radio"><input type="checkbox" checked={!!r.conferirHorarios} onChange={(e) => setR({ ...r, conferirHorarios: e.target.checked })} /> <span>Conferir também os horários (alguém no NOC o dia todo)</span></label>
+          {r.conferirHorarios ? (
+            <div className="esc-form">
+              <label>Alguém no NOC das <input type="time" value={r.noc.inicio} onChange={(e) => setR({ ...r, noc: { ...r.noc, inicio: e.target.value } })} /></label>
+              <label>até <input type="time" value={r.noc.fim} onChange={(e) => setR({ ...r, noc: { ...r.noc, fim: e.target.value } })} /></label>
+            </div>
+          ) : <p className="muted">Desligado: a escala se guia pelos dias da semana. Ligue se quiser avisos de horário descoberto.</p>}
           <p className="muted">Mínimo 0 num tipo de dia significa que o NOC não funciona nele.</p>
         </section>
         <section>
@@ -295,11 +396,14 @@ export default function Escalas({ active }: { active: boolean }) {
   const [pessoasAberto, setPessoasAberto] = useState(false);
   const [regrasAberto, setRegrasAberto] = useState(false);
   const [permissoesAberto, setPermissoesAberto] = useState(false);
+  const [modeloAberto, setModeloAberto] = useState(false);
+  const [categoria, setCategoria] = useState<Grupo>("noc");
   const apagarExtra = useApagarExtra();
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [todasSugestoes, setTodasSugestoes] = useState(false);
   const feed = useAgendaFeed("agenda", [today()], active && pessoasAberto);
+  const instalacao = useInstallationFeed([today()], active && pessoasAberto);
 
   const d = q.data;
   const pessoas = useMemo(() => d?.pessoas ?? [], [d?.pessoas]);
@@ -328,7 +432,20 @@ export default function Escalas({ active }: { active: boolean }) {
     };
   }, [pessoas, grade, regras, mes, extras, d?.banco]);
 
-  const tecnicosDaAgenda = useMemo(() => [...new Set(feed.items.map((o) => String(o.tecnico || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")), [feed.items]);
+  const tecnicosDaAgenda = useMemo<Sugerido[]>(() => {
+    const manut = [...new Set(feed.items.map((o) => String(o.tecnico || "").trim()).filter(Boolean))];
+    const inst = [...new Set(instalacao.technicians.map((t) => String(t.nome || "").trim()).filter(Boolean))];
+    const jaManut = new Set(manut.map((n) => n.toLowerCase()));
+    return [
+      ...manut.sort((a, b) => a.localeCompare(b, "pt-BR")).map((nome) => ({ nome, equipe: "manutencao" as const })),
+      ...inst.filter((n) => !jaManut.has(n.toLowerCase())).sort((a, b) => a.localeCompare(b, "pt-BR")).map((nome) => ({ nome, equipe: "instalacao" as const })),
+    ];
+  }, [feed.items, instalacao.technicians]);
+  const doGrupo = useMemo(() => new Map(pessoas.map((p) => [p.id, p.grupo])), [pessoas]);
+  const deAgora = (id?: number) => id === undefined || doGrupo.get(id) === categoria;
+  const cobertura = useMemo(() => (regras && pessoas.some((p) => p.grupo === categoria) ? coberturaDaGrade(pessoas, grade, categoria, regras, mes) : []), [pessoas, grade, regras, mes, categoria]);
+  const sugestoesDaCategoria = (analise?.sugestoes ?? []).filter((x) => deAgora(x.mudancas[0]?.pessoaId));
+  const alertasDaCategoria = (analise?.alertas ?? []).filter((a) => (a.grupo ? a.grupo === categoria : deAgora(a.pessoaId)));
 
   const gravar = async (itens: ItemDia[], ok?: string) => {
     setErro("");
@@ -364,6 +481,7 @@ export default function Escalas({ active }: { active: boolean }) {
           <div className="esc-botoes">
             <Button size="sm" data-tour="esc-montar" onClick={montar} disabled={!pessoas.length || salvarDias.isPending}><Wand2 size={14} /> Montar o mês</Button>
             <Button size="sm" variant="ghost" onClick={limparMes} disabled={!pessoas.length}><Eraser size={14} /> Limpar mês</Button>
+            <Button size="sm" variant="ghost" onClick={() => setModeloAberto(true)} disabled={!pessoas.some((p) => p.grupo === categoria)}><CalendarCheck size={14} /> Modelo da semana</Button>
             <Button size="sm" variant="ghost" onClick={() => setPessoasAberto(true)}><Users size={14} /> Pessoas</Button>
             <Button size="sm" variant="ghost" onClick={() => setRegrasAberto(true)}><Settings2 size={14} /> Regras</Button>
             {d.admin ? <Button size="sm" variant="ghost" onClick={() => setPermissoesAberto(true)}><ShieldCheck size={14} /> Permissões</Button> : null}
@@ -381,6 +499,9 @@ export default function Escalas({ active }: { active: boolean }) {
       ) : (
         <>
           <QuemFolga pessoas={pessoas} grade={grade} base={hoje} />
+          <div className="esc-categorias" role="tablist" aria-label="Categoria">
+            {GRUPOS.map(([g, nome]) => <button key={g} type="button" role="tab" aria-selected={categoria === g} className={clsx("esc-categoria", categoria === g && "ativa")} onClick={() => setCategoria(g)}>{nome} <small>{pessoas.filter((p) => p.grupo === g).length}</small></button>)}
+          </div>
           <div className="esc-rolagem">
             <table className="esc-grade" data-tour="esc-grade">
               <thead>
@@ -393,16 +514,27 @@ export default function Escalas({ active }: { active: boolean }) {
                 </tr>
               </thead>
               <tbody>
-                {GRUPOS.map(([g, titulo]) => {
+                {GRUPOS.filter(([g]) => g === categoria).map(([g]) => {
                   const ps = pessoas.filter((p) => p.grupo === g);
-                  if (!ps.length) return null;
+                  if (!ps.length) return <tr key={g}><td colSpan={dias.length + 1} className="muted">Ninguém em {g === "noc" ? "NOC" : "Técnicos de rua"} ainda. Cadastre em Pessoas.</td></tr>;
+                  const secoes: Array<[string, Pessoa[]]> = g === "noc" ? [["NOC", ps]] : [
+                    [NOME_EQUIPE.manutencao, ps.filter((p) => p.equipe !== "instalacao")],
+                    [NOME_EQUIPE.instalacao, ps.filter((p) => p.equipe === "instalacao")],
+                  ];
                   return (
-                    <GrupoLinhas key={g} titulo={titulo} grupo={g} pessoas={ps} todas={pessoas} grade={grade} extraPorCelula={extraPorCelula} dias={dias} regras={regras} hoje={hoje} editavel={editavel} aoClicar={(pessoa, data) => setCelula({ pessoa, data })} />
+                    <GrupoLinhas key={g} secoes={secoes} grupo={g} todas={pessoas} grade={grade} extraPorCelula={extraPorCelula} dias={dias} regras={regras} hoje={hoje} editavel={editavel} aoClicar={(pessoa, data) => setCelula({ pessoa, data })} />
                   );
                 })}
               </tbody>
             </table>
           </div>
+          {cobertura.some((c) => c.max > 0) ? (
+            <table className="esc-cobertura" aria-label="Cobertura por dia da semana">
+              <caption>Quantos trabalham em cada dia da semana em {tituloMes(mes)} (menor–maior)</caption>
+              <thead><tr>{DIA_DA_SEMANA_SEG_DOM.map((dia, i) => <th key={dia}>{DIAS_SEMANA_CURTO[i]}</th>)}</tr></thead>
+              <tbody><tr>{cobertura.map((c) => <td key={c.dia} className={clsx(c.min < c.exigido && "esc-falta")} title={`Mínimo ${c.exigido}`}>{c.min === c.max ? c.min : `${c.min}–${c.max}`} <small>mín. {c.exigido}</small></td>)}</tr></tbody>
+            </table>
+          ) : null}
           <div className="esc-legenda">
             <span className="esc-trabalho"><b>8h</b> trabalho (hora de entrada)</span>
             <span className="esc-folga"><b>F</b> folga</span>
@@ -417,28 +549,28 @@ export default function Escalas({ active }: { active: boolean }) {
             <div className="esc-analise" data-tour="esc-analise">
               <section className="esc-card">
                 <h4><Lightbulb size={15} /> Sugestões</h4>
-                {analise.sugestoes.length > 1 && editavel ? (
-                  <Button size="sm" variant="soft" disabled={salvarDias.isPending} onClick={() => void gravar(analise.sugestoes.flatMap((x) => x.mudancas), `${analise.sugestoes.length} sugestões aplicadas.`)}>
-                    <Sparkles size={13} /> Aplicar todas ({analise.sugestoes.length})
+                {sugestoesDaCategoria.length > 1 && editavel ? (
+                  <Button size="sm" variant="soft" disabled={salvarDias.isPending} onClick={() => void gravar(sugestoesDaCategoria.flatMap((x) => x.mudancas), `${sugestoesDaCategoria.length} sugestões aplicadas.`)}>
+                    <Sparkles size={13} /> Aplicar todas ({sugestoesDaCategoria.length})
                   </Button>
                 ) : null}
-                {analise.sugestoes.length ? (todasSugestoes ? analise.sugestoes : analise.sugestoes.slice(0, 4)).map((s) => (
+                {sugestoesDaCategoria.length ? (todasSugestoes ? sugestoesDaCategoria : sugestoesDaCategoria.slice(0, 4)).map((s) => (
                   <div key={s.id} className="esc-sug">
                     <strong>{s.titulo}</strong>
                     <ul>{s.porque.map((t) => <li key={t}>{t}</li>)}</ul>
                     {editavel ? <Button size="sm" variant="soft" disabled={salvarDias.isPending} onClick={() => aceitar(s)}><Sparkles size={13} /> Aplicar</Button> : null}
                   </div>
                 )) : <p className="muted">Nenhuma troca a sugerir neste mês.</p>}
-                {analise.sugestoes.length > 4 ? <Button size="sm" variant="ghost" onClick={() => setTodasSugestoes((v) => !v)}>{todasSugestoes ? "Mostrar menos" : `Ver as outras ${analise.sugestoes.length - 4}`}</Button> : null}
+                {sugestoesDaCategoria.length > 4 ? <Button size="sm" variant="ghost" onClick={() => setTodasSugestoes((v) => !v)}>{todasSugestoes ? "Mostrar menos" : `Ver as outras ${sugestoesDaCategoria.length - 4}`}</Button> : null}
               </section>
               <section className="esc-card">
                 <h4><CheckCircle2 size={15} /> Comentários</h4>
-                {[...analise.comentarios, ...analise.comentariosExtras].map((c, i) => <p key={i} className={`esc-coment esc-coment--${c.tom}`}>{c.texto}</p>)}
-                {analise.alertas.length ? (
+                {[...analise.comentarios, ...analise.comentariosExtras].filter((c) => c.texto.startsWith("NOC") ? categoria === "noc" : c.texto.startsWith("Rua") ? categoria === "rua" : true).map((c, i) => <p key={i} className={`esc-coment esc-coment--${c.tom}`}>{c.texto}</p>)}
+                {alertasDaCategoria.length ? (
                   <>
-                    <h5>Alertas ({analise.alertas.length})</h5>
-                    <ul className="esc-alertas">{analise.alertas.slice(0, 12).map((a) => <li key={a.chave}>{a.texto}</li>)}</ul>
-                    {analise.alertas.length > 12 ? <p className="muted">E mais {analise.alertas.length - 12}.</p> : null}
+                    <h5>Alertas ({alertasDaCategoria.length})</h5>
+                    <ul className="esc-alertas">{alertasDaCategoria.slice(0, 12).map((a) => <li key={a.chave}>{a.texto}</li>)}</ul>
+                    {alertasDaCategoria.length > 12 ? <p className="muted">E mais {alertasDaCategoria.length - 12}.</p> : null}
                   </>
                 ) : null}
               </section>
@@ -463,7 +595,7 @@ export default function Escalas({ active }: { active: boolean }) {
                 <h4>Resumo do mês</h4>
                 <table className="esc-resumo">
                   <thead><tr><th>Pessoa</th><th>Trabalho</th><th>Folgas</th><th>Férias</th><th>Sábados</th><th>Domingos</th><th>Extras</th><th>Banco de horas</th></tr></thead>
-                  <tbody>{analise.resumo.map((r) => <tr key={r.pessoa.id}><td>{r.pessoa.nome} <small className="muted">{r.pessoa.grupo === "noc" ? "NOC" : "rua"}</small></td><td>{r.trabalho}</td><td>{r.folgas}</td><td>{r.ferias + r.atestados}</td><td>{r.sabados}</td><td>{r.domingos}</td>{(() => { const x = analise.extras.find((e) => e.pessoaId === r.pessoa.id); return <><td title={x ? `A pagar ${formatarMin(x.pagarMin)} · banco ${formatarMin(x.bancoMin)}` : ""}>{x && x.totalMin ? formatarMin(x.totalMin) : "—"}</td><td className={x && x.saldoBancoMin < 0 ? "esc-neg" : ""}>{x && (x.saldoBancoMin || x.bancoMin) ? formatarMin(x.saldoBancoMin) : "—"}</td></>; })()}</tr>)}</tbody>
+                  <tbody>{analise.resumo.filter((r) => r.pessoa.grupo === categoria).map((r) => <tr key={r.pessoa.id}><td>{r.pessoa.nome} <small className="muted">{r.pessoa.grupo === "noc" ? "NOC" : "rua"}</small></td><td>{r.trabalho}</td><td>{r.folgas}</td><td>{r.ferias + r.atestados}</td><td>{r.sabados}</td><td>{r.domingos}</td>{(() => { const x = analise.extras.find((e) => e.pessoaId === r.pessoa.id); return <><td title={x ? `A pagar ${formatarMin(x.pagarMin)} · banco ${formatarMin(x.bancoMin)}` : ""}>{x && x.totalMin ? formatarMin(x.totalMin) : "—"}</td><td className={x && x.saldoBancoMin < 0 ? "esc-neg" : ""}>{x && (x.saldoBancoMin || x.bancoMin) ? formatarMin(x.saldoBancoMin) : "—"}</td></>; })()}</tr>)}</tbody>
                 </table>
               </section>
             </div>
@@ -472,6 +604,7 @@ export default function Escalas({ active }: { active: boolean }) {
       )}
 
       {celula ? <EditorCelula pessoa={celula.pessoa} data={celula.data} atual={grade.get(celula.pessoa.id)?.get(celula.data)} extras={extras.filter((e) => e.pessoaId === celula.pessoa.id && e.data === celula.data)} fechar={() => setCelula(null)} salvar={(i) => void gravar(i)} ocupado={salvarDias.isPending} /> : null}
+      {modeloAberto ? <PainelModelo pessoas={pessoas} regras={regras} categoria={categoria} fechar={() => setModeloAberto(false)} /> : null}
       {pessoasAberto ? <PainelPessoas pessoas={pessoas} sugeridos={tecnicosDaAgenda} fechar={() => setPessoasAberto(false)} /> : null}
       {regrasAberto ? <PainelRegras regras={regras} fechar={() => setRegrasAberto(false)} /> : null}
       {permissoesAberto ? <PainelPermissoes fechar={() => setPermissoesAberto(false)} /> : null}
@@ -479,17 +612,21 @@ export default function Escalas({ active }: { active: boolean }) {
   );
 }
 
-function GrupoLinhas({ titulo, grupo, pessoas, todas, grade, extraPorCelula, dias, regras, hoje, editavel, aoClicar }: {
-  titulo: string; grupo: Grupo; pessoas: Pessoa[]; todas: Pessoa[]; grade: Grade; extraPorCelula: Map<string, number>; dias: string[]; regras: Regras; hoje: string; editavel: boolean; aoClicar: (p: Pessoa, data: string) => void;
+function GrupoLinhas({ secoes, grupo, todas, grade, extraPorCelula, dias, regras, hoje, editavel, aoClicar }: {
+  secoes: Array<[string, Pessoa[]]>; grupo: Grupo; todas: Pessoa[]; grade: Grade; extraPorCelula: Map<string, number>; dias: string[]; regras: Regras; hoje: string; editavel: boolean; aoClicar: (p: Pessoa, data: string) => void;
 }) {
   return (
     <>
-      <tr className="esc-grupo"><th colSpan={dias.length + 1}>{titulo}</th></tr>
-      {pessoas.map((p) => (
-        <tr key={p.id}>
-          <th className="esc-nome-col" scope="row">{p.nome}<small>{p.entrada}–{p.saida}</small></th>
-          {dias.map((dia) => <Celula key={dia} dia={grade.get(p.id)?.get(dia)} pessoa={p} editavel={editavel} hoje={dia === hoje} extraMin={extraPorCelula.get(`${p.id}|${dia}`) ?? 0} aoClicar={() => aoClicar(p, dia)} />)}
-        </tr>
+      {secoes.map(([titulo, pessoas]) => (
+        <Fragment key={titulo}>
+          <tr className="esc-grupo"><th colSpan={dias.length + 1}>{titulo}</th></tr>
+          {pessoas.length ? pessoas.map((p) => (
+            <tr key={p.id}>
+              <th className="esc-nome-col" scope="row">{p.nome}<small>{p.entrada}–{p.saida}</small></th>
+              {dias.map((dia) => <Celula key={dia} dia={grade.get(p.id)?.get(dia)} pessoa={p} editavel={editavel} hoje={dia === hoje} extraMin={extraPorCelula.get(`${p.id}|${dia}`) ?? 0} aoClicar={() => aoClicar(p, dia)} />)}
+            </tr>
+          )) : <tr><td colSpan={dias.length + 1} className="muted esc-vazio-secao">Ninguém aqui ainda.</td></tr>}
+        </Fragment>
       ))}
       <tr className="esc-total">
         <th className="esc-nome-col" scope="row">Escalados</th>
