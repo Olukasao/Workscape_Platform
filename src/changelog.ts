@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.61",
+    data: "2026-12-15",
+    itens: [
+      "Nova aba Escalas na Agenda: mostra quem trabalha e quem folga no NOC e na rua, e monta o mês em escala 5x2.",
+      "O sistema avisa quando falta gente em algum dia ou horário do NOC e sugere trocas de folga e de horário.",
+      "Horas extras e banco de horas: lance por pessoa e dia, e veja o saldo de cada um.",
+    ],
+  },
+  {
     versao: "0.7.60",
     data: "2026-12-15",
     itens: [
