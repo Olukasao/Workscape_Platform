@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.57",
+    data: "2026-12-15",
+    itens: [
+      "Nova aba Mapa na Rede: todos os clientes no mapa, coloridos pelo sinal (verde bom, amarelo baixo, vermelho crítico).",
+      "Quando uma PON cai, os clientes afetados piscam em vermelho no mapa, e um clique na queda leva direto até eles.",
+      "Clique num ponto para ver o cliente e abrir a ficha da ONU. Também dá para achar um contrato no mapa, ligar as CTOs e a vista de satélite.",
+    ],
+  },
+  {
     versao: "0.7.56",
     data: "2026-12-14",
     itens: [

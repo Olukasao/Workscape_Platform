@@ -285,7 +285,7 @@ function Linha({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return <div className="sbase-linha"><span>{rotulo}</span><strong>{children}</strong></div>;
 }
 
-function Ficha({ id, voltar }: { id: string; voltar: () => void }) {
+export function Ficha({ id, voltar, rotuloVoltar = "Voltar ao painel" }: { id: string; voltar: () => void; rotuloVoltar?: string }) {
   const q = useFichaOnu(id, DBM);
   const f = q.data;
   const nomes = useNomesClientes(f?.contrato ? [f.contrato] : []);
@@ -294,7 +294,7 @@ function Ficha({ id, voltar }: { id: string; voltar: () => void }) {
   const [copiado, setCopiado] = useState(false);
   const topo = (
     <div className="sbase-ficha-topo">
-      <Button variant="ghost" size="sm" onClick={voltar}><ArrowLeft size={15} /> Voltar ao painel</Button>
+      <Button variant="ghost" size="sm" onClick={voltar}><ArrowLeft size={15} /> {rotuloVoltar}</Button>
     </div>
   );
   if (q.isPending) return <div className="sbase">{topo}<Skeleton className="h-28" /><Skeleton className="h-28" /></div>;

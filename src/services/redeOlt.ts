@@ -339,3 +339,48 @@ export function useFichaOnu(idOlt: string | null, dbm: number) {
     queryFn: async () => (await clients.chat.get<FichaOnu>(`/integrations/olt/onus/${encodeURIComponent(idOlt!)}`, { ...LONGO, params: { dias: 30, dbm } })).data,
   });
 }
+
+// ---- mapa da rede ----
+export type EstadoMapa = FaixaSinal | "semEnergia" | "loss";
+/** [lat, lng, índice em `estados`, contrato, idOlt, RX da ONU] */
+export type PontoMapa = [number, number, number, string, string, number | null];
+export interface MapaResposta {
+  configurada: boolean;
+  atualizadoEm?: string;
+  limite?: number;
+  estados?: EstadoMapa[];
+  pontos?: PontoMapa[];
+  contagem?: Record<EstadoMapa, number>;
+  clientes?: number;
+  semLocal?: number;
+  ctos?: [number, number, number | null][];
+  localizacao?: { rodando: boolean; feitos: number; total: number; falhas: number; conhecidos: number };
+}
+/** [lat, lng, 1 = sem energia / 0 = LOSS, contrato] */
+export interface QuedaMapa { id: string; tipo: string; olt: string; slotPon: string; inicio: string | null; afetados: number; pontos: [number, number, number, string][] }
+export interface QuedasMapaResposta { configurada: boolean; atualizadoEm?: string; quedas?: QuedaMapa[] }
+
+export function useMapaRede(habilitado: boolean) {
+  const user = useSession((s) => s.user);
+  return useQuery({
+    queryKey: ["rede", "mapa", user?.id],
+    enabled: !!user && habilitado,
+    staleTime: 60000,
+    retry: 1,
+    // Enquanto o servidor ainda lê as localizações no SGP, atualiza mais vezes para os pontos irem aparecendo.
+    refetchInterval: (q) => (q.state.data?.localizacao?.rodando ? 30000 : 5 * 60000),
+    queryFn: async () => (await clients.chat.get<MapaResposta>("/integrations/olt/mapa", { ...LONGO, params: { dbm: -27 } })).data,
+  });
+}
+
+export function useQuedasMapa(habilitado: boolean) {
+  const user = useSession((s) => s.user);
+  return useQuery({
+    queryKey: ["rede", "mapa-quedas", user?.id],
+    enabled: !!user && habilitado,
+    staleTime: 15000,
+    refetchInterval: 30000,
+    retry: 0,
+    queryFn: async () => (await clients.chat.get<QuedasMapaResposta>("/integrations/olt/mapa/quedas", LONGO)).data,
+  });
+}
