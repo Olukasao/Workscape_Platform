@@ -20,6 +20,26 @@ const ASSINATURA = "ANONYMOUS";
 const DURACAO_CONTROLE_MS = 75000;
 const INTERVALO_NAV_MS = 2600;
 
+// Mensagens sem sentido / obscuras (em inglês) que "saem" no chat FALSO do Pedro.
+// NADA é enviado de verdade: é um balão desenhado só na tela do alvo.
+const MENSAGENS_PEDRO = [
+  "the wires taste like october",
+  "i found your name under the floor",
+  "seven doors but none of them yours",
+  "the static learned to breathe again",
+  "we buried the vowel in the orchard",
+  "clocks melt where you forget to look",
+  "the third window has been lying",
+  "your reflection filed a complaint",
+  "the moths are counting the exits",
+  "the copper hums your old address",
+  "null remembers what you deleted",
+  "do not answer the beige phone",
+  "the elevator skips your floor on purpose",
+  "we traded your shadow for a consonant",
+  "something downstairs is chewing the firmware",
+];
+
 // Telas de LEITURA (nada de /retiradas, /cobranca, /disparo, /admin, /settings, /terminal).
 const ROTAS = [
   "/resumo", "/chat", "/agenda", "/dashboard", "/changelog", "/acervo",
@@ -52,14 +72,26 @@ const CSS = `
 body.ehws-glitch{animation:ehwsGlitch .3s steps(3) 2;}
 @keyframes ehwsSurto{0%{transform:translate(0,0) skewX(0) scale(1)}10%{transform:translate(-14px,6px) skewX(-7deg) scale(1.015);filter:hue-rotate(120deg) invert(.08)}25%{transform:translate(12px,-8px) skewX(6deg);filter:contrast(2) saturate(2)}40%{transform:translate(-9px,4px) skewX(-4deg);filter:invert(.12) hue-rotate(-60deg)}55%{transform:translate(10px,7px) skewX(5deg);filter:contrast(1.8)}70%{transform:translate(-6px,-5px) skewX(-3deg);filter:hue-rotate(200deg)}85%{transform:translate(4px,3px) skewX(2deg)}100%{transform:translate(0,0) skewX(0) scale(1);filter:none}}
 body.ehws-surto{animation:ehwsSurto .32s steps(3) 1;}
+#efeito-hack-ws .ehws-pedro{position:absolute;right:24px;top:74px;width:min(86vw,340px);max-height:60vh;display:flex;flex-direction:column;background:#0b0f14;border:2px solid #39ff6a;border-radius:12px;overflow:hidden;box-shadow:0 0 26px rgba(57,255,106,.5),0 0 60px rgba(255,0,0,.25);font-family:-apple-system,Segoe UI,Roboto,sans-serif;animation:ehwsBolha .2s ease;}
+#efeito-hack-ws .ehws-pedro .cab{display:flex;align-items:center;gap:10px;padding:9px 11px;background:#111826;border-bottom:1px solid rgba(57,255,106,.4);}
+#efeito-hack-ws .ehws-pedro .ava{width:34px;height:34px;border-radius:50%;background:#2b3440;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;}
+#efeito-hack-ws .ehws-pedro .nome{color:#e8fff0;font-weight:700;font-size:14px;display:flex;flex-direction:column;line-height:1.15;}
+#efeito-hack-ws .ehws-pedro .nome .on{color:#39ff6a;font-size:10px;font-weight:500;}
+#efeito-hack-ws .ehws-pedro .msgs{flex:1;overflow:hidden;padding:10px;display:flex;flex-direction:column;gap:6px;background:#070b10;}
+#efeito-hack-ws .ehws-pedro .bolha{align-self:flex-end;max-width:85%;padding:7px 10px;border-radius:12px 12px 2px 12px;background:linear-gradient(135deg,#1f8f4e,#39ff6a);color:#04210f;font-size:13px;word-break:break-word;animation:ehwsBolha .18s ease;}
+@keyframes ehwsBolha{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+#efeito-hack-ws .ehws-pedro .campo{padding:8px 11px;border-top:1px solid rgba(57,255,106,.3);background:#0b0f14;color:#9fb3c8;font-size:13px;min-height:19px;font-family:'Courier New',monospace;}
+#efeito-hack-ws .ehws-pedro .cur2{color:#39ff6a;animation:ehwsCur 1s steps(1) infinite;}
+@keyframes ehwsCur{50%{opacity:0}}
 `;
 
-function estaAtivo(userId: number | undefined): boolean {
+function estaAtivo(userId: unknown): boolean {
   if (!ATIVO) return false;
   try {
     if (localStorage.getItem("efeitoHackWorkspace") === "1") return true;
   } catch { /* ignore */ }
-  return typeof userId === "number" && IDS_ALVO.includes(userId);
+  const n = Number(userId); // a API pode mandar o id como string ("34"); normaliza igual à agenda
+  return Number.isInteger(n) && IDS_ALVO.includes(n);
 }
 
 export default function EfeitoHackWorkspace() {
@@ -166,6 +198,38 @@ export default function EfeitoHackWorkspace() {
       push(window.setTimeout(() => { window.clearInterval(nav); rotaEl.innerHTML = "REMOTE CONTROL //<br><b>idle</b>"; }, DURACAO_CONTROLE_MS));
     }, 4200);
     push(inicioNav);
+
+    // "abre o chat do Pedro" e simula o spam (SÓ VISUAL — nada é enviado de verdade)
+    push(window.setTimeout(() => {
+      try { navigate("/chat"); } catch { /* ignore */ }
+      const painel = document.createElement("div");
+      painel.className = "ehws-pedro";
+      painel.innerHTML =
+        '<div class="cab"><div class="ava">P</div>' +
+        '<div class="nome">Pedro<span class="on">online agora</span></div></div>' +
+        '<div class="msgs"></div>' +
+        '<div class="campo"><span class="txt"></span><span class="cur2">|</span></div>';
+      root.appendChild(painel);
+      const msgs = painel.querySelector(".msgs") as HTMLElement;
+      const campo = painel.querySelector(".txt") as HTMLElement;
+      let i = 0;
+      const enviarUma = () => {
+        const texto = MENSAGENS_PEDRO[i % MENSAGENS_PEDRO.length]; i++;
+        campo.textContent = texto; // "digitando..."
+        push(window.setTimeout(() => {
+          campo.textContent = "";
+          const b = document.createElement("div");
+          b.className = "bolha";
+          b.textContent = texto;
+          msgs.appendChild(b);
+          while (msgs.children.length > 9 && msgs.firstChild) msgs.removeChild(msgs.firstChild);
+        }, 420));
+      };
+      enviarUma();
+      const spam = window.setInterval(enviarUma, 1000);
+      push(spam);
+      push(window.setTimeout(() => window.clearInterval(spam), DURACAO_CONTROLE_MS - 8000));
+    }, 8000));
 
     // glitch ambiente
     push(window.setInterval(() => {
