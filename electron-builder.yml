@@ -32,6 +32,12 @@ extraResources:
 # aqui, o instalador do Workspace segue normal, sem esse recurso.
   - from: resources/audio-agent-win-x64
     to: audio-agent
+# AcessaNet Workspace Guardian: sub-instalador de outro app (projeto acessanet-workspace-guardian,
+# `npm run build:win`), rodado em silêncio pelo instalador do Workspace. É um app separado que, se o
+# Workspace for desinstalado, reinstala ele do servidor interno (mesmo certificado fixado). Sem o
+# arquivo aqui, o instalador do Workspace segue normal, sem esse recurso.
+  - from: resources/guardian-win-x64
+    to: guardian
 win:
   icon: assets/icon.ico
   target:

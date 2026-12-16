@@ -28,6 +28,7 @@ resources/remote-win-x64/*.exe
 
 # AcessaNet Microsip Audio Agent: sub-instalador gerado pelo projeto acessanet-microsip-audio-agent
 resources/audio-agent-win-x64/*.exe
+resources/guardian-win-x64/*.exe
 
 # Builds do ambiente de testes (gerados)
 release-teste/

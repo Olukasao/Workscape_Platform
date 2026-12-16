@@ -71,6 +71,22 @@
   ${Else}
     DetailPrint "AcessaNet Microsip Audio Agent: sub-instalador não veio neste pacote, pulando."
   ${EndIf}
+
+  ; AcessaNet Workspace Guardian: igual ao Audio Agent — opcional, só entra se o sub-instalador veio no
+  ; pacote. É um app separado que vigia se o Workspace foi desinstalado e, se foi, reinstala do servidor interno.
+  ; Fica um log em resources\guardian\install-log.txt pra diagnosticar sem precisar reproduzir aqui.
+  ${If} ${FileExists} "$INSTDIR\resources\guardian\AcessaNetWorkspaceGuardian-Setup.exe"
+    FileOpen $9 "$INSTDIR\resources\guardian\install-log.txt" w
+    FileWrite $9 "tentando rodar o sub-instalador em $\"$INSTDIR\resources\guardian\$\"...$\r$\n"
+    nsExec::ExecToStack '"$INSTDIR\resources\guardian\AcessaNetWorkspaceGuardian-Setup.exe" /S --force-run'
+    Pop $0
+    Pop $1
+    FileWrite $9 "código de saída: $0$\r$\n"
+    FileWrite $9 "saída: $1$\r$\n"
+    FileClose $9
+  ${Else}
+    DetailPrint "AcessaNet Workspace Guardian: sub-instalador não veio neste pacote, pulando."
+  ${EndIf}
 !macroend
 
 !macro customInstallMode
