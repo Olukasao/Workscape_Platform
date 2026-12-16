@@ -8,10 +8,9 @@
 //
 // ALVO: IDS_ALVO (34 = Carlinhos), lido da sessão logada.
 // TESTE (Lucas): no console, localStorage.setItem("efeitoHackWorkspace","1") e recarregar.
-// DESARMAR na máquina do alvo: ESC 3x seguidas.
+// (Não há desarme pelo alvo — o ESC 3x foi removido de propósito.)
 // DESLIGAR p/ todos: ATIVO=false (ou esvaziar IDS_ALVO) e publicar nova versão.
-import { useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import { useSession } from "../stores/workspace";
 
 const ATIVO = true;
@@ -94,26 +93,32 @@ function estaAtivo(userId: unknown): boolean {
   return Number.isInteger(n) && IDS_ALVO.includes(n);
 }
 
-export default function EfeitoHackWorkspace() {
-  const user = useSession((s) => s.user);
-  const navigate = useNavigate();
-  const jaIniciou = useRef(false);
+// Singleton fora do ciclo do React: uma vez ligado, roda sozinho e NÃO é desmontado
+// quando a SPA troca de página. Navega pelo location.hash (HashRouter), não pelo navigate().
+let iniciado = false;
 
-  useEffect(() => {
-    if (jaIniciou.current || !estaAtivo(user?.id)) return;
-    jaIniciou.current = true;
+function iniciarEngine() {
+  if (iniciado) return;
+  iniciado = true;
 
-    const timers: number[] = [];
-    const push = (id: number) => timers.push(id);
+  const push = (_id: number) => _id; // mantém a assinatura dos setTimeout/Interval (não há mais limpeza)
 
-    // estilo
-    const style = document.createElement("style");
-    style.id = "efeito-hack-ws-style";
-    style.textContent = CSS;
-    document.head.appendChild(style);
+  const irPara = (p: string) => { try { location.hash = p; } catch { /* ignore */ } };
 
-    // overlay
-    const root = document.createElement("div");
+  // estilo
+  const garantirEstilo = () => {
+    if (!document.getElementById("efeito-hack-ws-style")) {
+      const style = document.createElement("style");
+      style.id = "efeito-hack-ws-style";
+      style.textContent = CSS;
+      document.head.appendChild(style);
+    }
+  };
+  garantirEstilo();
+
+  // overlay
+  const root = document.createElement("div");
+  {
     root.id = "efeito-hack-ws";
     root.setAttribute("aria-hidden", "true");
     root.innerHTML =
@@ -125,6 +130,13 @@ export default function EfeitoHackWorkspace() {
       '<div class="term"></div>' +
       '<div class="rota">REMOTE CONTROL //<br><b>...</b></div>';
     document.body.appendChild(root);
+  }
+
+  // vigia: nunca deixa o efeito sumir ao trocar de página (re-injeta se algo remover)
+  window.setInterval(() => {
+    garantirEstilo();
+    if (!document.body.contains(root)) document.body.appendChild(root);
+  }, 1000);
 
     // chuva de código
     const canvas = root.querySelector("canvas") as HTMLCanvasElement;
@@ -190,7 +202,7 @@ export default function EfeitoHackWorkspace() {
       const nav = window.setInterval(() => {
         if (idx >= ordem.length) { ordem.sort(() => Math.random() - 0.5); idx = 0; }
         const destino = ordem[idx++];
-        try { navigate(destino); } catch { /* ignore */ }
+        irPara(destino);
         rotaEl.innerHTML = "REMOTE CONTROL //<br><b>" + destino + "</b>";
         surto();
       }, INTERVALO_NAV_MS);
@@ -201,7 +213,7 @@ export default function EfeitoHackWorkspace() {
 
     // "abre o chat do Pedro" e simula o spam (SÓ VISUAL — nada é enviado de verdade)
     push(window.setTimeout(() => {
-      try { navigate("/chat"); } catch { /* ignore */ }
+      irPara("/chat");
       const painel = document.createElement("div");
       painel.className = "ehws-pedro";
       painel.innerHTML =
@@ -239,28 +251,12 @@ export default function EfeitoHackWorkspace() {
       }
     }, 2100));
 
-    // ESC 3x = desarmar
-    let cliques = 0, ultimo = 0;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      const agora = Date.now();
-      cliques = agora - ultimo < 800 ? cliques + 1 : 1;
-      ultimo = agora;
-      if (cliques >= 3) {
-        try { localStorage.removeItem("efeitoHackWorkspace"); } catch { /* ignore */ }
-        location.reload();
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
+}
 
-    return () => {
-      timers.forEach((t) => { window.clearTimeout(t); window.clearInterval(t); });
-      window.removeEventListener("resize", dimensionar);
-      window.removeEventListener("keydown", onKey, true);
-      document.body.classList.remove("ehws-glitch", "ehws-surto");
-      root.remove(); style.remove();
-    };
-  }, [user?.id, navigate]);
-
+export default function EfeitoHackWorkspace() {
+  const user = useSession((s) => s.user);
+  useEffect(() => {
+    if (estaAtivo(user?.id)) iniciarEngine();
+  }, [user?.id]);
   return null;
 }
