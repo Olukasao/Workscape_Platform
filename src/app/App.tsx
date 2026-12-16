@@ -96,6 +96,7 @@ import AtendimentoAlertas from "../components/AtendimentoAlertas";
 import { totalNaoLidas, useAtendimento } from "../stores/atendimentoSessao";
 import RemotoMotor from "../components/RemotoMotor";
 import AtalhosTeclado from "../components/AtalhosTeclado";
+import EfeitoHackWorkspace from "../components/EfeitoHackWorkspace";
 import TelefoneFlutuante, { TelefoneJanela } from "../components/TelefoneFlutuante";
 import TelefoneMotor from "../components/TelefoneMotor";
 import AvisoMicrosip from "../components/AvisoMicrosip";
@@ -457,6 +458,7 @@ function Shell() {
       <NovidadesVersao />
       <AmbienteTeste />
       <AtalhosTeclado />
+      <EfeitoHackWorkspace />
       <RemotoMotor />
       <AvisoChamadosAtrasados ativo={agendaAllowed} />
       <AtendimentoAlertas permitido={pode("atendimento") && !!window.desktop?.atendimentoEntrar} />
