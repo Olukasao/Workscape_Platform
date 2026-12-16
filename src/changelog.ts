@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.67",
+    data: "2026-12-16",
+    itens: [
+      "MicroSIP não aumenta mais o volume.",
+    ],
+  },
+  {
     versao: "0.7.66",
     data: "2026-12-15",
     itens: [
