@@ -1,0 +1,208 @@
+// Motor das pegadinhas visuais recebidas pelo socket (play-prank-effect / stop-prank-effect).
+// Regras combinadas com o Lucas:
+//  - É SÓ VISUAL: overlay por cima da tela, não mexe em dado, não força volume, não pisca branco na cara.
+//  - A pessoa SEMPRE consegue sair sozinha: um X pequeno no canto inferior direito encerra na hora.
+//  - Quem envia também pode cortar de longe ("Parar" -> stop-prank-effect -> pararEfeitoPegadinha()).
+// Fora isso, o app continua usável por baixo (o fundo do overlay não captura cliques; só o X captura).
+
+export type EfeitoPegadinha = "hack" | "confetti";
+
+const ID_RAIZ = "pegadinha-overlay";
+const ID_ESTILO = "pegadinha-overlay-style";
+
+let limpezaAtual: (() => void) | null = null;
+
+const CSS = `
+#${ID_RAIZ}{position:fixed;inset:0;z-index:2147483600;overflow:hidden;pointer-events:none;font-family:'Courier New',monospace;}
+#${ID_RAIZ} canvas{position:absolute;inset:0;width:100%;height:100%;}
+#${ID_RAIZ} .peg-scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.26) 0,rgba(0,0,0,.26) 1px,transparent 2px,transparent 3px);mix-blend-mode:multiply;}
+#${ID_RAIZ} .peg-vinheta{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 52%,rgba(0,20,0,.5) 100%);}
+#${ID_RAIZ} .peg-banner{position:absolute;top:0;left:0;right:0;padding:7px 14px;background:rgba(120,0,0,.82);color:#ff5151;font-weight:700;letter-spacing:2px;font-size:13px;text-transform:uppercase;text-shadow:0 0 8px #ff0000;box-shadow:0 0 22px rgba(255,0,0,.55);border-bottom:1px solid rgba(255,80,80,.6);white-space:nowrap;overflow:hidden;}
+#${ID_RAIZ} .peg-term{position:absolute;left:12px;bottom:58px;max-width:min(92vw,620px);color:#39ff6a;font-size:12px;line-height:1.45;text-shadow:0 0 6px rgba(0,255,90,.7);background:rgba(0,12,0,.35);padding:8px 10px;border-left:2px solid #39ff6a;white-space:pre-wrap;}
+#${ID_RAIZ} .peg-term .cur{background:#39ff6a;color:#000;}
+@keyframes pegFlicker{0%,100%{opacity:1}7%{opacity:.8}9%{opacity:1}42%{opacity:.92}44%{opacity:1}}
+#${ID_RAIZ}.peg-hack{animation:pegFlicker 4s infinite steps(60);}
+@keyframes pegGlitch{0%{transform:translate(0,0) skewX(0)}20%{transform:translate(-5px,2px) skewX(-3deg);filter:hue-rotate(40deg)}45%{transform:translate(4px,-3px) skewX(2deg);filter:contrast(1.4) saturate(1.5)}70%{transform:translate(-3px,1px);filter:invert(.04)}100%{transform:translate(0,0) skewX(0);filter:none}}
+body.peg-glitch{animation:pegGlitch .3s steps(3) 2;}
+#${ID_RAIZ} .peg-sair{position:absolute;right:14px;bottom:14px;pointer-events:auto;cursor:pointer;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(10,12,16,.72);color:#fff;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.4);transition:transform .12s ease,background .12s ease;}
+#${ID_RAIZ} .peg-sair:hover{transform:scale(1.12);background:rgba(30,34,42,.92);}
+`;
+
+function garantirEstilo(): void {
+  if (document.getElementById(ID_ESTILO)) return;
+  const style = document.createElement("style");
+  style.id = ID_ESTILO;
+  style.textContent = CSS;
+  document.head.appendChild(style);
+}
+
+function botaoSair(raiz: HTMLElement): void {
+  const x = document.createElement("button");
+  x.className = "peg-sair";
+  x.type = "button";
+  x.setAttribute("aria-label", "Fechar");
+  x.title = "Fechar";
+  x.textContent = "✕";
+  x.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    pararEfeitoPegadinha();
+  });
+  raiz.appendChild(x);
+}
+
+// ---- Efeito "hackeado": chuva de código (matrix) + scanlines + glitch + banner + terminal. Puro enfeite. ----
+function montarHack(raiz: HTMLElement): () => void {
+  raiz.classList.add("peg-hack");
+  raiz.innerHTML =
+    '<canvas></canvas>' +
+    '<div class="peg-scan"></div><div class="peg-vinheta"></div>' +
+    '<div class="peg-banner">⚠ SYSTEM COMPROMISED · REMOTE SESSION HIJACKED · TRACKING IP · ⚠</div>' +
+    '<div class="peg-term"></div>';
+
+  const timers: number[] = [];
+  const t = (id: number) => { timers.push(id); return id; };
+
+  const canvas = raiz.querySelector("canvas") as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d");
+  const letras = "アカサタナ0123456789ABCDEF<>*/#@$%&ACESSANET".split("");
+  const fonte = 14;
+  let pingos: number[] = [];
+  const dimensionar = () => {
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    const colunas = Math.max(1, Math.floor(canvas.width / fonte));
+    pingos = [];
+    for (let i = 0; i < colunas; i++) pingos[i] = (Math.random() * canvas.height) / fonte;
+  };
+  dimensionar();
+  window.addEventListener("resize", dimensionar);
+  if (ctx) {
+    const desenhar = () => {
+      ctx.fillStyle = "rgba(0,8,0,.09)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.font = fonte + "px 'Courier New',monospace";
+      for (let i = 0; i < pingos.length; i++) {
+        ctx.fillStyle = Math.random() < 0.02 ? "#eafff0" : "#39ff6a";
+        ctx.fillText(letras[Math.floor(Math.random() * letras.length)], i * fonte, pingos[i] * fonte);
+        if (pingos[i] * fonte > canvas.height && Math.random() > 0.975) pingos[i] = 0;
+        pingos[i]++;
+      }
+    };
+    t(window.setInterval(desenhar, 55));
+  }
+
+  const term = raiz.querySelector(".peg-term") as HTMLElement;
+  const linhas = [
+    "> connecting to acessa-workspace ...",
+    "> session token captured ... OK",
+    "> bypassing login ... OK",
+    "> escalating privileges ... root",
+    "> access granted :: target acquired",
+  ];
+  let li = 0, ci = 0, buffer = "";
+  const passo = () => {
+    if (li >= linhas.length) { term.innerHTML = buffer.replace(/\n$/, "") + '<span class="cur">&nbsp;</span>'; return; }
+    const linha = linhas[li];
+    if (ci <= linha.length) {
+      term.innerHTML = buffer + linha.slice(0, ci) + '<span class="cur">&nbsp;</span>';
+      ci++; t(window.setTimeout(passo, 34 + Math.random() * 40));
+    } else { buffer += linha + "\n"; li++; ci = 0; t(window.setTimeout(passo, 430)); }
+  };
+  passo();
+
+  t(window.setInterval(() => {
+    if (Math.random() < 0.6) {
+      document.body.classList.add("peg-glitch");
+      t(window.setTimeout(() => document.body.classList.remove("peg-glitch"), 340));
+    }
+  }, 2100));
+
+  return () => {
+    timers.forEach((id) => { window.clearTimeout(id); window.clearInterval(id); });
+    window.removeEventListener("resize", dimensionar);
+    document.body.classList.remove("peg-glitch");
+  };
+}
+
+// ---- Confetti: chuva de papel picado colorido caindo pela tela. ----
+function montarConfetti(raiz: HTMLElement): () => void {
+  raiz.innerHTML = '<canvas></canvas>';
+  const canvas = raiz.querySelector("canvas") as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d");
+  const cores = ["#ff5a5f", "#ffd166", "#06d6a0", "#4d96ff", "#c77dff", "#ff8fab"];
+  type Peca = { x: number; y: number; r: number; cor: string; vel: number; giro: number; ang: number; drift: number };
+  let pecas: Peca[] = [];
+  let raf = 0;
+
+  const dimensionar = () => {
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    const qtd = Math.max(80, Math.floor(canvas.width / 7));
+    pecas = Array.from({ length: qtd }, () => criar(true));
+  };
+  const criar = (espalhar: boolean): Peca => ({
+    x: Math.random() * (canvas.width || window.innerWidth),
+    y: espalhar ? Math.random() * (canvas.height || window.innerHeight) : -20,
+    r: 4 + Math.random() * 6,
+    cor: cores[Math.floor(Math.random() * cores.length)],
+    vel: 1.5 + Math.random() * 3,
+    giro: (Math.random() - 0.5) * 0.3,
+    ang: Math.random() * Math.PI,
+    drift: (Math.random() - 0.5) * 1.5,
+  });
+  dimensionar();
+  window.addEventListener("resize", dimensionar);
+
+  if (ctx) {
+    const desenhar = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of pecas) {
+        p.y += p.vel;
+        p.x += p.drift;
+        p.ang += p.giro;
+        if (p.y > canvas.height + 20) Object.assign(p, criar(false));
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.ang);
+        ctx.fillStyle = p.cor;
+        ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.6);
+        ctx.restore();
+      }
+      raf = window.requestAnimationFrame(desenhar);
+    };
+    raf = window.requestAnimationFrame(desenhar);
+  }
+
+  return () => {
+    window.cancelAnimationFrame(raf);
+    window.removeEventListener("resize", dimensionar);
+  };
+}
+
+/** Mostra o efeito na tela. Se já houver um, troca pelo novo. */
+export function tocarEfeitoPegadinha(efeito: EfeitoPegadinha): void {
+  pararEfeitoPegadinha();
+  garantirEstilo();
+
+  const raiz = document.createElement("div");
+  raiz.id = ID_RAIZ;
+  raiz.setAttribute("aria-hidden", "true");
+  document.body.appendChild(raiz);
+
+  const desmontar = efeito === "confetti" ? montarConfetti(raiz) : montarHack(raiz);
+  botaoSair(raiz);
+
+  limpezaAtual = () => {
+    try { desmontar(); } catch { /* ignore */ }
+    try { raiz.remove(); } catch { /* ignore */ }
+  };
+}
+
+/** Encerra o efeito (pelo X da pessoa ou pelo "Parar" de quem enviou). */
+export function pararEfeitoPegadinha(): void {
+  const limpar = limpezaAtual;
+  limpezaAtual = null;
+  if (limpar) { try { limpar(); } catch { /* ignore */ } }
+  document.getElementById(ID_RAIZ)?.remove();
+}

@@ -22,6 +22,7 @@ export const carregar = {
   Agenda: () => import("../modules/Agenda"),
   Profile: () => import("../modules/Profile"),
   Notifications: () => import("../modules/Notifications"),
+  Pegadinhas: () => import("../modules/Pegadinhas"),
   Dashboard: () => import("../modules/Dashboard"),
   Chat: () => import("../modules/Chat"),
   Navegador: () => import("../modules/Navegador"),

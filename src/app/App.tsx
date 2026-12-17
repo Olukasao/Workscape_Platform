@@ -44,6 +44,7 @@ import {
   UserPlus,
   Sparkles,
   ShoppingCart,
+  Ghost,
 } from "lucide-react";
 import {
   useSession,
@@ -128,6 +129,8 @@ import AvisoAppAndroid from "../components/AvisoAppAndroid";
 import CelebracaoVenda from "../components/CelebracaoVenda";
 import CelebracaoAtualizacao from "../components/celebracao/CelebracaoAtualizacao";
 import EfeitosSonorosRemotos from "../components/EfeitosSonorosRemotos";
+import PegadinhasRemotas from "../components/PegadinhasRemotas";
+import { ehDonoPegadinhas } from "../services/pegadinhasAcesso";
 import { useContratacoes, useContratacoesFeed } from "../services/contratacoes";
 import { useAvaliacoesFeed } from "../services/avaliacoes";
 import { useTrocasWifiAviso } from "../services/trocasWifi";
@@ -139,6 +142,7 @@ const chaveDaPagina = (p: string) => p.split("/")[1] || "inicio";
 const Agenda = lazy(carregar.Agenda);
 const Profile = lazy(carregar.Profile);
 const Notifications = lazy(carregar.Notifications);
+const Pegadinhas = lazy(carregar.Pegadinhas);
 import { useAccess, allowedIds } from "../services/access";
 import { useFuncoes } from "../services/funcoes";
 import { useDashboardConnection } from "../services/dashboard";
@@ -428,13 +432,15 @@ function Shell() {
         ...(user?.perfil === "admin"
           ? [{ path: "/admin", label: "Administração", icon: ShieldCheck }]
           : []),
+        // Pegadinhas: só para o dono (o Lucas). O servidor confere de novo a cada envio.
+        ...(ehDonoPegadinhas(user?.nome) ? [{ path: "/pegadinhas", label: "Pegadinhas", icon: Ghost }] : []),
         { path: "/changelog", label: "Changelog", icon: ScrollText },
       ],
     },
   ];
   // Função do setor: quem não tem o módulo liberado volta ao Início se abrir o endereço na mão ou por um atalho.
   const moduloDaRota = ["resumo", "dashboard", "assistente", "lembretes", "chat", "agenda", "contratacoes", "chamados", "rede", "tools", "terminal", "atendimento", "navegador", "suporte", "roteador", "cursos", "marketing", "acervo", "retiradas", "cobranca"].find((m) => path === `/${m}` || path.startsWith(`/${m}/`));
-  const rotaBloqueada = (!!moduloDaRota && !pode(moduloDaRota)) || (path.startsWith("/roteador-publico") && !pode("marketing")) || (path.startsWith("/clube-vantagens") && !pode("marketing")) || (path.startsWith("/solicitacoes") && !pode("compras"));
+  const rotaBloqueada = (!!moduloDaRota && !pode(moduloDaRota)) || (path.startsWith("/roteador-publico") && !pode("marketing")) || (path.startsWith("/clube-vantagens") && !pode("marketing")) || (path.startsWith("/solicitacoes") && !pode("compras")) || (path.startsWith("/pegadinhas") && !ehDonoPegadinhas(user?.nome));
   useEffect(() => {
     if (rotaBloqueada) navigate("/", { replace: true });
   }, [rotaBloqueada, navigate]);
@@ -615,6 +621,7 @@ function Shell() {
                     <Route path="/settings" element={<Settings />} />
                     <Route path="/profile" element={<Profile />} />
                     <Route path="/notifications" element={<Notifications />} />
+                    <Route path="/pegadinhas" element={<Pegadinhas />} />
                     <Route
                       path="/login"
                       element={<Navigate to="/" replace />}
@@ -786,6 +793,7 @@ function SessionGate() {
       <AvisoSiteNatal />
       <AvisoAppAndroid />
       <EfeitosSonorosRemotos />
+      <PegadinhasRemotas />
       {user && token && !entrando ? (
         <Shell />
       ) : loc.pathname === "/settings" ? (
