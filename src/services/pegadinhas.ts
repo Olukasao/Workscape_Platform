@@ -5,7 +5,7 @@
 //  - Quem envia também pode cortar de longe ("Parar" -> stop-prank-effect -> pararEfeitoPegadinha()).
 // Fora isso, o app continua usável por baixo (o fundo do overlay não captura cliques; só o X captura).
 
-export type EfeitoPegadinha = "hack" | "confetti";
+export type EfeitoPegadinha = "hack" | "confetti" | "preto" | "tremor" | "emoji";
 
 const ID_RAIZ = "pegadinha-overlay";
 const ID_ESTILO = "pegadinha-overlay-style";
@@ -26,6 +26,12 @@ const CSS = `
 body.peg-glitch{animation:pegGlitch .3s steps(3) 2;}
 #${ID_RAIZ} .peg-sair{position:absolute;right:14px;bottom:14px;pointer-events:auto;cursor:pointer;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(10,12,16,.72);color:#fff;font-size:17px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.4);transition:transform .12s ease,background .12s ease;}
 #${ID_RAIZ} .peg-sair:hover{transform:scale(1.12);background:rgba(30,34,42,.92);}
+/* Na tela preta o X ganha brilho e pulsa, para a pessoa achar a saída na hora (nada de "monitor desligado sem saída"). */
+#${ID_RAIZ}.peg-preto{background:#000;}
+#${ID_RAIZ}.peg-preto .peg-sair{border-color:rgba(255,255,255,.9);background:rgba(34,38,46,.95);box-shadow:0 0 14px rgba(255,255,255,.4);animation:pegSairPulsa 1.5s ease-in-out infinite;}
+@keyframes pegSairPulsa{0%,100%{box-shadow:0 0 10px rgba(255,255,255,.3);transform:scale(1)}50%{box-shadow:0 0 24px rgba(255,255,255,.6);transform:scale(1.08)}}
+@keyframes pegTremor{0%{transform:translate(0,0)}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,-4px)}80%{transform:translate(4px,3px)}100%{transform:translate(0,0)}}
+body.peg-tremor{animation:pegTremor .26s linear infinite;}
 `;
 
 function garantirEstilo(): void {
@@ -180,6 +186,82 @@ function montarConfetti(raiz: HTMLElement): () => void {
   };
 }
 
+// ---- Tela preta: a tela fica toda preta, MAS com o X do canto brilhando (saída sempre visível). ----
+function montarPreto(raiz: HTMLElement): () => void {
+  raiz.classList.add("peg-preto");
+  // Só o fundo preto; o X (com brilho/pulso) é o caminho de saída. Sem áudio, sem flash.
+  return () => { raiz.classList.remove("peg-preto"); };
+}
+
+// ---- Tela tremendo: a janela inteira balança de leve. Overlay transparente só segura o X. ----
+function montarTremor(raiz: HTMLElement): () => void {
+  raiz.style.background = "transparent";
+  document.body.classList.add("peg-tremor");
+  return () => { document.body.classList.remove("peg-tremor"); };
+}
+
+// ---- Chuva de emoji: emojis caindo pela tela. ----
+function montarEmoji(raiz: HTMLElement): () => void {
+  raiz.innerHTML = '<canvas></canvas>';
+  const canvas = raiz.querySelector("canvas") as HTMLCanvasElement;
+  const ctx = canvas.getContext("2d");
+  const emojis = ["😂", "🎉", "👻", "💀", "🤡", "🙃", "🔥", "💩", "👽", "🥳", "😹", "🤪"];
+  type Peca = { x: number; y: number; tam: number; glifo: string; vel: number; drift: number; ang: number; giro: number };
+  let pecas: Peca[] = [];
+  let raf = 0;
+  const criar = (espalhar: boolean): Peca => ({
+    x: Math.random() * (canvas.width || window.innerWidth),
+    y: espalhar ? Math.random() * (canvas.height || window.innerHeight) : -40,
+    tam: 22 + Math.random() * 26,
+    glifo: emojis[Math.floor(Math.random() * emojis.length)],
+    vel: 1.2 + Math.random() * 2.6,
+    drift: (Math.random() - 0.5) * 1.4,
+    ang: Math.random() * Math.PI,
+    giro: (Math.random() - 0.5) * 0.12,
+  });
+  const dimensionar = () => {
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    const qtd = Math.max(26, Math.floor(canvas.width / 26));
+    pecas = Array.from({ length: qtd }, () => criar(true));
+  };
+  dimensionar();
+  window.addEventListener("resize", dimensionar);
+  if (ctx) {
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const desenhar = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of pecas) {
+        p.y += p.vel;
+        p.x += p.drift;
+        p.ang += p.giro;
+        if (p.y > canvas.height + 40) Object.assign(p, criar(false));
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.ang);
+        ctx.font = `${p.tam}px serif`;
+        ctx.fillText(p.glifo, 0, 0);
+        ctx.restore();
+      }
+      raf = window.requestAnimationFrame(desenhar);
+    };
+    raf = window.requestAnimationFrame(desenhar);
+  }
+  return () => {
+    window.cancelAnimationFrame(raf);
+    window.removeEventListener("resize", dimensionar);
+  };
+}
+
+const CONSTRUTORES: Record<EfeitoPegadinha, (raiz: HTMLElement) => () => void> = {
+  hack: montarHack,
+  confetti: montarConfetti,
+  preto: montarPreto,
+  tremor: montarTremor,
+  emoji: montarEmoji,
+};
+
 /** Mostra o efeito na tela. Se já houver um, troca pelo novo. */
 export function tocarEfeitoPegadinha(efeito: EfeitoPegadinha): void {
   pararEfeitoPegadinha();
@@ -190,7 +272,8 @@ export function tocarEfeitoPegadinha(efeito: EfeitoPegadinha): void {
   raiz.setAttribute("aria-hidden", "true");
   document.body.appendChild(raiz);
 
-  const desmontar = efeito === "confetti" ? montarConfetti(raiz) : montarHack(raiz);
+  const montar = CONSTRUTORES[efeito] || montarHack;
+  const desmontar = montar(raiz);
   botaoSair(raiz);
 
   limpezaAtual = () => {

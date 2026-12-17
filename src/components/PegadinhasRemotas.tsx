@@ -9,9 +9,10 @@ export default function PegadinhasRemotas() {
   useEffect(() => {
     if (!token) return;
     const s = socket;
+    const permitidos = new Set(["hack", "confetti", "preto", "tremor", "emoji"]);
     const aoReceber = (dados: { effect?: string } = {}) => {
       const efeito = String(dados.effect || "").trim().toLowerCase();
-      if (efeito === "hack" || efeito === "confetti") tocarEfeitoPegadinha(efeito as EfeitoPegadinha);
+      if (permitidos.has(efeito)) tocarEfeitoPegadinha(efeito as EfeitoPegadinha);
     };
     const aoParar = () => pararEfeitoPegadinha();
     s.on("play-prank-effect", aoReceber);

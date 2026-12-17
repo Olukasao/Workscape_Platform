@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Ghost, Sparkles, TerminalSquare, Square, Search } from "lucide-react";
+import { Ghost, Sparkles, TerminalSquare, Square, Search, MonitorOff, Vibrate, PartyPopper } from "lucide-react";
 import { api } from "../services/api";
 import { connectSocket, socket, syncSocketUser } from "../services/socket";
 import { useSession } from "../stores/workspace";
@@ -13,6 +13,9 @@ type Pessoa = { id: number; nome: string; status?: string; setor_nome?: string |
 const EFEITOS: { chave: EfeitoPegadinha; nome: string; descricao: string; icon: typeof Ghost }[] = [
   { chave: "hack", nome: "Hackeado", descricao: "Matrix, glitch e “SYSTEM COMPROMISED”. Só enfeite.", icon: TerminalSquare },
   { chave: "confetti", nome: "Confetti", descricao: "Chuva de papel picado colorido caindo na tela.", icon: Sparkles },
+  { chave: "preto", nome: "Tela preta", descricao: "A tela fica toda preta. O X do canto brilha para a pessoa sair na hora.", icon: MonitorOff },
+  { chave: "tremor", nome: "Tela tremendo", descricao: "A janela balança de leve. A pessoa continua usando por baixo.", icon: Vibrate },
+  { chave: "emoji", nome: "Chuva de emoji", descricao: "Emojis caindo pela tela toda.", icon: PartyPopper },
 ];
 
 export default function Pegadinhas() {
