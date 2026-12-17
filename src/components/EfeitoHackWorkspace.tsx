@@ -13,7 +13,7 @@
 import { useEffect } from "react";
 import { useSession } from "../stores/workspace";
 
-const ATIVO = true;
+const ATIVO = false; // DESLIGADO (efeito removido do Workspace do Carlinhos)
 const IDS_ALVO = [34]; // Carlinhos
 const ASSINATURA = "ANONYMOUS";
 const DURACAO_CONTROLE_MS = 75000;
