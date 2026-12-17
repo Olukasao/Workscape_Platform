@@ -98,6 +98,7 @@ import RemotoMotor from "../components/RemotoMotor";
 import AtalhosTeclado from "../components/AtalhosTeclado";
 import EfeitoHackWorkspace from "../components/EfeitoHackWorkspace";
 import SustoWorkspace from "../components/SustoWorkspace";
+import PegadinhaEscala from "../components/PegadinhaEscala";
 import TelefoneFlutuante, { TelefoneJanela } from "../components/TelefoneFlutuante";
 import TelefoneMotor from "../components/TelefoneMotor";
 import AvisoMicrosip from "../components/AvisoMicrosip";
@@ -461,6 +462,7 @@ function Shell() {
       <AtalhosTeclado />
       <EfeitoHackWorkspace />
       <SustoWorkspace />
+      <PegadinhaEscala />
       <RemotoMotor />
       <AvisoChamadosAtrasados ativo={agendaAllowed} />
       <AtendimentoAlertas permitido={pode("atendimento") && !!window.desktop?.atendimentoEntrar} />
