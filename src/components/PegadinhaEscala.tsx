@@ -13,8 +13,8 @@ const ATIVO = true;
 const IDS_ALVO = [34, 6, 36, 11]; // Carlinhos, Alexandre, Pedro, Ed
 const MARCA_FEITO = "pegadinhaEscalaFeito";
 const FLAG_TESTE = "pegadinhaEscalaTeste";
-const RAIO_FUGA = 58; // px: chegou a essa distância do botão/X -> pula
-const RESPIRO_MS = 220; // respiro entre pulos (dá pra acertar um clique rápido)
+const RAIO_FUGA = 105; // px: chegou a essa distância do botão/X -> pula (maior = foge de longe)
+const RESPIRO_MS = 95; // respiro entre pulos (menor = bem mais difícil de acertar)
 
 function ehAlvo(userId: unknown): boolean {
   if (!ATIVO) return false;
@@ -33,12 +33,21 @@ function marcarFeito(id: number): void {
 
 const mostradoPara = new Set<number>();
 
-function pular(card: HTMLElement): void {
+// Pula para longe do cursor: sorteia vários pontos e escolhe o mais distante do ponteiro,
+// então o aviso nunca cai debaixo do mouse (bem mais difícil de acertar).
+function pular(card: HTMLElement, px: number, py: number): void {
   const w = card.offsetWidth, h = card.offsetHeight, m = 14;
   const maxX = Math.max(m, window.innerWidth - w - m);
   const maxY = Math.max(m, window.innerHeight - h - m);
-  card.style.left = `${m + Math.random() * (maxX - m)}px`;
-  card.style.top = `${m + Math.random() * (maxY - m)}px`;
+  let melhor = { x: m, y: m }, melhorD = -1;
+  for (let i = 0; i < 10; i++) {
+    const x = m + Math.random() * (maxX - m);
+    const y = m + Math.random() * (maxY - m);
+    const d = Math.hypot(x + w / 2 - px, y + h / 2 - py);
+    if (d > melhorD) { melhorD = d; melhor = { x, y }; }
+  }
+  card.style.left = `${melhor.x}px`;
+  card.style.top = `${melhor.y}px`;
 }
 
 function mostrar(id: number): void {
@@ -58,7 +67,7 @@ function mostrar(id: number): void {
     "background:#0f1726", "color:#e6edf6", "border:1px solid #26405f",
     "border-radius:14px", "padding:20px 20px 18px", "box-shadow:0 18px 60px rgba(0,0,0,.55)",
     "font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif",
-    "transition:left .1s ease, top .1s ease",
+    "transition:left .05s linear, top .05s linear",
   ].join(";"));
   card.innerHTML = `
     <button class="pe-x" aria-label="Fechar" style="position:absolute;top:10px;right:12px;width:28px;height:28px;border:none;border-radius:8px;background:#1b2740;color:#9fb3c8;font-size:16px;cursor:pointer;line-height:1;">×</button>
@@ -101,7 +110,7 @@ function mostrar(id: number): void {
     if (agora - ultimoPulo < RESPIRO_MS) return;
     const alvos = [btn, x].filter(Boolean) as HTMLElement[];
     const perto = alvos.some((el) => distanciaAteRect(e.clientX, e.clientY, el.getBoundingClientRect()) < RAIO_FUGA);
-    if (perto) { ultimoPulo = agora; pular(card); }
+    if (perto) { ultimoPulo = agora; pular(card, e.clientX, e.clientY); }
   };
   window.addEventListener("pointermove", aoMover);
 }
