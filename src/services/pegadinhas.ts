@@ -11,6 +11,7 @@ const ID_RAIZ = "pegadinha-overlay";
 const ID_ESTILO = "pegadinha-overlay-style";
 
 let limpezaAtual: (() => void) | null = null;
+let trouxeParaFrente = false;
 
 const CSS = `
 #${ID_RAIZ}{position:fixed;inset:0;z-index:2147483600;overflow:hidden;pointer-events:none;font-family:'Courier New',monospace;}
@@ -262,10 +263,20 @@ const CONSTRUTORES: Record<EfeitoPegadinha, (raiz: HTMLElement) => () => void> =
   emoji: montarEmoji,
 };
 
-/** Mostra o efeito na tela. Se já houver um, troca pelo novo. */
-export function tocarEfeitoPegadinha(efeito: EfeitoPegadinha): void {
+/**
+ * Mostra o efeito na tela. Se já houver um, troca pelo novo.
+ * `trazerParaFrente` (só vale no app Electron): traz o Workspace pra frente e põe em tela cheia,
+ * mesmo minimizado ou atrás de outra janela. Usado quando o efeito chega de outra pessoa; o
+ * "Testar aqui" do painel NÃO usa (não mexe na sua própria janela).
+ */
+export function tocarEfeitoPegadinha(efeito: EfeitoPegadinha, trazerParaFrente = false): void {
   pararEfeitoPegadinha();
   garantirEstilo();
+
+  if (trazerParaFrente) {
+    trouxeParaFrente = true;
+    try { void window.desktop?.window?.("pegadinha-frente"); } catch { /* sem desktop (web) */ }
+  }
 
   const raiz = document.createElement("div");
   raiz.id = ID_RAIZ;
@@ -282,10 +293,14 @@ export function tocarEfeitoPegadinha(efeito: EfeitoPegadinha): void {
   };
 }
 
-/** Encerra o efeito (pelo X da pessoa ou pelo "Parar" de quem enviou). */
+/** Encerra o efeito (pelo X da pessoa ou pelo "Parar" de quem enviou) e devolve a janela ao normal. */
 export function pararEfeitoPegadinha(): void {
   const limpar = limpezaAtual;
   limpezaAtual = null;
   if (limpar) { try { limpar(); } catch { /* ignore */ } }
   document.getElementById(ID_RAIZ)?.remove();
+  if (trouxeParaFrente) {
+    trouxeParaFrente = false;
+    try { void window.desktop?.window?.("pegadinha-restaurar"); } catch { /* ignore */ }
+  }
 }

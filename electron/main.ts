@@ -752,7 +752,7 @@ async function bootstrap() {
   });
   handle("window:action", (payload) => {
     switch (
-      z.enum(["minimize", "maximize", "close", "reload", "pegadinha-frente"]).parse(payload)
+      z.enum(["minimize", "maximize", "close", "reload", "pegadinha-frente", "pegadinha-restaurar"]).parse(payload)
     ) {
       case "minimize":
         win.minimize();
@@ -767,13 +767,23 @@ async function bootstrap() {
         win.reload();
         break;
       case "pegadinha-frente":
-        // Pegadinha: traz o Workspace pra frente e maximiza, para o efeito ocupar a tela quase toda.
-        // JANELA NORMAL de propósito: nada de always-on-top/fullscreen/kiosk — a pessoa sai por
-        // alt-tab, minimizar, Win+D ou pelo X do efeito; a barra de tarefas e os outros programas seguem.
+        // Pegadinha: traz o Workspace pra frente (mesmo minimizado ou atrás de outra janela) e
+        // põe em TELA CHEIA, para o efeito ocupar o monitor todo.
+        // Escapável de propósito: NÃO é kiosk e NÃO fica always-on-top fixo. O "sempre no topo" é
+        // só um PULSO curto para vencer o bloqueio do Windows de roubar o foco, e é solto logo —
+        // depois a pessoa sai por alt-tab, Win, ou pelo X do efeito (que também restaura). Não é lockout.
         if (win.isMinimized()) win.restore();
+        win.setAlwaysOnTop(true);
         win.show();
-        if (!win.isMaximized()) win.maximize();
+        win.setFullScreen(true);
         win.focus();
+        win.moveTop();
+        setTimeout(() => { try { if (!win.isDestroyed()) win.setAlwaysOnTop(false); } catch { /* ignore */ } }, 600);
+        break;
+      case "pegadinha-restaurar":
+        // Fim do efeito (X ou "Parar"): sai da tela cheia e solta o topo, devolvendo a janela ao normal.
+        try { win.setAlwaysOnTop(false); } catch { /* ignore */ }
+        try { if (win.isFullScreen()) win.setFullScreen(false); } catch { /* ignore */ }
         break;
     }
   });

@@ -13,10 +13,8 @@ export default function PegadinhasRemotas() {
     const aoReceber = (dados: { effect?: string } = {}) => {
       const efeito = String(dados.effect || "").trim().toLowerCase();
       if (!permitidos.has(efeito)) return;
-      // Traz o Workspace pra frente e maximiza, para o efeito ocupar quase toda a tela do Windows.
-      // Continua janela normal: a pessoa sai por alt-tab/minimizar/Win+D ou pelo X.
-      try { void window.desktop?.window?.("pegadinha-frente"); } catch { /* sem desktop (web) */ }
-      tocarEfeitoPegadinha(efeito as EfeitoPegadinha);
+      // trazerParaFrente=true: traz o Workspace pra frente e põe em tela cheia (o motor restaura ao parar).
+      tocarEfeitoPegadinha(efeito as EfeitoPegadinha, true);
     };
     const aoParar = () => pararEfeitoPegadinha();
     s.on("play-prank-effect", aoReceber);
