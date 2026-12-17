@@ -752,7 +752,7 @@ async function bootstrap() {
   });
   handle("window:action", (payload) => {
     switch (
-      z.enum(["minimize", "maximize", "close", "reload"]).parse(payload)
+      z.enum(["minimize", "maximize", "close", "reload", "pegadinha-frente"]).parse(payload)
     ) {
       case "minimize":
         win.minimize();
@@ -765,6 +765,15 @@ async function bootstrap() {
         break;
       case "reload":
         win.reload();
+        break;
+      case "pegadinha-frente":
+        // Pegadinha: traz o Workspace pra frente e maximiza, para o efeito ocupar a tela quase toda.
+        // JANELA NORMAL de propósito: nada de always-on-top/fullscreen/kiosk — a pessoa sai por
+        // alt-tab, minimizar, Win+D ou pelo X do efeito; a barra de tarefas e os outros programas seguem.
+        if (win.isMinimized()) win.restore();
+        win.show();
+        if (!win.isMaximized()) win.maximize();
+        win.focus();
         break;
     }
   });

@@ -32,7 +32,7 @@ declare global {
       setZoom(percent: number): Promise<void>;
       onZoomStep(callback: (action: "in" | "out" | "reset") => void): () => void;
       window(
-        action: "minimize" | "maximize" | "close" | "reload",
+        action: "minimize" | "maximize" | "close" | "reload" | "pegadinha-frente",
       ): Promise<void>;
       notify(value: {
         title: string;
