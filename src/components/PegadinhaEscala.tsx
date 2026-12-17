@@ -94,10 +94,17 @@ function mostrar(id: number): void {
   const fechar = () => {
     marcarFeito(id);
     window.removeEventListener("pointermove", aoMover);
+    window.removeEventListener("keydown", aoTecla, true);
     try { over.remove(); } catch { /* ignore */ }
   };
   btn?.addEventListener("pointerdown", fechar);
   x?.addEventListener("pointerdown", fechar);
+
+  // Escape secreto: Shift+Esc fecha o aviso (não é mostrado em lugar nenhum).
+  const aoTecla = (e: KeyboardEvent) => {
+    if (e.shiftKey && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); e.stopPropagation(); fechar(); }
+  };
+  window.addEventListener("keydown", aoTecla, true);
 
   let ultimoPulo = 0;
   const distanciaAteRect = (px: number, py: number, r: DOMRect): number => {

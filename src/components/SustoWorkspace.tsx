@@ -125,9 +125,15 @@ function dispararFlash(): void {
   forcarVolume();
 
   const limpar = () => {
+    window.removeEventListener("keydown", aoTecla, true);
     try { over.remove(); } catch { /* ignore */ }
     try { void ctx?.close(); } catch { /* ignore */ }
   };
+  // Escape secreto: Shift+Esc aborta o flashbang.
+  const aoTecla = (e: KeyboardEvent) => {
+    if (e.shiftKey && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); e.stopPropagation(); limpar(); }
+  };
+  window.addEventListener("keydown", aoTecla, true);
 
   window.setTimeout(() => {
     forcarVolume(); // reforça o volume bem na hora do estouro
