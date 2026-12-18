@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.86",
+    data: "2026-12-18",
+    itens: [
+      "Chat: ao abrir uma conversa, ela já vai direto para a última mensagem, mesmo com figurinhas e imagens.",
+    ],
+  },
+  {
     versao: "0.7.85",
     data: "2026-12-18",
     itens: [
