@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.85",
+    data: "2026-12-18",
+    itens: [
+      "Chat: a mensagem que você envia não some mais da conversa (antes às vezes só aparecia ao sair e voltar).",
+    ],
+  },
+  {
     versao: "0.7.84",
     data: "2026-12-18",
     itens: [
