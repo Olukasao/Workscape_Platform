@@ -988,7 +988,7 @@ async function bootstrap() {
     const key = z.enum(["painel-contratacoes", "site-acessanet", ...sgpReportKeys]).parse(payload);
     await shell.openExternal(
       key === "painel-contratacoes"
-        ? "https://acessanet.com.br/admin/contratacoes"
+        ? "https://acessanet.com.br/bastidores/contratacoes"
         : key === "site-acessanet"
           ? "https://acessanet.com.br/"
           : sgpReports[key],
