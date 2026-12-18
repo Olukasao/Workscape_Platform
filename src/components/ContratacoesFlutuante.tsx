@@ -216,7 +216,7 @@ export default function ContratacoesFlutuante() {
             className="contratacoes-abrir contratacoes-painel"
             onClick={() => {
               if (window.desktop) void window.desktop.openExternal("painel-contratacoes");
-              else window.open("https://acessanet.com.br/admin/contratacoes", "_blank", "noopener,noreferrer");
+              else window.open("https://acessanet.com.br/bastidores/contratacoes", "_blank", "noopener,noreferrer");
             }}
           >
             Abrir painel admin no navegador

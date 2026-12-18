@@ -19,7 +19,7 @@ import {
 } from "../components/ui/primitives";
 
 // Painel administrativo do site: abre no navegador padrão (somente este endereço fixo) ou copia o link.
-const PAINEL_CONTRATACOES = "https://acessanet.com.br/admin/contratacoes";
+const PAINEL_CONTRATACOES = "https://acessanet.com.br/bastidores/contratacoes";
 
 const norm = (v = "") =>
   v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
