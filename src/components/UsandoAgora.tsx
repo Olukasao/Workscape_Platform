@@ -25,6 +25,8 @@ interface Online {
   agente_som?: "mudo" | "ok" | "sem-info";
   /** Volume do agente no misturador do Windows (0 a 100). null = desconhecido. */
   agente_volume?: number | null;
+  /** Workspace fechado, mas o Microsip Audio Agent ligado: dá para aumentar o volume do agente. */
+  so_agente?: boolean;
 }
 
 const comparar = (a: string, b: string) => {
@@ -52,7 +54,8 @@ export default function UsandoAgora() {
     const s = socket;
     const mudou = () => void query.invalidateQueries({ queryKey: ["admin", "workspace-online"] });
     s.on("workspace_presence_changed", mudou);
-    return () => { s.off("workspace_presence_changed", mudou); };
+    s.on("audio_agent_changed", mudou); // agente de áudio ligou/desligou (mesmo com o Workspace fechado)
+    return () => { s.off("workspace_presence_changed", mudou); s.off("audio_agent_changed", mudou); };
   }, [query]);
 
   const [aviso, setAviso] = useState<{ id: number; texto: string; erro?: boolean } | null>(null);
@@ -78,6 +81,8 @@ export default function UsandoAgora() {
   });
   const pessoas = lista.data || [];
   const mudos = pessoas.filter((p) => p.som === "mudo").length;
+  const comWorkspace = pessoas.filter((p) => !p.so_agente).length;
+  const soAgente = pessoas.length - comWorkspace;
   // Versão mais nova vista entre quem está conectado: quem está abaixo dela aparece como desatualizado.
   const maisNova = useMemo(
     () => pessoas.map((p) => p.versao).filter((v): v is string => !!v).sort(comparar).pop() || null,
@@ -93,7 +98,8 @@ export default function UsandoAgora() {
           <p className="muted">
             {lista.isLoading
               ? "Carregando…"
-              : `${pessoas.length} ${pessoas.length === 1 ? "pessoa" : "pessoas"} com o Workspace aberto`}
+              : `${comWorkspace} ${comWorkspace === 1 ? "pessoa" : "pessoas"} com o Workspace aberto`}
+            {soAgente ? ` · ${soAgente} só com o agente de áudio` : ""}
             {desatualizados ? ` · ${desatualizados} em versão antiga` : ""}
             {mudos ? ` · ${mudos} com o som mudo ou baixo no Windows` : ""}
           </p>
@@ -129,8 +135,9 @@ export default function UsandoAgora() {
                 <small className="muted">{p.setor_nome || p.email}</small>
               </span>
               <span className="usando-agora-meta">
-                {typeof p.volume === "number" ? <Badge tone={p.volume < 30 ? "warn" : "ok"}><Volume2 size={12} aria-hidden="true" /> Volume {p.volume}%</Badge> : null}
-                {p.som === "mudo"
+                {p.so_agente ? <Badge tone="neutral"><MonitorSmartphone size={12} aria-hidden="true" /> Workspace fechado · só o agente de áudio</Badge> : null}
+                {!p.so_agente && typeof p.volume === "number" ? <Badge tone={p.volume < 30 ? "warn" : "ok"}><Volume2 size={12} aria-hidden="true" /> Volume {p.volume}%</Badge> : null}
+                {p.so_agente ? null : p.som === "mudo"
                   ? <Badge tone="warn"><VolumeX size={12} aria-hidden="true" /> Mudo ou baixo no Windows</Badge>
                   : p.som === "ok" ? <Badge tone="ok"><Volume2 size={12} aria-hidden="true" /> Som ok</Badge>
                   : <small className="muted" title="O app dessa pessoa ainda não informou o som (versão antiga ou o Windows ainda não registrou som do Workspace)">Som: sem informação</small>}
@@ -155,7 +162,7 @@ export default function UsandoAgora() {
                 {aviso?.id === p.id ? <small role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "form-error" : "muted"}>{aviso.texto}</small> : null}
                 {p.versao ? <Badge tone={antiga ? "warn" : "ok"}>v{p.versao}{antiga ? " · antiga" : ""}</Badge> : null}
                 <small className="muted" title={new Date(p.desde).toLocaleString("pt-BR")}>
-                  aberto {tempo(p.desde)}{p.janelas > 1 ? ` · ${p.janelas} conexões` : ""}
+                  {p.so_agente ? "agente ligado" : "aberto"} {tempo(p.desde)}{p.janelas > 1 ? ` · ${p.janelas} conexões` : ""}
                 </small>
               </span>
             </li>
