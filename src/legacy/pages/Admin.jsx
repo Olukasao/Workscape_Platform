@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Activity, Bot, CheckCircle2, FileText, Globe, Eye, Gift, History, Image as ImageIcon, LayoutDashboard, LayoutTemplate, Megaphone, MessageSquareReply, MonitorSmartphone, Search, ShieldCheck, Trash2, Upload, Users, UsersRound, X, PhoneCall, SquareTerminal, BellRing } from "lucide-react";
+import { Activity, Bot, CheckCircle2, FileText, Globe, Eye, Gift, History, Image as ImageIcon, LayoutDashboard, LayoutTemplate, Megaphone, MessageSquareReply, MonitorSmartphone, Search, ShieldCheck, ShieldAlert, Trash2, Upload, Users, UsersRound, X, PhoneCall, SquareTerminal, BellRing } from "lucide-react";
 import InternalNoticeModal from "../components/InternalNoticeModal";
 import api from "../services/api";
 import { disconnectSocket } from "../services/socket";
@@ -13,6 +13,7 @@ import ControleIA from "../../components/ControleIA";
 import ControleTesteAvisos from "../../components/ControleTesteAvisos";
 import ControleTelefone from "../../components/ControleTelefone";
 import ControleHistoricoChamadas from "../../components/ControleHistoricoChamadas";
+import ControleSegurancaLogins from "../../components/ControleSegurancaLogins";
 import ControleTerminal from "../../components/ControleTerminal";
 import ControleFuncoes from "../../components/ControleFuncoes";
 import ControleSaude from "../../components/ControleSaude";
@@ -36,6 +37,7 @@ const ABAS = [
   { id: "ia", rotulo: "IA", Icone: Bot },
   { id: "telefone", rotulo: "Telefone", Icone: PhoneCall },
   { id: "historico-chamadas", rotulo: "Histórico de chamadas", Icone: History },
+  { id: "seguranca", rotulo: "Segurança", Icone: ShieldAlert },
   { id: "terminal", rotulo: "Terminal", Icone: SquareTerminal },
   { id: "teste-avisos", rotulo: "Teste de avisos", Icone: BellRing },
 ];
@@ -2884,6 +2886,7 @@ export default function Admin() {
           {aba === "ia" && <ControleIA />}
           {aba === "telefone" && <ControleTelefone />}
           {aba === "historico-chamadas" && <ControleHistoricoChamadas />}
+          {aba === "seguranca" && <ControleSegurancaLogins />}
           {aba === "terminal" && <ControleTerminal />}
           {aba === "funcoes" && <ControleFuncoes />}
           {aba === "navegador" && <ControleNavegador />}
