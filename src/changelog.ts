@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.84",
+    data: "2026-12-18",
+    itens: [
+      "Agenda: a aba \"Técnico ↔ Carro\" mostra o técnico que está em cada carro e lista todos os técnicos para escolher. A troca aparece no mapa na hora.",
+    ],
+  },
+  {
     versao: "0.7.83",
     data: "2026-12-18",
     itens: [

@@ -19,7 +19,6 @@ interface Veiculo {
   endereco?: string;
   dataPosicao?: string | null;
 }
-interface TecnicoOpcao { id: string; nome: string }
 
 const SEM = "__sem__";
 const rotuloVeiculo = (v: Veiculo) => v.placa || v.nomeVeiculo || v.veiculoId || "Veículo";
@@ -45,8 +44,19 @@ export default function VeiculosTecnicos({ active }: { active: boolean }) {
     queryKey: ["agenda", "coordenador-rota", "tecnicos-para-veiculos"],
     enabled: configured && active,
     queryFn: async () => {
-      const dados = (await clients.agenda.get<{ tecnicos: TecnicoOpcao[] }>("/agenda-tecnicos/coordenador-rota")).data;
-      return (dados.tecnicos || []).map((t) => ({ id: String(t.id), nome: t.nome })).filter((t) => t.id && t.nome);
+      const dados = (await clients.agenda.get<{
+        opcoes?: { tecnicosRastreame?: string[]; tecnicos?: string[] };
+        tecnicos?: Array<{ id?: string | number; nome?: string }>;
+      }>("/agenda-tecnicos/coordenador-rota")).data;
+      // Lista canônica de técnicos para vincular: todos os com GPS (não só os que têm
+      // chamado no dia). O id do técnico na agenda é o próprio nome.
+      const nomes = dados.opcoes?.tecnicosRastreame || dados.opcoes?.tecnicos;
+      if (Array.isArray(nomes) && nomes.length) {
+        return [...new Set(nomes.map((n) => String(n || "").trim()).filter(Boolean))].map((n) => ({ id: n, nome: n }));
+      }
+      return (dados.tecnicos || [])
+        .map((t) => ({ id: String(t.id ?? t.nome ?? ""), nome: String(t.nome ?? t.id ?? "") }))
+        .filter((t) => t.id && t.nome);
     },
   });
 
@@ -135,6 +145,9 @@ export default function VeiculosTecnicos({ active }: { active: boolean }) {
                       disabled={tecnicos.isLoading || salvar.isPending}
                     >
                       <option value={SEM}>— Sem técnico —</option>
+                      {atual !== SEM && !(tecnicos.data || []).some((t) => t.id === atual) ? (
+                        <option value={atual}>{v.tecnicoNome || atual}</option>
+                      ) : null}
                       {(tecnicos.data || []).map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
                     </select>
                   </td>
