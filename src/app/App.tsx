@@ -135,6 +135,7 @@ import { useContratacoes, useContratacoesFeed } from "../services/contratacoes";
 import { useAvaliacoesFeed } from "../services/avaliacoes";
 import { useTrocasWifiAviso } from "../services/trocasWifi";
 import { useChamadosSiteAviso } from "../services/chamadosSiteAviso";
+import { useAdminLoginFalhasAviso } from "../services/adminLoginFalhasAviso";
 import { useSomWindows } from "../services/somWindows";
 import { useMarketingWifiAviso } from "../services/marketingWifi";
 /** Uma página = primeiro trecho da rota (/cursos/x → "cursos"), para sub-rotas não reanimarem a tela inteira. */
@@ -212,6 +213,7 @@ function Shell() {
   useAvaliacoesFeed();
   useTrocasWifiAviso();
   useChamadosSiteAviso();
+  useAdminLoginFalhasAviso();
   useSomWindows();
   useMarketingWifiAviso();
   const contratacoesPendentes = useContratacoes((s) => s.pendentes);

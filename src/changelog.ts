@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.82",
+    data: "2026-12-18",
+    itens: [
+      "O botão do painel de contratações abre o novo endereço do painel do site.",
+      "Aviso na hora quando alguém erra a senha no painel do site.",
+    ],
+  },
+  {
     versao: "0.7.67",
     data: "2026-12-16",
     itens: [
