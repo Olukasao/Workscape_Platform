@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Search,
   MapPin,
+  Car,
   Clock,
   X,
   ArrowRightLeft,
@@ -42,6 +43,7 @@ import {
 } from "../components/ui/primitives";
 import { orderTone } from "./agendaStatus";
 import CoordenadorRota from "./agenda/CoordenadorRota";
+import VeiculosTecnicos from "./agenda/VeiculosTecnicos";
 import AgendaFinanceira from "./agenda/AgendaFinanceira";
 import { TOUR_AGENDA_FIN } from "../tour/passosAgendaFinanceira";
 import { useTour } from "../tour/tour";
@@ -54,8 +56,8 @@ import { useCalendarioStatus } from "./agenda/calendario/api";
 import GerenciarAgenda, { type Tecnico } from "./agenda/GerenciarAgenda";
 import AgendaInterativa, { INICIO_AGENDA, TIPOS_BLOQUEIO, inicioPeloClique, type Popup } from "./agenda/AgendaInterativa";
 
-type Aba = "instalacao" | "financeira" | "tecnica" | "rota" | "mapa" | "calendario" | "historico";
-const ABAS: Aba[] = ["tecnica", "instalacao", "financeira", "rota", "mapa", "calendario", "historico"];
+type Aba = "instalacao" | "financeira" | "tecnica" | "rota" | "mapa" | "veiculos" | "calendario" | "historico";
+const ABAS: Aba[] = ["tecnica", "instalacao", "financeira", "rota", "mapa", "veiculos", "calendario", "historico"];
 interface Absence {
   id?: number;
   ref?: string;
@@ -501,6 +503,7 @@ export default function Agenda({
             ["financeira", "Agenda Comercial", Wallet],
             ["rota", "Coordenador de Rota", Navigation],
             ["mapa", "Mapa de Chamados", MapPin],
+            ["veiculos", "Técnico ↔ Carro", Car],
             ["calendario", "Calendário", NotebookPen],
             ["historico", "Histórico de Ações", History],
           ] as const
@@ -531,6 +534,11 @@ export default function Agenda({
       {visitadas.has("mapa") ? (
         <div hidden={aba !== "mapa"}>
           <MapaChamados active={pageActive && aba === "mapa"} />
+        </div>
+      ) : null}
+      {visitadas.has("veiculos") ? (
+        <div hidden={aba !== "veiculos"}>
+          <VeiculosTecnicos active={pageActive && aba === "veiculos"} />
         </div>
       ) : null}
       {calendarioLigado && visitadas.has("calendario") ? (

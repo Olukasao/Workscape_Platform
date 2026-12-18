@@ -117,6 +117,8 @@ const AGENDA_WRITES: [RegExp, RegExp][] = [
   [/^(POST)$/, /^\/api\/agenda-instalacao\/ausencias$/],
   [/^(PUT|DELETE)$/, new RegExp(`^/api/agenda-instalacao/ausencias/${id}$`)],
   [/^(POST)$/, new RegExp(`^/api/agenda-tecnicos/ordens-servico/${id}/tecnico-responsavel$`)],
+  // Coordenador de Rota: trocar/limpar o técnico de um veículo no mapa (RastreaMe)
+  [/^(POST)$/, /^\/api\/agenda-tecnicos\/coordenador-rota\/rastreame\/(vincular|desvincular)$/],
   // Agenda Financeira: distribuir ocorrências da fila de ativação entre as colaboradoras
   [/^(POST)$/, /^\/api\/agenda-financeira\/mover$/],
 ];
