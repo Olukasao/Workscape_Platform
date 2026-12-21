@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.92",
+    data: "2026-12-21",
+    itens: [
+      "Chat: o NOC agora pode usar \"Avisar de novo\" nas mensagens.",
+    ],
+  },
+  {
     versao: "0.7.91",
     data: "2026-12-21",
     itens: [
