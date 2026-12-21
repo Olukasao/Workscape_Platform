@@ -2,10 +2,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
-import { Loader2, Router as RouterIcon, Search, Wifi } from "lucide-react";
+import { KeyRound, Loader2, Router as RouterIcon, Search, Wifi } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Badge, EmptyState, PageHeader, type Tone } from "../components/ui/primitives";
 import { api, errorMessage } from "../services/api";
+import { TrocaWifi } from "./roteador/TrocaWifi";
 import "../styles/roteador-cliente.css";
 
 // Roteador do cliente: procura por nome, CPF ou contrato e, ao clicar, abre o painel do roteador JÁ LOGADO numa janela.
@@ -21,11 +22,12 @@ export default function RoteadorCliente() {
   const [texto, setTexto] = useState("");
   const [aberto, setAberto] = useState<string | null>(null); // contrato em abertura
   const [resultado, setResultado] = useState<Record<string, { tom: "ok" | "erro"; texto: string }>>({});
+  const [wifi, setWifi] = useState<string | null>(null); // contrato com a troca do Wi-Fi aberta
   const noPc = !!window.desktop?.roteadorAbrirPainel;
 
   const buscar = useMutation({
     mutationFn: async (q: string) => (await api.get<Busca>("/roteador/clientes", { params: { q } })).data,
-    onMutate: () => setResultado({}),
+    onMutate: () => { setResultado({}); setWifi(null); },
   });
 
   const abrir = useMutation({
@@ -57,7 +59,7 @@ export default function RoteadorCliente() {
 
   return (
     <div className="roteador-cliente">
-      <PageHeader icon={RouterIcon} title="Roteador do cliente" description="Procure o cliente por nome, CPF ou contrato e clique para abrir o painel do roteador dele já logado." />
+      <PageHeader icon={RouterIcon} title="Roteador do cliente" description="Procure o cliente por nome, CPF ou contrato. Abra o painel do roteador já logado ou troque a senha do Wi-Fi sem entrar nele." />
       {!noPc ? <p className="roteador-aviso" role="status">Esta função só funciona no aplicativo do Workspace para Windows.</p> : null}
       <form className="roteador-busca" onSubmit={enviar} role="search">
         <label className="sr-only" htmlFor="roteador-q">Nome, CPF ou contrato</label>
@@ -75,7 +77,8 @@ export default function RoteadorCliente() {
             const r = resultado[c.contrato];
             const ocupado = aberto === c.contrato;
             return (
-              <li key={c.contrato} className="roteador-item">
+              <li key={c.contrato} className="roteador-cartao">
+                <div className="roteador-item">
                 <div className="roteador-quem">
                   <strong>{c.nome || "Sem nome"}</strong>
                   <span>Contrato {c.contrato}{c.documento ? ` · ${c.documento}` : ""}{c.plano ? ` · ${c.plano}` : ""}</span>
@@ -87,6 +90,11 @@ export default function RoteadorCliente() {
                   {ocupado ? <Loader2 size={15} className="girar" aria-hidden="true" /> : <RouterIcon size={15} aria-hidden="true" />}
                   {ocupado ? "Entrando…" : "Abrir roteador"}
                 </Button>
+                <Button variant="outline" onClick={() => setWifi((w) => (w === c.contrato ? null : c.contrato))} aria-expanded={wifi === c.contrato} aria-label={`Trocar o Wi-Fi de ${c.nome || `contrato ${c.contrato}`}`}>
+                  <KeyRound size={15} aria-hidden="true" /> Trocar Wi-Fi
+                </Button>
+                </div>
+                {wifi === c.contrato ? <TrocaWifi contrato={c.contrato} nome={c.nome} /> : null}
               </li>
             );
           })}

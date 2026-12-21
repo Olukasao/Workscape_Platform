@@ -15,3 +15,40 @@
 .roteador-cliente .girar { animation: roteador-gira 1s linear infinite; }
 @keyframes roteador-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .roteador-cliente .girar { animation: none; } }
+
+/* Troca do Wi-Fi sem entrar no roteador */
+.roteador-cartao { border: 1px solid var(--line, rgba(128,128,128,.3)); border-radius: 12px; background: var(--surface, #fff); }
+.roteador-cartao > .roteador-item { border: 0; }
+.troca-wifi { display: grid; gap: 12px; padding: 12px 14px 14px; border-top: 1px solid var(--line, rgba(128,128,128,.3)); }
+.troca-wifi-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.troca-wifi-estado { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.troca-wifi-estado.erro { color: var(--crit, #dc2626); }
+.troca-wifi-estado em { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; }
+.troca-wifi-estado em.ok { color: var(--ok, #16a34a); background: color-mix(in srgb, var(--ok, #16a34a) 12%, transparent); }
+.troca-wifi-estado em.aviso { color: var(--warn, #b45309); background: color-mix(in srgb, var(--warn, #b45309) 12%, transparent); }
+.troca-wifi-redes { font-size: 12.5px; opacity: .72; }
+.troca-wifi-form { display: grid; gap: 12px; }
+.troca-wifi-modos { display: inline-flex; gap: 4px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, currentColor 6%, transparent); justify-self: start; }
+.troca-wifi-modos button { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; cursor: pointer; opacity: .75; }
+.troca-wifi-modos button.ativo { background: var(--surface, #fff); opacity: 1; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.troca-wifi-modos button:focus-visible { outline: 2px solid var(--accent, #3b82f6); outline-offset: 1px; }
+.troca-wifi-campo { display: grid; gap: 6px; }
+.troca-wifi-campo label { font-size: 13px; font-weight: 600; }
+.troca-wifi-linha { display: flex; gap: 8px; align-items: center; }
+.troca-wifi-campo input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--line, rgba(128,128,128,.3)); border-radius: 8px; background: var(--surface, transparent); color: inherit; font: inherit; }
+.troca-wifi-campo input:focus { outline: 0; border-color: var(--accent, #3b82f6); }
+.troca-wifi-campo input[aria-invalid="true"] { border-color: var(--crit, #dc2626); }
+.troca-wifi .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .02em; }
+.troca-wifi-dica { font-size: 12.5px; opacity: .72; }
+.troca-wifi-dica.erro { color: var(--crit, #dc2626); opacity: 1; }
+.troca-wifi-msg { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.troca-wifi-msg.ok { color: var(--ok, #16a34a); }
+.troca-wifi-msg.erro { color: var(--crit, #dc2626); }
+.troca-wifi-msg.aviso { color: var(--warn, #b45309); }
+.troca-wifi-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.troca-wifi-andamento { display: grid; gap: 10px; }
+.troca-wifi-senha { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.troca-wifi-senha code { padding: 3px 8px; border-radius: 6px; background: color-mix(in srgb, currentColor 8%, transparent); font-size: 14px; }
+.troca-wifi-pergunta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; font-weight: 600; }
+.troca-wifi .girar { animation: roteador-gira 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .troca-wifi .girar { animation: none; } }
