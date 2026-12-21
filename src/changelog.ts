@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.91",
+    data: "2026-12-21",
+    itens: [
+      "Roteador do cliente: agora dá para trocar a senha ou o nome do Wi-Fi sem entrar no roteador.",
+    ],
+  },
+  {
     versao: "0.7.87",
     data: "2026-12-18",
     itens: [
