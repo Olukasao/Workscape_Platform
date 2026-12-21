@@ -291,14 +291,17 @@ export function useRealtime() {
       useNotices.getState().add({ id: `acervo:${e?.id ?? Date.now()}`, title: titulo, body, target: "/acervo", time: new Date().toISOString() });
       void window.desktop?.notify({ title: titulo, body, target: "/acervo", context: "Acervo", kind: "system", tone: "novo" });
     };
-    // O Lucas pediu para avisar de novo: mesma notificação da mensagem, de novo, com som alto (sem checar se a conversa está aberta).
-    const reavisoMensagem = (m: { id?: number; tipo?: string; remetente_id?: number; remetente_nome?: string; grupo_id?: number; grupo_nome?: string; preview?: string }) => {
+    // Alguém pediu para avisar de novo: mesma notificação da mensagem, de novo, com som alto (sem checar se a conversa está aberta).
+    const reavisoMensagem = (m: { id?: number; tipo?: string; remetente_id?: number; remetente_nome?: string; grupo_id?: number; grupo_nome?: string; preview?: string; avisado_por_id?: number; avisado_por?: string }) => {
       const grupo = m?.tipo === "grupo";
       const peer = grupo ? m.grupo_id : m.remetente_id;
       if (!Number.isInteger(Number(peer)) || Number(peer) <= 0) return;
       const sender = String(m.remetente_nome || "").trim();
       const title = (grupo ? sender || m.grupo_nome || "Mensagem no grupo" : sender || "Nova mensagem").slice(0, 120);
-      const body = String(m.preview || "Nova mensagem").slice(0, 480);
+      // quem pediu atenção, quando não foi quem escreveu (ex.: alguém do grupo reavisou a mensagem de outra pessoa)
+      const por = String(m.avisado_por || "").trim();
+      const outraPessoa = por && Number(m.avisado_por_id) !== Number(m.remetente_id);
+      const body = `${outraPessoa ? `${por.split(/\s+/)[0]} pediu atenção: ` : ""}${String(m.preview || "Nova mensagem")}`.slice(0, 480);
       const target = `/chat?${grupo ? "grupo" : "conversa"}=${peer}`;
       useNotices.getState().add({ id: `reaviso:${m.id}:${Date.now()}`, title, body, target, time: new Date().toISOString() });
       void tocarSomAlto();

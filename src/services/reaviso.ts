@@ -1,8 +1,17 @@
 // "Avisar de novo": a notificação de uma mensagem reaparece, com som mais alto, para quem a recebeu.
-// O botão só aparece para o Lucas; o servidor confere de novo (/api/reaviso).
+// Só o NOC (e o Lucas): quem decide é o servidor (/api/reaviso/pode), que confere de novo ao enviar e limita o excesso.
+import { useQuery } from "@tanstack/react-query";
+import { api } from "./api";
 
-const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-export const podeReavisar = (nome?: string | null) => semAcento(String(nome ?? "").trim().split(/\s+/)[0] ?? "") === "lucas";
+export function usePodeReavisar() {
+  const { data } = useQuery({
+    queryKey: ["reaviso-pode"],
+    queryFn: async () => Boolean((await api.get<{ pode?: boolean }>("/reaviso/pode")).data?.pode),
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+  return data === true;
+}
 
 let contexto: AudioContext | null = null;
 /** Três toques duplos, bem mais altos que o som normal de mensagem (ondas quadradas + compressor, ganho máximo). */

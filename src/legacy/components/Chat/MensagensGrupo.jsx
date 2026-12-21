@@ -5,7 +5,7 @@ import { corrigirTipoFigurinha } from '../../utils/tipoMensagemAnexo';
 import { ChevronDown, Info, LoaderCircle, Music, Paperclip, Search, SendHorizontal, X } from 'lucide-react';
 import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import api from '../../services/api';
-import { podeReavisar } from '../../../services/reaviso';
+import { usePodeReavisar } from '../../../services/reaviso';
 import styles from '../../styles/Chat.module.css';
 import NocDashboardResumo from './NocDashboardResumo';
 import EmojiPickerButton from './EmojiPickerButton';
@@ -170,6 +170,7 @@ export default function MensagensGrupo({
   onFocusMessageHandled,
 }) {
   const usuarioAtualEhAdmin = usuario_atual?.perfil === PERFIL_ADMIN;
+  const podeReavisar = usePodeReavisar(); // "Avisar de novo": só o NOC (o servidor decide)
   const [conversationAppearance, setConversationAppearance] = useState(null);
   const [apariciaAberta, setApariciaAberta] = useState(false);
   const [mensagens, setMensagens] = useState([]);
@@ -2613,7 +2614,7 @@ export default function MensagensGrupo({
                                       Copiar texto
                                     </button>
                                   )}
-                                  {podeReavisar(usuario_atual?.nome) && (
+                                  {podeReavisar && (
                                     <button type="button" className={styles.moreMenuItem} onClick={() => reavisarMensagem(msg)}>
                                       🔔 Avisar de novo (som alto)
                                     </button>

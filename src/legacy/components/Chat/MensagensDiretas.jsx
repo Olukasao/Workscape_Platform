@@ -5,7 +5,7 @@ import { corrigirTipoFigurinha } from '../../utils/tipoMensagemAnexo';
 import { ChevronDown, LoaderCircle, Music, Paperclip, Phone, Search, SendHorizontal, Video, X } from 'lucide-react';
 import { Fragment, useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import api from '../../services/api';
-import { podeReavisar } from '../../../services/reaviso';
+import { usePodeReavisar } from '../../../services/reaviso';
 import styles from '../../styles/Chat.module.css';
 import EmojiPickerButton from './EmojiPickerButton';
 import ImageSendPreviewModal from './ImageSendPreviewModal';
@@ -175,6 +175,7 @@ export default function MensagensDiretas({
   onFocusMessageHandled,
 }) {
   const usuarioAtualEhAdmin = usuario_atual?.perfil === PERFIL_ADMIN;
+  const podeReavisar = usePodeReavisar(); // "Avisar de novo": só o NOC (o servidor decide)
   const [conversationAppearance, setConversationAppearance] = useState(null);
   const [apariciaAberta, setApariciaAberta] = useState(false);
   const [mensagens, setMensagens] = useState([]);
@@ -2371,7 +2372,7 @@ export default function MensagensDiretas({
                                   Copiar texto
                                 </button>
                               )}
-                              {podeReavisar(usuario_atual?.nome) && (
+                              {podeReavisar && (
                                 <button type="button" className={styles.moreMenuItem} onClick={() => reavisarMensagem(msg)}>
                                   🔔 Avisar de novo (som alto)
                                 </button>
