@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.94",
+    data: "2026-12-21",
+    itens: [
+      "Bug da tela preta corrigido.",
+    ],
+  },
+  {
     versao: "0.7.93",
     data: "2026-12-21",
     itens: [
