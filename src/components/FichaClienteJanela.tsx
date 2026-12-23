@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { isAxiosError } from "axios";
-import { AlertTriangle, CalendarClock, Check, ChevronDown, Contact, Copy, ExternalLink, Link2, ListChecks, Mail, MapPin, Phone, PhoneCall, PhoneIncoming, PhoneOff, Repeat, Star, StickyNote, Wallet, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, ChevronDown, Contact, Copy, ExternalLink, Link2, ListChecks, Mail, MapPin, Phone, PhoneCall, PhoneIncoming, PhoneOff, Repeat, Router as RouterIcon, Search, Star, StickyNote, UserRound, Wallet, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useServers, useSession, usePreferences } from "../stores/workspace";
 import { formatarTelefone } from "../services/chamador";
 import { useAparencia } from "../services/aparencia";
-import { dataCurta, useClienteLigacao, useVincularCliente, type ChamadoResumo, type ClienteLigacao } from "../services/clienteLigacao";
+import { buscarClientes, dataCurta, useClienteLigacao, useFichaPorContrato, useVincularCliente, type ChamadoResumo, type ClienteEncontrado, type ClienteLigacao } from "../services/clienteLigacao";
 import { errorMessage } from "../services/api";
 import { useEstabilidade } from "../services/redeOlt";
 import DiagnosticoCliente, { SeloRisco } from "./DiagnosticoCliente";
 import "../styles/ficha-cliente.css";
 
 type Fase = "tocando" | "chamando" | "conversando";
-type Estado = { numero: string; nome: string; direcao: "in" | "out"; fase: Fase; atendidaMs: number | null; encerrada: boolean; fechaEm: number };
+type Estado = { modo: "ligacao" | "consulta"; contrato: string; busca: string; numero: string; nome: string; direcao: "in" | "out"; fase: Fase; atendidaMs: number | null; encerrada: boolean; fechaEm: number };
 const lerHash = (): Estado => {
   const q = new URLSearchParams(location.hash.split("?")[1] || "");
   const fase = q.get("estado");
   return {
+    modo: q.get("modo") === "consulta" ? "consulta" : "ligacao", contrato: (q.get("contrato") || "").replace(/\D/g, ""), busca: (q.get("busca") || "").slice(0, 40),
     numero: q.get("numero") || "", nome: q.get("nome") || "", direcao: q.get("direcao") === "out" ? "out" : "in",
     fase: fase === "conversando" || fase === "chamando" ? fase : "tocando", atendidaMs: Number(q.get("atendida")) || null, encerrada: false, fechaEm: 0,
   };
@@ -162,6 +163,19 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
         </Painel>
       ) : null}
 
+      {c.roteador ? (
+        <Painel titulo="Roteador" Icone={RouterIcon} resumo={c.roteador.wifi24 || c.roteador.wifi5 || "no cadastro"} aberto={false}>
+          <dl>
+            {c.roteador.wifi24 ? <Linha rotulo="Wi-Fi 2,4 GHz">{c.roteador.wifi24}{c.roteador.canal24 ? ` · canal ${c.roteador.canal24}` : ""}</Linha> : null}
+            {c.roteador.wifi5 ? <Linha rotulo="Wi-Fi 5 GHz">{c.roteador.wifi5}{c.roteador.canal5 ? ` · canal ${c.roteador.canal5}` : ""}</Linha> : null}
+            {!c.roteador.wifi24 && !c.roteador.wifi5 && (c.roteador.canal24 || c.roteador.canal5) ? <Linha rotulo="Canais">{[c.roteador.canal24 && `2,4 GHz: ${c.roteador.canal24}`, c.roteador.canal5 && `5 GHz: ${c.roteador.canal5}`].filter(Boolean).join(" · ")}</Linha> : null}
+            {c.roteador.mac ? <Linha rotulo="MAC">{c.roteador.mac}</Linha> : null}
+            {c.roteador.conexao ? <Linha rotulo="Conexão">{c.roteador.conexao}</Linha> : null}
+          </dl>
+          <p className="fc-nota">Dados do cadastro do SGP. Para ver o roteador ao vivo (aparelhos, sinal do Wi-Fi), use a aba Roteador do Workspace.</p>
+        </Painel>
+      ) : null}
+
       {f ? (
         <Painel titulo="Financeiro" Icone={Wallet} resumo={f.emAberto > 0 ? `${moeda(f.emAberto)} em aberto` : "Em dia"} tom={f.emAberto > 0 ? "ruim" : "ok"}>
           <dl>
@@ -300,6 +314,59 @@ function Busca({ numero }: { numero: string }) {
   return <CartaoCliente c={d.cliente} outros={d.outrosContratos} />;
 }
 
+/** Ficha aberta a pedido, pelo contrato. */
+function PorContrato({ contrato }: { contrato: string }) {
+  const q = useFichaPorContrato(contrato);
+  if (q.isLoading) return <div className="fc-carregando" aria-busy="true" role="status"><span /><span /><span /><p>Buscando o contrato {contrato} no SGP…</p></div>;
+  if (q.isError) return <div className="fc-aviso"><p>Não foi possível consultar o SGP agora.</p><button type="button" onClick={() => void q.refetch()}>Tentar de novo</button></div>;
+  if (!q.data?.encontrado || !q.data.cliente) return <div className="fc-aviso"><p>Contrato {contrato} não encontrado no SGP.</p></div>;
+  return <CartaoCliente c={q.data.cliente} />;
+}
+
+/** Busca da ficha: contrato, CPF/CNPJ ou telefone. Um resultado abre direto; vários viram uma lista. */
+function BuscaCliente({ aoEscolher, inicial, preenchida = "" }: { aoEscolher: (contrato: string) => void; inicial: boolean; preenchida?: string }) {
+  const [texto, setTexto] = useState(preenchida);
+  const [buscando, setBuscando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [lista, setLista] = useState<ClienteEncontrado[] | null>(null);
+  const enviar = async (valor = texto) => {
+    const t = valor.trim();
+    if (!t) return;
+    setBuscando(true); setErro(""); setLista(null);
+    try {
+      const r = await buscarClientes(t);
+      if (r.itens.length === 1) { aoEscolher(r.itens[0].contrato); setTexto(""); }
+      else if (!r.itens.length) setErro("Nenhum cliente encontrado. O SGP busca por contrato, CPF/CNPJ ou telefone com DDD.");
+      else setLista(r.itens);
+    } catch (e) { setErro(msgDe(e)); }
+    finally { setBuscando(false); }
+  };
+  // Veio da busca do Ctrl+K: já procura o que foi digitado.
+  useEffect(() => { if (preenchida.trim()) void enviar(preenchida); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="fc-busca">
+      <form role="search" onSubmit={(e) => { e.preventDefault(); void enviar(); }}>
+        <Search size={15} aria-hidden="true" />
+        <input autoFocus={inicial} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Contrato, CPF/CNPJ ou telefone" aria-label="Buscar cliente por contrato, CPF/CNPJ ou telefone" autoComplete="off" maxLength={40} />
+        <button type="submit" disabled={!texto.trim() || buscando}>{buscando ? "Buscando…" : "Abrir"}</button>
+      </form>
+      {erro ? <p className="fc-erro" role="alert">{erro}</p> : null}
+      {lista ? (
+        <ul className="fc-resultados" aria-label="Clientes encontrados">
+          {lista.map((r) => (
+            <li key={r.contrato}>
+              <button type="button" onClick={() => { aoEscolher(r.contrato); setLista(null); setTexto(""); }}>
+                <UserRound size={14} aria-hidden="true" />
+                <span><b>{nomeBonito(r.nome) || `Contrato ${r.contrato}`}</b><small>Contrato {r.contrato}{r.situacao ? ` · ${r.situacao}` : ""}{r.bairro ? ` · ${r.bairro}` : ""}</small></span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 /** Janela flutuante da ficha do cliente na ligação (sempre com o visual escuro da marca, para destacar sobre qualquer tela). */
 export default function FichaClienteJanela() {
   const { load } = useServers();
@@ -331,7 +398,8 @@ export default function FichaClienteJanela() {
     return () => { cancelado = true; };
   }, [load]);
   useEffect(() => window.desktop?.onFichaEvento?.((ev) => {
-    if (ev.tipo === "nova") setE({ numero: ev.numero, nome: ev.nome, direcao: ev.direcao, fase: ev.estado, atendidaMs: ev.atendidaMs, encerrada: false, fechaEm: 0 });
+    if (ev.tipo === "nova" && "modo" in ev) setE((a) => ({ ...a, modo: "consulta", contrato: ev.contrato || (ev.busca ? "" : a.contrato), busca: ev.busca || "", encerrada: false, fechaEm: 0 }));
+    else if (ev.tipo === "nova") setE({ modo: "ligacao", contrato: "", busca: "", numero: ev.numero, nome: ev.nome, direcao: ev.direcao, fase: ev.estado, atendidaMs: ev.atendidaMs, encerrada: false, fechaEm: 0 });
     else setE((a) => ({ ...a, encerrada: true, fechaEm: Date.now() + ev.fechaEm }));
   }), []);
   useEffect(() => {
@@ -344,6 +412,26 @@ export default function FichaClienteJanela() {
   const rotulo = e.encerrada ? "Ligação encerrada" : e.fase === "conversando" ? "Em ligação" : e.direcao === "in" ? "Chamada recebida" : "Ligando";
   const Icone = e.encerrada ? PhoneOff : e.direcao === "in" && e.fase === "tocando" ? PhoneIncoming : PhoneCall;
   const mostrarNome = e.nome && !/^[\d\s()+\-.*#]+$/.test(e.nome);
+
+  if (e.modo === "consulta") {
+    return (
+      <div className="fc-janela">
+        <header className="fc-chamada consulta">
+          <span className="fc-icone" aria-hidden="true"><UserRound size={17} /></span>
+          <div className="fc-estado"><span>Ficha do cliente</span></div>
+          <button type="button" onClick={() => void window.desktop?.fichaFechar?.()} aria-label="Fechar a ficha" title="Fechar"><X size={16} /></button>
+          <h1>{e.contrato ? `Contrato ${e.contrato}` : "Buscar cliente"}</h1>
+        </header>
+        {pronto === "ok" ? <BuscaCliente key={e.busca} preenchida={e.busca} inicial={!e.contrato} aoEscolher={(contrato) => setE((a) => ({ ...a, contrato, busca: "" }))} /> : null}
+        <main className="fc-corpo">
+          {pronto === "carregando" ? <div className="fc-carregando" aria-busy="true"><span /><span /><span /></div>
+            : pronto === "erro" ? <div className="fc-aviso"><p>Entre no Workspace para ver a ficha do cliente.</p></div>
+            : e.contrato ? <PorContrato contrato={e.contrato} key={e.contrato} />
+            : <div className="fc-aviso"><p>Digite o contrato, o CPF/CNPJ ou o telefone do cliente para abrir a ficha: sinal, roteador, faturas, chamados e avaliação numa tela só.</p></div>}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="fc-janela">

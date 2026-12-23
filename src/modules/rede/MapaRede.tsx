@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import L from "leaflet";
-import { Activity, CalendarCheck, Crosshair, MapPinned, RefreshCw, Router as RouterIcon, Search, ShieldAlert, Sparkles, Spline, X, Zap } from "lucide-react";
+import { Activity, CalendarCheck, Contact, Crosshair, MapPinned, RefreshCw, Router as RouterIcon, Search, ShieldAlert, Sparkles, Spline, X, Zap } from "lucide-react";
 import { clsx } from "clsx";
 import { Button } from "../../components/ui/button";
 import { Badge, EmptyState, Skeleton } from "../../components/ui/primitives";
@@ -9,11 +9,12 @@ import { LeafletMap, escapeHtml, pin } from "../agenda/LeafletMap";
 import { today, useAgendaFeed } from "../../services/agenda";
 import { clientesPerto, coresDosTecnicos, ctoMaisProxima, distanciaM, ctosMaisProximas, montarGrade, partesPon, passaNoFiltro, SEM_FILTRO, visitasDoDia, type FiltroRede } from "./mapaLogica";
 import { Ficha } from "./SaudeSinal";
+import { abrirFichaCliente } from "../../services/clienteLigacao";
 import { useSession } from "../../stores/workspace";
 import { marcarVisto, useTour } from "../../tour/tour";
 import { passosTourMapa, TOUR_MAPA } from "../../tour/passosMapa";
 import AvisoSemColeta from "./AvisoSemColeta";
-import { buscarEnderecoMapa, haQuanto, tipoRotulo, useMapaRede, useNomesClientes, useQuedasMapa, type CtoTupla, type EnderecoEncontrado, type EstadoMapa, type PontoMapa } from "../../services/redeOlt";
+import { buscarEnderecoMapa, haQuanto, tipoRotulo, useMapaRede, useNomesClientes, useQuedasMapa, type CtoTupla, type EnderecoEncontrado, type EstadoMapa, type PontoMapa, useFocoMapaRede } from "../../services/redeOlt";
 
 const COR: Record<EstadoMapa, string> = {
   bom: "#22c55e",
@@ -76,6 +77,7 @@ function Cartao({ s, fechar, abrirFicha }: { s: Selecao; fechar: () => void; abr
       {s.naQueda ? <Badge tone="crit">Na queda: {s.naQueda}</Badge> : null}
       <div className="rmapa-cartao-acoes">
         {s.idOlt ? <Button size="sm" onClick={abrirFicha}><RouterIcon size={14} /> Ficha da ONU</Button> : null}
+        {window.desktop?.fichaAbrir ? <Button size="sm" variant="soft" onClick={() => abrirFichaCliente(s.contrato)}><Contact size={14} /> Ficha do cliente</Button> : null}
         <Button
           size="sm"
           variant="ghost"
@@ -222,6 +224,21 @@ export default function MapaRede() {
   const [viab, setViab] = useState(false);
   const [pontoViab, setPontoViab] = useState<[number, number] | null>(null);
   const mapa = useRef<L.Map | null>(null);
+  // Pedido de foco (aviso de queda em massa): centra o mapa no ponto assim que ele existir.
+  const foco = useFocoMapaRede((st) => st.foco);
+  const temPontos = useRef(false);
+  const limparFoco = useFocoMapaRede((st) => st.limpar);
+  useEffect(() => {
+    if (!foco) return;
+    let tentativas = 0;
+    const t = window.setInterval(() => {
+      tentativas += 1;
+      // Espera os pontos chegarem: o primeiro enquadramento automático desfaria o foco.
+      if (mapa.current && temPontos.current) { window.setTimeout(() => mapa.current?.setView([foco.lat, foco.lng], 16), 50); limparFoco(); window.clearInterval(t); }
+      else if (tentativas > 240) { limparFoco(); window.clearInterval(t); }
+    }, 250);
+    return () => window.clearInterval(t);
+  }, [foco, limparFoco]);
   const svg = useMemo(() => L.svg({ padding: 0.3 }), []);
   const usuario = useSession((st) => st.user);
   const iniciarTour = useTour((st) => st.iniciar);
@@ -233,6 +250,7 @@ export default function MapaRede() {
   };
 
   const d = q.data;
+  temPontos.current = !!d?.pontos?.length;
   const estados = d?.estados ?? [];
   const quedas = quedasQ.data?.quedas ?? [];
   const naQueda = useMemo(() => {

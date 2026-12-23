@@ -697,7 +697,11 @@ async function bootstrap() {
   });
   // Ficha do cliente na ligação: a janela principal avisa quando uma ligação externa começa e quando termina.
   handle("ficha:abrir", async (payload) => {
-    const v = z.object({ numero: z.string().min(1).max(40), nome: z.string().max(80), direcao: z.enum(["in", "out"]), estado: z.enum(["tocando", "chamando", "conversando"]), atendidaMs: z.number().int().positive().nullable() }).strict().parse(payload);
+    const v = z.union([
+      z.object({ numero: z.string().min(1).max(40), nome: z.string().max(80), direcao: z.enum(["in", "out"]), estado: z.enum(["tocando", "chamando", "conversando"]), atendidaMs: z.number().int().positive().nullable() }).strict(),
+      // Ficha a pedido (botão "Ficha do cliente"): contrato só com dígitos; vazio abre com a busca.
+      z.object({ modo: z.literal("consulta"), contrato: z.string().regex(/^\d{0,20}$/), busca: z.string().regex(/^[\d\s().\/+-]{0,40}$/).optional() }).strict(),
+    ]).parse(payload);
     await abrirFicha(v, { base: detachedBase, preload: path.join(__dirname, "preload.cjs"), icon: path.join(app.getAppPath(), process.platform === "win32" ? "assets/icon.ico" : "assets/icon.png") });
     return { ok: true as const };
   });

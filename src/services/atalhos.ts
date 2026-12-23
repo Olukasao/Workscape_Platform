@@ -2,10 +2,11 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 /** Ações que a pessoa pode ligar a uma combinação de teclas. */
-export interface AcaoAtalho { id: string; rotulo: string; grupo: "Telefone" | "Ir para" | "Chat Interno"; rota?: string }
+export interface AcaoAtalho { id: string; rotulo: string; grupo: "Telefone" | "Clientes" | "Ir para" | "Chat Interno"; rota?: string }
 
 export const ACOES_ATALHO: AcaoAtalho[] = [
   { id: "telefone", rotulo: "Abrir / fechar o telefone", grupo: "Telefone" },
+  { id: "ficha-cliente", rotulo: "Abrir a ficha do cliente (busca)", grupo: "Clientes" },
   { id: "ir-inicio", rotulo: "Início", grupo: "Ir para", rota: "/" },
   { id: "ir-resumo", rotulo: "Resumo", grupo: "Ir para", rota: "/resumo" },
   { id: "ir-dashboard", rotulo: "Dashboard", grupo: "Ir para", rota: "/dashboard" },

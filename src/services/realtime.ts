@@ -16,6 +16,7 @@ import { useChatData, unreadCount } from "./data";
 import { chatDestacadoMostra } from "./janelaDestacada";
 import { removerFormatacaoMensagem } from "../legacy/utils/formatacaoMensagem";
 import { resumoCurto } from "../modules/rede/explicacao";
+import { CHAVE_QUEDAS_MASSA, leituraQueda, type QuedaMassa, type QuedasMassaResposta } from "./redeOlt";
 const ANEXOS: Record<string, string> = {
   imagem: "📷 Imagem",
   image: "📷 Imagem",
@@ -191,6 +192,27 @@ export function useRealtime() {
       if (i.tipo === "pon_loss" || i.tipo === "pon_down") mostrarAviso({ id: `olt:${i.id}`, titulo: `${titulo} na OLT Cloud`, texto: body, nivel: "critico", duracaoMs: 0, aoClicar: () => { window.location.hash = "#/rede"; } });
       void window.desktop?.notify({ title: titulo.slice(0, 120), body, target: "/rede", kind: "system", context: "Rede · OLT", tone: (({ pon_loss: "crit", pon_down: "crit", pon_no_power: "warn", cto_loss: "warn" } as Record<string, "crit" | "warn">)[i.tipo ?? ""]) ?? "info" });
     };
+    // Queda em massa por caixa/bairro (detector do chat): o cartão com mapa (QuedaMassaAviso) lê a lista; aqui só atualiza e avisa o sistema.
+    const quedasMassa = (e: { quedas?: QuedaMassa[] }) => {
+      query.setQueriesData<QuedasMassaResposta>({ queryKey: CHAVE_QUEDAS_MASSA }, (velho) => ({ configurada: velho?.configurada ?? true, quedas: e.quedas ?? [] }));
+    };
+    const quedaMassaNova = (q: QuedaMassa) => {
+      void query.invalidateQueries({ queryKey: CHAVE_QUEDAS_MASSA });
+      const title = `Queda em massa: ${q.nome}`.slice(0, 120);
+      const body = `${q.afetados}${q.total ? ` de ${q.total}` : ""} clientes fora do ar · ${leituraQueda(q)}${q.pon ? ` · ${q.pon.olt} PON ${q.pon.slotPon}` : ""}`.slice(0, 480);
+      useNotices.getState().add({ id: `olt:queda-massa:${q.id}:${q.inicio}`, title, body, target: "/rede", time: new Date().toISOString() });
+      void window.desktop?.notify({ title, body, target: "/rede", kind: "system", context: "Rede · queda em massa", tone: "crit" });
+    };
+    const quedaMassaNormalizada = (q: { id?: string; nome?: string; pico?: number; duracaoMs?: number }) => {
+      void query.invalidateQueries({ queryKey: CHAVE_QUEDAS_MASSA });
+      const minutos = Math.max(0, Math.round((q.duracaoMs ?? 0) / 60000));
+      const durou = minutos < 60 ? `${minutos} min` : `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, "0")} min`;
+      const title = `${q.nome || "Área"} voltou`.slice(0, 120);
+      const body = `Queda em massa encerrada depois de ${durou} · chegou a ${q.pico ?? 0} clientes fora`.slice(0, 480);
+      useNotices.getState().add({ id: `olt:queda-massa:voltou:${q.id}:${Date.now()}`, title, body, target: "/rede", time: new Date().toISOString() });
+      mostrarAviso({ id: `olt:queda-massa:voltou:${q.id}`, titulo: title, texto: body, nivel: "info", duracaoMs: 8000, aoClicar: () => { window.location.hash = "#/rede"; } });
+      void window.desktop?.notify({ title, body, target: "/rede", kind: "system", context: "Rede · queda em massa", tone: "novo" });
+    };
     // Queda normalizada: aviso verde "PON X voltou", com a duração total.
     const incidenteNormalizado = (i: { id?: string; tipo?: string; olt?: string; pon?: string; slotPon?: string; cto?: string; dispositivosAtivos?: number | null; duracaoMs?: number }) => {
       void query.invalidateQueries({ queryKey: ["rede"] });
@@ -327,6 +349,9 @@ export function useRealtime() {
       .on("olt_incidente_normalizado", incidenteNormalizado)
       .on("olt_onu_nao_autorizada", onuNaoAutorizada)
       .on("olt_evento_massa", eventoMassa)
+      .on("olt_quedas_massa", quedasMassa)
+      .on("olt_queda_massa_nova", quedaMassaNova)
+      .on("olt_queda_massa_normalizada", quedaMassaNormalizada)
       .on("escritorio_ligar", ligarDoMapa)
       .on("escritorio_aviso", avisoEscritorio)
       .on("acervo_novo", acervoNovo)
@@ -363,6 +388,9 @@ export function useRealtime() {
         .off("olt_incidente_normalizado", incidenteNormalizado)
         .off("olt_onu_nao_autorizada", onuNaoAutorizada)
         .off("olt_evento_massa", eventoMassa)
+        .off("olt_quedas_massa", quedasMassa)
+        .off("olt_queda_massa_nova", quedaMassaNova)
+        .off("olt_queda_massa_normalizada", quedaMassaNormalizada)
         .off("escritorio_ligar", ligarDoMapa)
         .off("escritorio_aviso", avisoEscritorio)
         .off("acervo_novo", acervoNovo)

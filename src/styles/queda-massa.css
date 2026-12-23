@@ -1,0 +1,58 @@
+/* Aviso de queda em massa (caixa/bairro): cartão fixo no canto, com mapa da área. */
+.qm-aviso {
+  position: fixed;
+  right: 20px;
+  bottom: 88px;
+  z-index: 140;
+  width: min(380px, calc(100vw - 40px));
+  max-height: calc(100vh - 140px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255, 77, 85, 0.45);
+  border-radius: 14px;
+  background: var(--bg-panel, #0e1630);
+  color: var(--ink, #e8eefc);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 77, 85, 0.12);
+  animation: qm-entra 260ms var(--ease-out, ease-out) both;
+}
+@keyframes qm-entra { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+.qm-topo { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: rgba(255, 77, 85, 0.12); border-bottom: 1px solid rgba(255, 77, 85, 0.25); }
+.qm-topo strong { font-size: var(--fs-sm, 13px); letter-spacing: 0.02em; text-transform: uppercase; color: #ff8a90; }
+.qm-sub { color: var(--ink-3, #9aa6c4); font-size: var(--fs-xs, 12px); }
+.qm-icone { margin-left: auto; display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 8px; background: transparent; color: var(--ink-2, #c7d1ea); cursor: pointer; }
+.qm-icone:hover { background: rgba(255, 255, 255, 0.08); }
+
+.qm-pulso { width: 9px; height: 9px; border-radius: 50%; background: #ff4d55; box-shadow: 0 0 0 0 rgba(255, 77, 85, 0.6); animation: qm-pulso 1.6s infinite; flex: none; }
+@keyframes qm-pulso { 70% { box-shadow: 0 0 0 9px rgba(255, 77, 85, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 77, 85, 0); } }
+
+.qm-abas { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+.qm-abas button { border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); border-radius: 999px; padding: 3px 9px; background: transparent; color: var(--ink-2, #c7d1ea); font-size: var(--fs-xs, 12px); cursor: pointer; }
+.qm-abas button b { color: #ff8a90; margin-left: 3px; }
+.qm-abas button.on { border-color: rgba(255, 77, 85, 0.6); background: rgba(255, 77, 85, 0.14); color: var(--ink, #fff); }
+
+.qm-corpo { padding: 10px 12px; overflow-y: auto; }
+.qm-corpo h3 { margin: 0 0 2px; font-size: var(--fs-lg, 16px); line-height: 1.25; }
+.qm-numero { margin: 0 0 6px; color: var(--ink-2, #c7d1ea); }
+.qm-numero b { font-size: 26px; color: #ff6b72; font-variant-numeric: tabular-nums; margin-right: 2px; }
+.qm-leitura { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 3px 9px; border-radius: 999px; font-size: var(--fs-xs, 12px); background: rgba(255, 77, 85, 0.14); color: var(--ink, #e8eefc); }
+.qm-leitura svg { color: #ff4d55; }
+.qm-leitura.energia { background: rgba(255, 176, 32, 0.2); }
+.qm-leitura.energia svg { color: #e08e00; }
+.qm-detalhe { margin: 0 0 8px; color: var(--ink-3, #9aa6c4); font-size: var(--fs-xs, 12px); }
+.qm-site { margin: 8px 0 0; color: var(--ink-4, #7d89a8); font-size: var(--fs-2xs, 11px); }
+.qm-mapa-area { position: relative; height: 180px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); }
+.qm-mapa-area .qm-mapa { position: absolute; inset: 0; }
+
+.qm-acoes { display: flex; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--line, rgba(255, 255, 255, 0.08)); }
+.qm-botao { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--line, rgba(255, 255, 255, 0.14)); border-radius: 9px; background: transparent; color: var(--ink, #e8eefc); font-size: var(--fs-sm, 13px); cursor: pointer; }
+.qm-botao:hover { background: rgba(255, 255, 255, 0.06); }
+.qm-botao.principal { border-color: transparent; background: var(--accent, #2f6bff); color: #fff; }
+.qm-botao.principal:hover { background: var(--accent-hover, #4a7dff); }
+.qm-botao:disabled { opacity: 0.5; cursor: default; }
+.qm-botao:focus-visible, .qm-abas button:focus-visible, .qm-icone:focus-visible, .qm-pilula:focus-visible { outline: 2px solid var(--focus, #7aa2ff); outline-offset: 2px; }
+
+.qm-pilula { position: fixed; right: 20px; bottom: 88px; z-index: 140; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid rgba(255, 77, 85, 0.5); border-radius: 999px; background: var(--bg-panel, #0e1630); color: #ffb3b7; font-size: var(--fs-sm, 13px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) { .qm-aviso { animation: none; } .qm-pulso { animation: none; } }

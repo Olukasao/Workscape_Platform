@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CalendarClock, MapPin, PhoneCall, Receipt, Star, Wifi, WifiOff } from "lucide-react";
+import { AlertTriangle, CalendarClock, ExternalLink, MapPin, PhoneCall, Receipt, Star, Wifi, WifiOff } from "lucide-react";
 import { api } from "../../services/api";
 import ConversaTranscrita from "../../components/ConversaTranscrita";
 import { socket } from "../../services/socket";
 import { buscarTranscricoes, type TranscricaoLigacao } from "../../services/transcricaoLigacao";
 import RascunhoChamadoCartao from "../../components/RascunhoChamado";
-import { dataCurta, type ClienteLigacao, type RespostaLigacao } from "../../services/clienteLigacao";
+import { abrirFichaCliente, dataCurta, type ClienteLigacao, type RespostaLigacao } from "../../services/clienteLigacao";
 
 const moeda = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 /** GPON: acima de -25 dBm está folgado; até -28 pede atenção; abaixo disso a ONU costuma cair. */
@@ -75,6 +75,11 @@ export default function Ficha360({ contrato }: { contrato: string }) {
           <b>{c.nome || "Cliente"}</b>
           <small>Contrato {c.contrato}{c.clienteDesde ? ` · desde ${dataCurta(c.clienteDesde)}` : ""}</small>
         </div>
+        {window.desktop?.fichaAbrir ? (
+          <button type="button" className="atd-ficha-abrir" onClick={() => abrirFichaCliente(c.contrato)} title="Abrir a ficha completa numa janela (sinal, roteador, faturas, chamados e avaliação)">
+            <ExternalLink size={13} aria-hidden="true" /> Ficha completa
+          </button>
+        ) : null}
       </header>
       <div className="atd-ficha-chips">
         {c.situacao ? <span className={`atd-chip ${/ativ/i.test(c.situacao) ? "ok" : "alerta"}`}>{c.situacao}</span> : null}

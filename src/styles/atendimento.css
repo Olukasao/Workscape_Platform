@@ -59,6 +59,9 @@
 .atd-ficha-cab { display: flex; align-items: center; gap: 10px; }
 .atd-ficha-cab > div { display: flex; flex-direction: column; min-width: 0; }
 .atd-ficha-cab b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.atd-ficha-abrir { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--line, rgba(255,255,255,.14)); border-radius: 8px; background: transparent; color: var(--ink-2, #c7d1ea); font: inherit; font-size: 12px; cursor: pointer; }
+.atd-ficha-abrir:hover { background: rgba(255,255,255,.06); }
+.atd-ficha-abrir:focus-visible { outline: 2px solid var(--focus, #7aa2ff); outline-offset: 2px; }
 .atd-ficha-cab small { opacity: .65; font-size: var(--fs-sm); }
 .atd-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--accent, #2563eb); color: #fff; font-weight: 700; }
 .atd-ficha-chips { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -407,3 +407,52 @@ export interface EnderecoEncontrado { lat: number; lng: number; nome: string }
 export async function buscarEnderecoMapa(q: string) {
   return (await clients.chat.get<{ itens: EnderecoEncontrado[] }>("/integrations/olt/mapa/endereco", { timeout: 20000, params: { q } })).data.itens;
 }
+
+// ---- queda em massa por caixa (CTO) ou bairro (detector do chat, a cada 30 s) ----
+/** Ponto de cliente fora do ar: [lat, lng, 1 = sem energia / 0 = LOSS, contrato]. */
+export type PontoQuedaMassa = [number, number, 0 | 1, string];
+export interface QuedaMassa {
+  id: string;
+  tipo: "cto" | "bairro";
+  /** "Portal da Estação" ou "CTO 0_3 · Centro". */
+  nome: string;
+  bairro: string;
+  inicio: string;
+  afetados: number;
+  pico: number;
+  /** Clientes da área com localização no cadastro (para o "6 de 11"); null quando não se sabe. */
+  total: number | null;
+  semEnergia: number;
+  loss: number;
+  /** energia = quase todos sem energia (falta de luz); fibra = quase todos em LOSS; misto. */
+  leitura: "energia" | "fibra" | "misto";
+  pon: { olt: string; slotPon: string } | null;
+  cto: [number, number, string] | null;
+  centro: [number, number] | null;
+  pontos: PontoQuedaMassa[];
+}
+export interface QuedasMassaResposta { configurada: boolean; quedas: QuedaMassa[] }
+export const CHAVE_QUEDAS_MASSA = ["rede", "quedas-massa"] as const;
+
+export function useQuedasMassa(habilitado: boolean) {
+  const user = useSession((s) => s.user);
+  return useQuery({
+    queryKey: [...CHAVE_QUEDAS_MASSA, user?.id],
+    enabled: !!user && habilitado,
+    staleTime: 20000,
+    refetchInterval: 60000,
+    retry: 0,
+    queryFn: async () => (await clients.chat.get<QuedasMassaResposta>("/integrations/olt/quedas-massa")).data,
+  });
+}
+
+/** "falta de energia" / "fibra (LOSS)" / "energia e fibra", para o texto do aviso. */
+export const leituraQueda = (q: Pick<QuedaMassa, "leitura">) =>
+  q.leitura === "energia" ? "provável falta de energia" : q.leitura === "fibra" ? "provável problema na fibra (LOSS)" : "sem energia e LOSS";
+
+/** Pedido para abrir a aba Mapa da Rede já centrada num ponto (ex.: botão "Ver no mapa" do aviso de queda em massa). */
+export const useFocoMapaRede = create<{ foco: { lat: number; lng: number; em: number } | null; focar: (lat: number, lng: number) => void; limpar: () => void }>((set) => ({
+  foco: null,
+  focar: (lat, lng) => set({ foco: { lat, lng, em: Date.now() } }),
+  limpar: () => set({ foco: null }),
+}));

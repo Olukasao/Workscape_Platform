@@ -23,6 +23,7 @@ import {
   useIgnorados,
   useIncidentesFiltrados,
   usePanoramaRede,
+  useFocoMapaRede,
   precarregarAnalisesRede,
   type IncidenteRede,
   type PanoramaRede,
@@ -208,6 +209,11 @@ export default function RedeOlt() {
   useEffect(() => {
     if (tourMapaAtivo) setAba("mapa");
   }, [tourMapaAtivo]);
+  // "Ver no mapa" do aviso de queda em massa: abre a aba Mapa (o mapa centra sozinho no ponto pedido).
+  const focoMapa = useFocoMapaRede((st) => st.foco);
+  useEffect(() => {
+    if (focoMapa) setAba("mapa");
+  }, [focoMapa]);
   // Durante o tour, a aba acompanha o passo (os passos "rede-ab-*" são das abas de análise).
   useEffect(() => {
     if (!passoAtual) return;

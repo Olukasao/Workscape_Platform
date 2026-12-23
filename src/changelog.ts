@@ -10,6 +10,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.96",
+    data: "2026-12-23",
+    itens: [
+      "Queda em massa: quando vários clientes da mesma caixa ou do mesmo bairro caem juntos, aparece um aviso com o mapa da área e quantos clientes estão fora.",
+      "Os clientes dessa área veem \"instabilidade na sua região\" na Central e no app, sem precisar ligar.",
+      "Ficha do cliente em 1 clique: botão na barra de cima (ou digite o contrato, CPF ou telefone no Ctrl+K) e veja sinal, roteador, faturas, chamados e avaliação numa tela só.",
+    ],
+  },
+  {
     versao: "0.7.95",
     data: "2026-12-21",
     itens: [

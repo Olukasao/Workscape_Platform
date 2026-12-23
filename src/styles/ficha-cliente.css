@@ -176,3 +176,20 @@ html.ficha-janela body { overflow: hidden; }
 .fc-diag-achados li.atencao { color: var(--warn); }
 .fc-diag-achados li.ok { color: var(--ok, #17b26a); }
 .fc-diag-achados li.info { color: var(--ink-3); }
+
+/* Ficha aberta a pedido: busca por contrato, CPF/CNPJ ou telefone. */
+.fc-chamada.consulta { --fase: var(--fc-ciano); }
+.fc-busca { padding: 12px 14px 4px 20px; }
+.fc-busca form { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--fc-linha); color: var(--fc-fraco); }
+.fc-busca form:focus-within { box-shadow: inset 0 0 0 1px rgba(58, 214, 255, 0.6); }
+.fc-busca input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fc-texto); font: inherit; font-size: var(--fs-md); outline: none; }
+.fc-busca input::placeholder { color: var(--fc-fraco); }
+.fc-busca form button { border: 0; border-radius: 9px; padding: 6px 12px; background: var(--fc-azul); color: #fff; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.fc-busca form button:disabled { opacity: 0.5; cursor: default; }
+.fc-busca form button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(58, 214, 255, 0.45); }
+.fc-busca .fc-erro { margin: 8px 2px 0; }
+.fc-resultados { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.fc-resultados button { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: var(--fc-texto); text-align: left; font: inherit; cursor: pointer; }
+.fc-resultados button:hover, .fc-resultados button:focus-visible { background: rgba(79, 134, 255, 0.18); outline: none; }
+.fc-resultados span { display: grid; gap: 2px; }
+.fc-resultados small { color: var(--fc-suave); font-size: var(--fs-xs); }

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ACOES_ATALHO, combinacaoDoEvento, useAtalhos } from "../services/atalhos";
 import { useTelefone } from "../stores/telefone";
 import { useSession } from "../stores/workspace";
+import { abrirFichaCliente } from "../services/clienteLigacao";
 
 /** Escuta os atalhos que a pessoa definiu em Configurações e executa a ação ligada a cada um. */
 export default function AtalhosTeclado() {
@@ -25,6 +26,7 @@ export default function AtalhosTeclado() {
         if (t.aberto) t.fechar(); else t.abrir();
         return;
       }
+      if (id === "ficha-cliente") { abrirFichaCliente(); return; }
       const rota = ACOES_ATALHO.find((a) => a.id === id)?.rota;
       if (rota) navigate(rota);
     };

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { CornerDownLeft, Search } from "lucide-react";
+import { CornerDownLeft, Search, UserRound } from "lucide-react";
+import { abrirFichaCliente, pareceBuscaDeCliente } from "../../services/clienteLigacao";
 import { clsx } from "clsx";
 import { usePermittedTools } from "../../modules/toolCatalog";
 import { toolGroups } from "../../modules/toolCatalog";
@@ -14,6 +15,8 @@ type Item = {
   hint: string;
   group: string;
   icon: ComponentType<{ size?: number; strokeWidth?: number }>;
+  /** Em vez de navegar, faz isto (ex.: abrir a ficha do cliente). */
+  acao?: () => void;
 };
 
 const normalize = (s: string) =>
@@ -55,10 +58,24 @@ export function CommandPalette({
         icon: t.icon,
       })),
     ];
+    // Ficha do cliente em 1 clique (só no app Windows, onde ela abre numa janela própria).
+    if (window.desktop?.fichaAbrir) {
+      all.push({ path: "#ficha", title: "Ficha do cliente", hint: "Buscar por contrato, CPF/CNPJ ou telefone", group: "Clientes", icon: UserRound, acao: () => abrirFichaCliente() });
+    }
     const q = normalize(query.trim());
-    return q
-      ? all.filter((i) => normalize(`${i.title} ${i.hint} ${i.group}`).includes(q))
-      : all;
+    const filtrados = q ? all.filter((i) => normalize(`${i.title} ${i.hint} ${i.group}`).includes(q) && (i.path !== "#ficha" || !pareceBuscaDeCliente(query))) : all;
+    if (window.desktop?.fichaAbrir && pareceBuscaDeCliente(query)) {
+      const digitos = query.replace(/\D/g, "");
+      filtrados.unshift({
+        path: "#ficha-busca",
+        title: `Abrir ficha do cliente: ${query.trim()}`,
+        hint: digitos.length <= 8 ? "Contrato" : "CPF/CNPJ ou telefone",
+        group: "Clientes",
+        icon: UserRound,
+        acao: () => (digitos.length <= 8 ? abrirFichaCliente(digitos) : abrirFichaCliente("", query.trim())),
+      });
+    }
+    return filtrados;
   }, [entries, tools, query]);
   useEffect(() => {
     if (!open) return;
@@ -78,7 +95,8 @@ export function CommandPalette({
   const go = (item?: Item) => {
     if (!item) return;
     onClose();
-    navigate(item.path);
+    if (item.acao) item.acao();
+    else navigate(item.path);
   };
   let lastGroup = "";
   return createPortal(

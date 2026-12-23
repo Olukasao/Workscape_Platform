@@ -91,6 +91,7 @@ const Retiradas = lazy(carregar.Retiradas);
 const ComprasSolicitante = lazy(carregar.ComprasSolicitante);
 const ComprasPainel = lazy(carregar.ComprasPainel);
 import ContratacoesFlutuante from "../components/ContratacoesFlutuante";
+import QuedaMassaAviso from "../components/QuedaMassaAviso";
 import AssistenteFlutuante from "../components/AssistenteFlutuante";
 import AvisoChamadosAtrasados from "../components/AvisoChamadosAtrasados";
 import AtendimentoAlertas from "../components/AtendimentoAlertas";
@@ -487,6 +488,7 @@ function Shell() {
         ativo={pode("acervo")}
         antes={[{ tour: TOUR_AGENDA_FIN, ativo: agendaAllowed }, { tour: TOUR_REDE, ativo: !!rede.data && !rede.data.negado && !!rede.data.configurada }]}
       />
+      <QuedaMassaAviso ativo={!!rede.data && !rede.data.negado && !!rede.data.configurada} />
       <AvisosInternos />
       <TourGuiado />
       <div

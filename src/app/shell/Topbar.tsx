@@ -11,7 +11,9 @@ import {
   Settings2,
   Sun,
   UserRound,
+  Contact,
 } from "lucide-react";
+import { abrirFichaCliente } from "../../services/clienteLigacao";
 import { clsx } from "clsx";
 import { AnimatePresence, motion } from "framer-motion";
 import { MOLA, DUR, EASE_OUT } from "../../services/movimento";
@@ -246,7 +248,7 @@ export function Topbar({
       </nav>
       <button className="command-trigger" onClick={onSearch}>
         <Search size={15} />
-        <span>Buscar módulos e ferramentas</span>
+        <span>Buscar módulos, ferramentas e clientes</span>
         <Kbd>Ctrl K</Kbd>
       </button>
       <div className="topbar-actions">
@@ -258,6 +260,16 @@ export function Topbar({
           {live ? "Tempo real" : status}
         </span>
         <TelefoneTopo />
+        {window.desktop?.fichaAbrir ? (
+          <button
+            className="icon-button"
+            aria-label="Ficha do cliente"
+            title="Ficha do cliente: buscar por contrato, CPF/CNPJ ou telefone"
+            onClick={() => abrirFichaCliente()}
+          >
+            <Contact size={17} strokeWidth={1.8} />
+          </button>
+        ) : null}
         <button
           className="icon-button"
           aria-label="Alternar tema"
