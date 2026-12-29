@@ -14,7 +14,9 @@
 .visita-sugestao { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface-sunken); }
 .visita-sugestao > div { display: grid; gap: 3px; min-width: 0; }
 .visita-sugestao strong, .visita-aviso { display: flex; align-items: center; gap: 6px; }
-.visita-sugestao button { flex: none; }
+.visita-botoes { display: grid; flex: none; gap: 6px; }
+.visita-onu { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0 14px 12px; }
+.visita-onu small { color: var(--ink-3); font-size: var(--fs-xs); }
 .visita-aviso { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-sm); }
 @media (max-width: 1080px) {
   .visitas-corpo { grid-template-columns: minmax(0, 1fr); }

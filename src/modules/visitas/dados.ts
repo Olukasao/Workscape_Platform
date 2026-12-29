@@ -8,7 +8,7 @@ import { minutos, type DiaAgenda, type TecnicoDia, type VisitaMarcada } from "./
 
 export interface Chamado {
   id: string; numero?: string; fila: string; status?: string; cliente?: string; contrato?: string | null; motivo?: string;
-  minutosAberto?: number | null; tempoAbertoLabel?: string; prioridadeAntiga?: boolean; tecnicoResponsavelNome?: string | null;
+  minutosAberto?: number | null; tempoAbertoLabel?: string; prioridadeAntiga?: boolean; tecnicoResponsavelNome?: string | null; telefone?: string | null;
   endereco: { bairro?: string; cidade?: string; enderecoCompleto?: string };
   latitude: number | null; longitude: number | null; fonteLocalizacao?: string;
 }

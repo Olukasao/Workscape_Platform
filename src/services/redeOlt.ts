@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { create } from "zustand";
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, type QueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { clients } from "./api";
 import { useSession } from "../stores/workspace";
@@ -255,6 +255,28 @@ export function useEstabilidade(contrato: string | undefined) {
     retry: 0,
     queryFn: async () => (await clients.chat.get<EstabilidadeResposta>(`/integrations/olt/clientes/${encodeURIComponent(contrato!)}/estabilidade`, { timeout: 30000 })).data,
   });
+}
+
+// No máximo 4 contratos por vez, para não sobrecarregar a OLT Cloud quando a tela abre com dezenas de chamados.
+let consultando = 0;
+const espera: Array<() => void> = [];
+async function naFila<T>(tarefa: () => Promise<T>): Promise<T> {
+  if (consultando >= 4) await new Promise<void>((livre) => espera.push(livre));
+  else consultando++;
+  try { return await tarefa(); } finally { const proximo = espera.shift(); if (proximo) proximo(); else consultando--; }
+}
+/** Status, sinal e quedas de vários contratos (mesma leitura da ficha do cliente), renovados a cada 10 min. */
+export function useEstabilidades(contratos: string[]) {
+  const user = useSession((s) => s.user);
+  const lista = [...new Set(contratos.filter(Boolean))];
+  const consultas = useQueries({
+    queries: lista.map((contrato) => ({
+      queryKey: ["rede", "estabilidade", user?.id, contrato],
+      enabled: !!user, staleTime: 9 * 60000, refetchInterval: 10 * 60000, retry: 0,
+      queryFn: () => naFila(async () => (await clients.chat.get<EstabilidadeResposta>(`/integrations/olt/clientes/${encodeURIComponent(contrato)}/estabilidade`, { timeout: 30000 })).data),
+    })),
+  });
+  return new Map(lista.map((contrato, i) => [contrato, consultas[i]] as const));
 }
 
 /** "45 min", "3 h 05 min", "2 dias 4 h". */

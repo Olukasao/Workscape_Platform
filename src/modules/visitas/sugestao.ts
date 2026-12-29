@@ -33,6 +33,7 @@ export type Resultado =
   | { tipo: "sugestao"; opcoes: Opcao[] }
   | { tipo: "agendado"; tecnico: string; data: string; hora: string }
   | { tipo: "sem_local" }
+  | { tipo: "telefone" }
   | { tipo: "longe"; km: number }
   | { tipo: "sem_vaga" };
 
@@ -126,7 +127,7 @@ export const compararOrdem = (ordem: Ordem) => (a: ChamadoAberto, b: ChamadoAber
  * Distribui os chamados: primeiro os abertos, depois os pendentes e os que alguém já está atendendo, sempre do mais antigo para o mais novo. A primeira opção de cada um fica reservada para os seguintes,
  * então duas casas nunca recebem o mesmo técnico no mesmo horário.
  */
-export function sugerirVisitas(o: { chamados: ChamadoAberto[]; dias: DiaAgenda[]; hoje: string; agora: number; duracao: number }): Map<string, Resultado> {
+export function sugerirVisitas(o: { chamados: ChamadoAberto[]; dias: DiaAgenda[]; hoje: string; agora: number; duracao: number; porTelefone?: ReadonlySet<string> }): Map<string, Resultado> {
   const resposta = new Map<string, Resultado>();
   const agoraDe = (d: DiaAgenda) => (d.data === o.hoje ? o.agora : null);
   const agenda = new Map(o.dias.flatMap((d) => d.tecnicos.map((t) => [`${d.data}|${t.id}`, blocosDoDia(t, d.visitas, agoraDe(d))] as const)));
@@ -135,6 +136,8 @@ export function sugerirVisitas(o: { chamados: ChamadoAberto[]; dias: DiaAgenda[]
   for (const c of [...o.chamados].sort((a, b) => pendente(a) - pendente(b) || (b.minutosAberto ?? 0) - (a.minutosAberto ?? 0))) {
     const marcada = c.contrato ? o.dias.flatMap((d) => d.visitas.filter((v) => !encerrada(v) && String(v.contratoId || "") === String(c.contrato)).map((v) => ({ d, v })))[0] : undefined;
     if (marcada) { resposta.set(c.id, { tipo: "agendado", tecnico: marcada.v.tecnico, data: marcada.d.data, hora: marcada.v.hora.slice(0, 5) }); continue; }
+    // Não ocupa horário de técnico.
+    if (o.porTelefone?.has(c.id)) { resposta.set(c.id, { tipo: "telefone" }); continue; }
     if (!ok(c)) { resposta.set(c.id, { tipo: "sem_local" }); continue; }
     const maisPerto = referencias.length ? Math.min(...referencias.map((r) => distancia(r, c)!)) : 0;
     if (maisPerto > LONGE_KM) { resposta.set(c.id, { tipo: "longe", km: Math.round(maisPerto) }); continue; }

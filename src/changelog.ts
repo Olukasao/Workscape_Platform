@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.101",
+    data: "2026-12-29",
+    itens: [
+      "Sugestão de visitas: chamados que dá para resolver por telefone ficam separados e não ocupam horário de técnico.",
+      "Sugestão de visitas: cada chamado mostra se o cliente está online, o sinal e as quedas recentes.",
+    ],
+  },
+  {
     versao: "0.7.100",
     data: "2026-12-29",
     itens: [

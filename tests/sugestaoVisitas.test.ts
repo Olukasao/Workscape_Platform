@@ -91,6 +91,14 @@ describe("sugestão de visitas", () => {
     const dia = montarDia(H, rota, new Set(["A"]), {}, {}, [], H, false, true);
     expect(op(rodar([dia]).get("c"))[0].motivos[0]).toContain("último sinal às 08:03");
   });
+  it("chamado por telefone não ocupa horário de técnico; se já está na agenda, continua agendado", () => {
+    const chamados = [{ id: "tel", contrato: "1", minutosAberto: 900, ...p(-23.3) }, { id: "casa", contrato: "2", minutosAberto: 5, ...p(-23.3) }];
+    const calc = (visitas: VisitaMarcada[], porTelefone?: Set<string>) => sugerirVisitas({ chamados, dias: [{ data: H, tecnicos: [tec("A")], visitas }], hoje: H, agora: 540, duracao: 60, porTelefone });
+    const com = calc([], new Set(["tel"]));
+    expect(com.get("tel")).toEqual({ tipo: "telefone" });
+    expect(op(com.get("casa"))[0].inicio).toBeLessThan(op(calc([]).get("casa"))[0].inicio);
+    expect(calc([os("A", "15:00", -23.3, { contratoId: "1" })], new Set(["tel"])).get("tel")?.tipo).toBe("agendado");
+  });
   it("mais perto agora inclui ocupado, mas não ausente nem sem posição", () => {
     const g = (id: string, lat: number, x: Partial<TecnicoDia> = {}) => tec(id, { posicaoAtual: true, ...p(lat), ...x });
     const dia = { data: H, tecnicos: [g("Ausente", -23.3, { ausente: true }), g("SemSinal", -23.3, { posicaoAtual: false }), g("Ocupado", -23.301), g("Livre", -23.35)], visitas: [os("Ocupado", "08:00", -23.301, { status: "Em execução" })] };
