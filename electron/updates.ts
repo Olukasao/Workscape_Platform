@@ -23,6 +23,12 @@ export async function consumeSilentRelaunch(): Promise<"visible" | "minimized" |
   }
 }
 
+/** Guarda como o app está na tela, para ele voltar igual depois de reabrir sozinho. */
+export async function marcarReabertura(window: BrowserWindow) {
+  const mode = window.isDestroyed() || !window.isVisible() ? "hidden" : window.isMinimized() ? "minimized" : "visible";
+  await writeFile(relaunchFile(), JSON.stringify({ at: Date.now(), mode }), { mode: 0o600 });
+}
+
 export async function startUpdates(window: BrowserWindow, prepareQuit: () => void, canInstall: () => boolean) {
   let status: UpdateStatus = { phase: "unavailable", currentVersion: app.getVersion(), message: "O canal de atualizações ainda não foi configurado pela TI." };
   let controller: UpdateController | undefined;

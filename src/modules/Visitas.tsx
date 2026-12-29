@@ -1,0 +1,176 @@
+import { useEffect, useMemo, useState } from "react";
+import L from "leaflet";
+import { CalendarCheck, Check, Copy, MapPinOff, RefreshCw, Route as RouteIcon, Search, UserRound } from "lucide-react";
+import { today } from "../services/agenda";
+import { errorMessage } from "../services/api";
+import { Button } from "../components/ui/button";
+import { Badge, EmptyState, PageHeader, Segmented, Skeleton } from "../components/ui/primitives";
+import { LeafletMap, escapeHtml, pin } from "./agenda/LeafletMap";
+import { useDadosVisitas, type Chamado } from "./visitas/dados";
+import { horario, sugerirVisitas, type Opcao, type Resultado } from "./visitas/sugestao";
+import "../styles/visitas.css";
+
+const norm = (v = "") => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const agoraEmMinutos = () => {
+  const [h, m] = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()).split(":").map(Number);
+  return (h % 24) * 60 + m;
+};
+const rotuloDia = (data: string, hoje: string) => {
+  const texto = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(`${data}T12:00:00Z`));
+  return data === hoje ? `Hoje, ${texto}` : texto;
+};
+const temLocal = (c: Chamado): c is Chamado & { latitude: number; longitude: number } => !!c.latitude && !!c.longitude;
+
+/** Lê os chamados de suporte abertos no SGP, localiza a casa e orienta técnico e horário. Não grava nada no SGP. */
+export default function Visitas() {
+  const [incluirFolga, setIncluirFolga] = useState(false);
+  const d = useDadosVisitas(incluirFolga);
+  const [fila, setFila] = useState<"suporte" | "ST" | "N1" | "N2" | "todos">("suporte");
+  const [duracao, setDuracao] = useState(60);
+  const [busca, setBusca] = useState("");
+  const [foco, setFoco] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState<string | null>(null);
+  const [agora, setAgora] = useState(agoraEmMinutos);
+  useEffect(() => { const t = window.setInterval(() => setAgora(agoraEmMinutos()), 60_000); return () => window.clearInterval(t); }, []);
+  const hoje = today();
+
+  const abertos = useMemo<Chamado[]>(() => [
+    ...(d.mapa?.chamados || []),
+    ...(d.mapa?.naoLocalizados || []).map((c) => ({ ...c, endereco: { enderecoCompleto: c.enderecoCompleto }, latitude: null, longitude: null })),
+  ], [d.mapa]);
+  const daFila = useMemo(() => abertos.filter((c) => fila === "todos" || c.fila === fila || (fila === "suporte" && c.fila !== "N1")), [abertos, fila]);
+  const chaveAgenda = `${d.atualizadoEm}|${d.dias.join()}|${!!d.agenda}|${incluirFolga}|${d.foraHoje.join()}`;
+  // A busca não entra no cálculo: filtrar a lista não pode mudar a sugestão de ninguém.
+  const resultados = useMemo(
+    () => (d.agenda ? sugerirVisitas({ chamados: daFila, dias: d.agenda, hoje, agora, duracao }) : new Map<string, Resultado>()),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [daFila, chaveAgenda, hoje, agora, duracao],
+  );
+  const lista = useMemo(() => {
+    const b = norm(busca);
+    return daFila
+      .filter((c) => !b || norm([c.cliente, c.contrato, c.numero, c.endereco.enderecoCompleto, c.endereco.bairro].filter(Boolean).join(" ")).includes(b))
+      .sort((a, z) => (z.minutosAberto ?? 0) - (a.minutosAberto ?? 0));
+  }, [daFila, busca]);
+  const selecionado = lista.find((c) => c.id === foco);
+  const rSel = selecionado && resultados.get(selecionado.id);
+  const melhorSel = rSel?.tipo === "sugestao" ? rSel.opcoes[0] : undefined;
+  const contar = (t: Resultado["tipo"]) => [...resultados.values()].filter((r) => r.tipo === t).length;
+
+  const copiar = async (c: Chamado, o: Opcao) => {
+    const texto = [
+      `Chamado ${c.numero || c.id} · contrato ${c.contrato || "não informado"}`,
+      c.cliente, c.endereco.enderecoCompleto,
+      `Sugestão: ${o.tecnico}, ${rotuloDia(o.data, hoje)} às ${horario(o.inicio)}`,
+    ].filter(Boolean).join("\n");
+    try {
+      if (window.desktop?.copyText) await window.desktop.copyText(texto); else await navigator.clipboard.writeText(texto);
+      setCopiado(c.id);
+      window.setTimeout(() => setCopiado((x) => (x === c.id ? null : x)), 2000);
+    } catch { /* área de transferência ocupada por outro programa */ }
+  };
+
+  if (!d.ligado) return <div className="page"><EmptyState icon={RouteIcon} title="Conecte sua agenda">Configure a URL do serviço em Configurações.</EmptyState></div>;
+  return (
+    <div className="page visitas">
+      <PageHeader icon={RouteIcon} title="Sugestão de visitas" description="Chamados de suporte abertos no SGP, com o técnico e o horário que dão menos deslocamento." />
+      <div className="panel visitas-filtros">
+        <Segmented label="Fila" value={fila} options={[["suporte", "Suporte e N2"], ["ST", "Só Suporte Técnico"], ["N2", "Só N2"], ["N1", "Só N1"], ["todos", "Todos"]]} onChange={setFila} />
+        <label className="visitas-duracao">Tempo da visita
+          <select value={duracao} onChange={(e) => setDuracao(Number(e.target.value))}>
+            {[30, 60, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}
+          </select>
+        </label>
+        <label className="search-box"><Search size={15} />
+          <input aria-label="Buscar chamado" placeholder="Buscar cliente, contrato ou endereço" value={busca} onChange={(e) => setBusca(e.target.value)} />
+        </label>
+        <span className="visitas-resumo muted text-xs">
+          {d.agenda && d.mapa ? `${daFila.length} abertos · ${contar("sugestao")} com sugestão · ${contar("agendado")} já na agenda` : ""}
+          {Number.isFinite(d.atualizadoEm) ? ` · atualizado às ${new Date(d.atualizadoEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}
+        </span>
+        <Button size="sm" variant="outline" onClick={d.atualizar} disabled={d.buscando}><RefreshCw size={14} className={d.buscando ? "animate-spin" : ""} /> Atualizar</Button>
+      </div>
+      {d.foraHoje.length ? (
+        <p className="visitas-fora"><span>Fora hoje: {d.foraHoje.join(", ")}.</span>
+          {d.temFolga ? <label><input type="checkbox" checked={incluirFolga} onChange={(e) => setIncluirFolga(e.target.checked)} /> Incluir quem está de folga hoje</label> : null}
+        </p>
+      ) : null}
+      {d.erro ? <p className="inline-error" role="alert">{errorMessage(d.erro)}{d.mapa && d.agenda ? " Mostrando a última leitura." : ""}</p> : null}
+      <div className="visitas-corpo">
+        <section className="visitas-lista" aria-label="Chamados abertos">
+          {!d.mapa || !d.agenda ? (d.erro ? null : <>
+            <p className="muted text-xs">Lendo o SGP e a agenda dos técnicos. A primeira leitura pode levar até 1 minuto.</p>
+            <Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" />
+          </>) : lista.length ? lista.map((c) => (
+            <CartaoChamado key={c.id} c={c} r={resultados.get(c.id)} hoje={hoje} ativo={foco === c.id} copiado={copiado === c.id} aoFocar={() => setFoco(foco === c.id ? null : c.id)} aoCopiar={(o) => void copiar(c, o)} />
+          )) : <EmptyState icon={CalendarCheck} title={busca ? "Nada encontrado" : "Nenhum chamado aberto nesta fila"}>{busca ? "Confira o texto da busca." : "Os chamados novos aparecem aqui sozinhos."}</EmptyState>}
+        </section>
+        <div className="agenda-map-frame visitas-mapa">
+          <LeafletMap
+            fitKey={`${fila}|${foco}|${melhorSel?.tecnico}|${melhorSel?.data}|${!!d.mapa}`}
+            deps={[lista, foco, resultados]}
+            draw={(layer) => {
+              const limites = L.latLngBounds([]);
+              for (const c of lista) {
+                if (!temLocal(c) || (foco && c.id !== foco)) continue;
+                const pos: L.LatLngExpression = [c.latitude, c.longitude];
+                const r = resultados.get(c.id);
+                if (r?.tipo !== "longe" || foco) limites.extend(pos);
+                L.marker(pos, { icon: pin(r?.tipo === "agendado" ? "#17b26a" : "#2f6bff", foco ? "Casa" : c.fila, foco ? 40 : 26), zIndexOffset: 1000 })
+                  .bindTooltip(`${escapeHtml(c.cliente)}<br>${escapeHtml(c.endereco.enderecoCompleto)}`)
+                  .on("click", () => setFoco(c.id)).addTo(layer);
+              }
+              // Com um chamado escolhido, mostra também o dia do técnico sugerido.
+              const dia = melhorSel && d.agenda?.find((x) => x.data === melhorSel.data);
+              for (const v of dia?.visitas || []) {
+                if (v.tecnico !== melhorSel!.tecnico || !v.latitude || !v.longitude) continue;
+                const pos: L.LatLngExpression = [v.latitude, v.longitude];
+                limites.extend(pos);
+                L.marker(pos, { icon: pin("#f5a524", v.hora.slice(0, 5), 38) }).bindTooltip(`${escapeHtml(v.tecnico)} às ${escapeHtml(v.hora.slice(0, 5))}<br>${escapeHtml(v.motivo)}`).addTo(layer);
+              }
+              return limites;
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CartaoChamado({ c, r, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: Chamado; r?: Resultado; hoje: string; ativo: boolean; copiado: boolean; aoFocar: () => void; aoCopiar: (o: Opcao) => void }) {
+  const [melhor, ...outras] = r?.tipo === "sugestao" ? r.opcoes : [];
+  return (
+    <article className={`panel visita${ativo ? " is-ativa" : ""}`}>
+      <button type="button" className="visita-topo" aria-pressed={ativo} onClick={aoFocar} title="Mostrar a casa no mapa">
+        <span className="visita-quem">
+          <strong>{c.cliente || "Cliente sem nome"}</strong>
+          <small>{c.endereco.enderecoCompleto || "Endereço não informado no SGP"}</small>
+          <small>Contrato {c.contrato || "não informado"} · {c.motivo}{c.tecnicoResponsavelNome ? ` · com ${c.tecnicoResponsavelNome}` : ""}</small>
+        </span>
+        <span className="visita-selos">
+          <Badge tone="info">{c.fila}</Badge>
+          {c.tempoAbertoLabel ? <Badge tone={c.prioridadeAntiga ? "crit" : "neutral"}>{c.tempoAbertoLabel}</Badge> : null}
+          {/pendente|execu/i.test(c.status || "") ? <Badge tone="warn">{c.status}</Badge> : null}
+          {c.fonteLocalizacao?.startsWith("geocodificacao") ? <Badge tone="warn">Local aproximado</Badge> : null}
+        </span>
+      </button>
+      {melhor ? (
+        <div className="visita-sugestao">
+          <div>
+            <strong><UserRound size={15} /> {melhor.tecnico} · {rotuloDia(melhor.data, hoje)} às {horario(melhor.inicio)}</strong>
+            <small>{melhor.motivos.join(" · ")}</small>
+            {outras.length ? <small>Também dá: {outras.map((o) => `${o.tecnico}, ${rotuloDia(o.data, hoje)} às ${horario(o.inicio)}`).join("; ")}</small> : null}
+          </div>
+          <Button size="sm" variant="outline" onClick={() => aoCopiar(melhor)}>{copiado ? <Check size={14} /> : <Copy size={14} />} {copiado ? "Copiado" : "Copiar"}</Button>
+        </div>
+      ) : (
+        <p className="visita-aviso">
+          {r?.tipo === "agendado" ? <><CalendarCheck size={15} /> Já está na agenda: {r.tecnico}, {rotuloDia(r.data, hoje)} às {r.hora}</>
+            : r?.tipo === "sem_local" ? <><MapPinOff size={15} /> Não consegui localizar a casa. Confira o endereço no SGP.</>
+              : r?.tipo === "longe" ? <><MapPinOff size={15} /> A localização no SGP fica a {r.km} km da área atendida. Confira o cadastro.</>
+                : <><CalendarCheck size={15} /> Nenhum técnico livre nos próximos 3 dias de trabalho.</>}
+        </p>
+      )}
+    </article>
+  );
+}

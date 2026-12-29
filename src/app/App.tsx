@@ -12,12 +12,15 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { usePhone } from "../stores/phone";
+import { carregarConsultas, conferirSessao, perfilSalvo, servidorFora, useGuardarOffline, useOffline, useVigiaServidor } from "../services/offline";
 import {
   Home as HomeIcon,
   ChartNoAxesCombined,
   MessageSquare,
   CalendarDays,
   CalendarClock,
+  Route as RouteIcon,
   Wrench,
   Globe,
   RadioTower,
@@ -81,6 +84,7 @@ const ClubeVantagens = lazy(carregar.ClubeVantagens);
 const ClientesAtraso = lazy(carregar.ClientesAtraso);
 import { useEscalasStatus } from "../modules/agenda/escalas/api";
 const EscalaPagina = lazy(carregar.EscalaPagina);
+const Visitas = lazy(carregar.Visitas);
 /** Clube de Vantagens desligado por enquanto (pedido em 11/12). Para ligar no ambiente de teste, troque para true. */
 const CLUBE_VANTAGENS_LIGADO = false;
 const Acervo = lazy(carregar.Acervo);
@@ -267,7 +271,11 @@ function Shell() {
     [navegadorVisited, setNavegadorVisited] = useState(false),
     [palette, setPalette] = useState(false),
     chamadaTocando = useSobreposicao((s) => s.chamada),
-    escritorioOk = useEscritorioDisponivel();
+    escritorioOk = useEscritorioDisponivel(),
+    semServidor = useOffline((s) => s.ativo),
+    telefoneLigado = usePhone((s) => s.snapshot.registro === "registrado");
+  useGuardarOffline(query);
+  useVigiaServidor(query);
   const { conversations, groups } = useChatData();
   const unread =
     unreadCount(conversations.data || []) + unreadCount(groups.data || []);
@@ -395,6 +403,7 @@ function Shell() {
         ...(agendaAllowed
           ? [{ path: "/agenda", label: "Agenda de Técnicos", icon: CalendarDays }]
           : []),
+        ...(agendaAllowed ? [{ path: "/visitas", label: "Sugestão de visitas", icon: RouteIcon, tag: "NOVO" }] : []),
         // Escala: atalho logo abaixo da Agenda, só quando o servidor liberar o módulo.
         ...(agendaAllowed && escalasLigado ? [{ path: "/escala", label: "Escala", icon: CalendarClock }] : []),
         ...(pode("contratacoes") ? [{ path: "/contratacoes", label: "Contratações", icon: ClipboardCheck, badge: contratacoesPendentes }] : []),
@@ -544,12 +553,17 @@ function Shell() {
             onSearch={() => setPalette(true)}
             user={user}
           />
-          {!online && (
+          {!online ? (
             <div className="offline-banner" role="status">
               <WifiOff size={15} />
               Sem conexão com a rede. Reconectaremos automaticamente.
             </div>
-          )}
+          ) : semServidor ? (
+            <div className="offline-banner" role="status">
+              <CloudOff size={15} />
+              Servidor fora do ar. {telefoneLigado ? "O telefone continua funcionando e a" : "A"} agenda mostra os últimos dados recebidos. Reconectaremos automaticamente.
+            </div>
+          ) : null}
           <div className="module-area">
             <ErrorBoundary>
               <Suspense fallback={<PageSkeleton />}>
@@ -578,6 +592,7 @@ function Shell() {
                     <Route path="/retiradas" element={<Retiradas />} />
                     <Route path="/cobranca" element={<ClientesAtraso />} />
                     <Route path="/escala" element={<EscalaPagina />} />
+                    <Route path="/visitas" element={agendaAllowed ? <Visitas /> : <Navigate to="/" replace />} />
                     <Route path="/solicitacoes" element={<ComprasSolicitante />} />
                     <Route path="/solicitacoes-compras" element={<ComprasPainel />} />
                     <Route path="/painel-almoxarifado" element={<Navigate to="/solicitacoes-compras" replace />} />
@@ -695,25 +710,41 @@ function SessionGate() {
     { user, token, setSession, clear, entrando } = useSession(),
     loc = useLocation();
   const [booting, setBooting] = useState(true),
-    [failure, setFailure] = useState("");
+    [failure, setFailure] = useState(""),
+    [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      let guardado: string | undefined;
       try {
         await load();
         initializeSocket(useServers.getState().config.chat);
         const saved = window.desktop ? await window.desktop.getSession() : null;
         const current = useSession.getState().token || saved?.token;
         if (current) {
+          guardado = current;
           sessionStorage.setItem("token", current);
           useSession.setState({ token: current });
-          const { data } = await api.get("/me");
-          if (!cancelled) setSession(current, data);
+          const data = await conferirSessao();
+          if (cancelled) return;
+          setSession(current, data);
         }
+        if (!cancelled) setFailure("");
       } catch (e) {
         const status = isAxiosError(e) ? e.response?.status : undefined;
         if (status === 401 || status === 403 || status === 404) clear();
         else if (!cancelled) {
+          // Servidor fora: abre com o perfil e os dados guardados neste computador, se houver.
+          const perfil = guardado && servidorFora(e) ? await perfilSalvo(guardado) : null;
+          if (cancelled) return;
+          if (perfil && guardado) {
+            await carregarConsultas(query, perfil.id);
+            if (cancelled) return;
+            useOffline.setState({ ativo: true });
+            setSession(guardado, perfil);
+            setFailure("");
+            return;
+          }
           useSession.setState({ token: null, user: null });
           setFailure(
             useServers.getState().ready
@@ -728,12 +759,17 @@ function SessionGate() {
     return () => {
       cancelled = true;
     };
-  }, [load, setSession, clear]);
+  }, [load, setSession, clear, tentativa]);
+  // Tenta de novo sozinho: o servidor pode voltar sem a rede deste computador ter caído.
   useEffect(() => {
     if (!failure) return;
-    const retry = () => location.reload();
+    const retry = () => setTentativa((n) => n + 1);
     window.addEventListener("online", retry);
-    return () => window.removeEventListener("online", retry);
+    const timer = window.setInterval(retry, 20_000);
+    return () => {
+      window.removeEventListener("online", retry);
+      window.clearInterval(timer);
+    };
   }, [failure]);
   useAparencia();
   const theme = usePreferences((s) => s.theme);
@@ -748,6 +784,7 @@ function SessionGate() {
     const logout = () => {
       clear();
       query.clear();
+      useOffline.setState({ ativo: false });
     };
     window.addEventListener("workspace:logout", logout);
     return () => window.removeEventListener("workspace:logout", logout);
@@ -782,7 +819,7 @@ function SessionGate() {
               </Button>
             }
           >
-            Reconectaremos automaticamente quando a rede voltar.
+            Tentaremos de novo automaticamente a cada 20 segundos.
           </EmptyState>
         </div>
       </>
@@ -872,6 +909,7 @@ function JanelaDestacada({ kind }: { kind: JanelaKind }) {
   }, []);
   const [fixada, setFixada] = useState(() => new URLSearchParams(location.hash.split("?")[1] || "").get("porcima") === "1");
   usePresencaChat(kind === "chat" && estado === "ok");
+  useGuardarOffline(query, true);
   useApplicationZoom();
   useAparencia();
   const theme = usePreferences((s) => s.theme);
@@ -891,7 +929,15 @@ function JanelaDestacada({ kind }: { kind: JanelaKind }) {
         useSession.setState({ token: salva.token });
         // O chat precisa da conexão em tempo real própria desta janela.
         if (kind === "chat") initializeSocket(useServers.getState().config.chat);
-        const { data } = await api.get("/me");
+        let data;
+        try { data = await conferirSessao(); }
+        catch (e) {
+          const perfil = servidorFora(e) ? await perfilSalvo(salva.token) : null;
+          if (!perfil) throw e;
+          data = perfil;
+          await carregarConsultas(query, perfil.id);
+          if (!cancelado) useOffline.setState({ ativo: true });
+        }
         if (!cancelado) {
           setSession(salva.token, data);
           setEstado("ok");

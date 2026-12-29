@@ -3,6 +3,7 @@ import type { PhoneEvent, PhoneSnapshot } from "../../electron/phone";
 import { clients } from "../services/api";
 import { contarPerdidasNovas, type ChamadaRecente } from "../services/chamadasRecentes";
 import { useSession } from "./workspace";
+import { servidorFora } from "../services/offline";
 
 const VAZIO: PhoneSnapshot = {
   motor: "indisponivel", registro: "desconectado", mensagem: "", ramal: "", chamadas: [], naoPerturbe: false, dispositivos: { capture: [], playback: [] },
@@ -68,6 +69,11 @@ export async function iniciarTelefone(token: string, aoReceber: (e: PhoneEvent) 
     const r = await d.phoneConnect(token);
     if (!r.ok) usePhone.setState({ erro: r.erro || "Não foi possível conectar o telefone." });
   } catch (e) {
+    // Servidor fora: o ramal guardado neste computador ainda conecta direto na central.
+    if (servidorFora(e)) {
+      const r = await d.phoneConnect(token).catch(() => null);
+      if (r?.ok) { usePhone.setState({ temRamal: true }); return; }
+    }
     usePhone.setState({ erro: e instanceof Error && e.message ? `Não foi possível falar com o servidor do telefone (${e.message}).` : "Não foi possível falar com o servidor do telefone." });
   }
 }

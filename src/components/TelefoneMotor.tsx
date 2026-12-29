@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useSession } from "../stores/workspace";
 import { useTelefone } from "../stores/telefone";
-import { iniciarTelefone, pararTelefone, registrarHistorico, usePhone } from "../stores/phone";
+import { carregarRecentes, iniciarTelefone, pararTelefone, registrarHistorico, usePhone } from "../stores/phone";
 import { iniciarToque, tocarSom } from "../services/toque";
 import { clients } from "../services/api";
 import { avisarLigacao } from "../services/situacao";
@@ -10,12 +10,14 @@ import { identificarChamador } from "../services/chamador";
 import { fichaDisponivel, useFichaAutomatica } from "../services/fichaAuto";
 import { useReceberTransferencias, useTransferencias } from "../services/transferencia";
 import { chamadaReal } from "../services/transferenciaChamada";
+import { useOffline } from "../services/offline";
 
 /** Sem tela: liga o telefone ao entrar no Workspace, grava o histórico e toca quando alguém liga. */
 export default function TelefoneMotor() {
   const token = useSession((s) => s.token);
   const userId = useSession((s) => s.user?.id);
   const abrir = useTelefone((s) => s.abrir);
+  const semServidor = useOffline((s) => s.ativo);
   const cartaoAberto = useTelefone((s) => s.aberto);
   // O processo principal só reinicia para atualizar com o cartão do telefone fechado.
   useEffect(() => { void window.desktop?.phoneUi?.(cartaoAberto); }, [cartaoAberto]);
@@ -35,6 +37,15 @@ export default function TelefoneMotor() {
     else void pararTelefone();
   }, [token, userId, abrir]);
 
+  // O servidor voltou: atualiza as recentes e, se o telefone não tinha conectado, tenta de novo.
+  const estavaSemServidor = useRef(false);
+  useEffect(() => {
+    if (semServidor) { estavaSemServidor.current = true; return; }
+    if (!estavaSemServidor.current || !token) return;
+    estavaSemServidor.current = false;
+    if (usePhone.getState().snapshot.registro !== "registrado") void iniciarTelefone(token, () => {}, true);
+    else void carregarRecentes();
+  }, [semServidor, token]);
   useEffect(() => { if (tocando) return iniciarToque(); }, [tocando]);
   // "Em ligação" nos colegas: só quando a conversa começa de fato (ou a pessoa está chamando), e some quando acaba.
   const avisada = useRef(false);
@@ -56,6 +67,8 @@ export default function TelefoneMotor() {
   const fichaDaChamada = useRef<string | null>(null);
   useEffect(() => {
     if (!token || !userId || !fichaDisponivel()) return;
+    // A ficha vem do servidor: sem ele, a janelinha só atrapalharia a ligação.
+    if (semServidor && externa) return;
     if (externa && fichaAuto) {
       // Reenvia quando a ligação muda de fase (tocando -> em ligação), para a janela trocar o rótulo e começar o cronômetro.
       const chave = `${externa.id}:${externa.estado}`;
@@ -67,7 +80,7 @@ export default function TelefoneMotor() {
       fichaDaChamada.current = null;
       void window.desktop?.fichaFim?.().catch(() => undefined);
     }
-  }, [externa, fichaAuto, token, userId]);
+  }, [externa, fichaAuto, token, userId, semServidor]);
   // Ponte entre ramais: quando um colega transfere um cliente para mim, a ficha abre na hora com os dados dele, sem esperar a
   // chamada tocar (a central só manda "asterisk"). Se nenhuma ligação assumir a ficha em 90 s, ela se fecha sozinha.
   const ultimaTransferencia = transferidas[transferidas.length - 1];

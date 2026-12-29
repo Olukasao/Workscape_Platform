@@ -18,7 +18,7 @@ const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: 
 /** Dispensada volta a aparecer se a queda crescer bastante (mais 50% e pelo menos 3 clientes). */
 const voltaAAparecer = (q: QuedaMassa, vistos: number | undefined) => vistos === undefined || q.afetados >= Math.max(vistos + 3, Math.ceil(vistos * 1.5));
 
-function MiniMapa({ q }: { q: QuedaMassa }) {
+export function MiniMapa({ q }: { q: QuedaMassa }) {
   return (
     <LeafletMap
       className="qm-mapa"

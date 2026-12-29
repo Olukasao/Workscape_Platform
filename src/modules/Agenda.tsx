@@ -35,6 +35,7 @@ import {
 import { useServers, useSession } from "../stores/workspace";
 import { avisarMudancaAgenda, destacar, reintegrar, podeDestacar } from "../services/janelaDestacada";
 import { Button } from "../components/ui/button";
+import QuedaMassaBotao from "../components/QuedaMassaBotao";
 import {
   Badge,
   EmptyState,
@@ -156,6 +157,9 @@ export default function Agenda({
   );
   const isInstallation = aba === "instalacao";
   const feed = isInstallation ? installation : maintenance;
+  // Horário do dado mais antigo na tela, para ninguém confundir a agenda guardada com a atual.
+  const maisAntiga = dates.map((d) => feed.feeds[d]?.updated).filter((v): v is string => !!v).sort()[0];
+  const ultimaAgenda = maisAntiga ? new Date(maisAntiga).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   const agendaTitle = isInstallation ? "Agenda Instalação" : "Agenda Manutenção";
   const config = useServers((s) => s.config),
     user = useSession((s) => s.user),
@@ -189,6 +193,8 @@ export default function Agenda({
         ),
         api.get(`${prefix}/tecnicos`),
       ]);
+      // Servidor fora: falha a consulta inteira, para manter as ausências e os almoços já recebidos.
+      if (absences.status === "rejected" && lunches.status === "rejected" && tech.status === "rejected") throw absences.reason;
       return {
         absences:
           absences.status === "fulfilled"
@@ -422,6 +428,7 @@ export default function Agenda({
           <span className="agenda-noc">NOC</span>
         </div>
         <div className="agenda-topbar-side">
+          <QuedaMassaBotao />
           <span className={`connection ${feed.configured && !dates.some((d) => feed.feeds[d]?.error) ? "online" : ""}`}>
             <i />
             {feed.configured ? (dates.some((d) => feed.feeds[d]?.error) ? "Reconectando" : "Conectado") : "Não configurado"}
@@ -661,7 +668,7 @@ export default function Agenda({
               <div className="inline-error" role="status">
                 {dates.map((d) => feed.feeds[d]?.error).filter(Boolean)[0]}
                 {feed.items.length > 0
-                  ? " Exibindo a última resposta recebida."
+                  ? ` Exibindo a última agenda recebida${ultimaAgenda ? ` em ${ultimaAgenda}` : ""}.`
                   : ""}
               </div>
             )}

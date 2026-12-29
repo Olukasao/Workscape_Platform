@@ -60,6 +60,8 @@ export interface PhoneOptions {
   /** Quanto esperar a central responder ao registro antes de avisar que não respondeu (ms). */
   registerTimeoutMs?: number;
   fetchImpl?: typeof fetch;
+  /** Último ramal recebido, cifrado neste computador: o telefone fala direto com a central, então segue funcionando com o servidor fora. */
+  ramalSalvo?: { ler: (token: string) => Promise<unknown>; gravar: (token: string, valor: unknown) => Promise<unknown>; apagar: () => Promise<unknown> };
   /** Pasta onde o motor grava as conversas até o envio ao servidor. Sem pasta, o telefone nunca grava. */
   gravacaoDir?: string;
 }
@@ -434,10 +436,25 @@ export function createPhone(options: PhoneOptions) {
   let ultimoToken = "";
   async function buscarCredenciais(token: string) {
     const url = new URL("/api/phone/credenciais", options.chatOrigin());
-    const r = await doFetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(15000) });
+    const salvo = credenciaisSchema.safeParse(await options.ramalSalvo?.ler(token).catch(() => null));
+    let r: Response;
+    try {
+      // Com o ramal guardado não vale esperar muito por um servidor que pode estar fora.
+      r = await doFetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, redirect: "error", signal: AbortSignal.timeout(salvo.success ? 6000 : 15000) });
+    } catch (e) {
+      if (salvo.success) { log("warn", "servidor fora: usando o ramal guardado neste computador"); return salvo.data; }
+      throw e;
+    }
     const corpo: unknown = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(text((corpo as { error?: unknown })?.error) || "Não foi possível obter o ramal.");
-    return credenciaisSchema.parse(corpo);
+    if (!r.ok) {
+      if (r.status >= 500 && salvo.success) return salvo.data;
+      // O servidor respondeu que a pessoa não tem (mais) ramal ou acesso: o guardado deixa de valer.
+      if ([401, 403, 404].includes(r.status)) await options.ramalSalvo?.apagar().catch(() => undefined);
+      throw new Error(text((corpo as { error?: unknown })?.error) || "Não foi possível obter o ramal.");
+    }
+    const credenciais = credenciaisSchema.parse(corpo);
+    void options.ramalSalvo?.gravar(token, credenciais).catch(() => undefined);
+    return credenciais;
   }
 
   async function conectar(token: string) {

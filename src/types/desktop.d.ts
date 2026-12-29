@@ -29,6 +29,9 @@ declare global {
       getSession(): Promise<{ token: string } | null>;
       saveSession(value: { token: string }): Promise<void>;
       clearSession(): Promise<void>;
+      /** Últimos dados recebidos, cifrados neste computador (uso sem o servidor). */
+      offlineLer?(nome: string): Promise<unknown>;
+      offlineGravar?(nome: string, valor: unknown): Promise<boolean>;
       setZoom(percent: number): Promise<void>;
       onZoomStep(callback: (action: "in" | "out" | "reset") => void): () => void;
       window(

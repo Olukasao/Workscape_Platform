@@ -1,7 +1,8 @@
+import { servidorAtivo } from "./servidor";
 // Origem corporativa informada para o Chat Interno. HTTP permitido somente
 // para este endereço e serviço, sem habilitar HTTP legado globalmente.
-export const chatOrigin = "http://192.168.1.133:8600";
-export const agendaOrigin = "https://192.168.1.133:8500";
+export const chatOrigin = `http://${servidorAtivo}:8600`;
+export const agendaOrigin = `https://${servidorAtivo}:8500`;
 // Public certificate identity verified against agenda-tecnicos/api/cert.pem.
 // No private key, passwords or SGP credentials are distributed.
 export const agendaCertificateSha256 =

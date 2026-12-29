@@ -163,6 +163,25 @@ describe("phone (processo principal)", () => {
     expect(phone.snapshot().registro).toBe("falhou");
   });
 
+  it("servidor fora: registra na central com o ramal guardado; sem ele, avisa", async () => {
+    const fora = (async () => { throw new Error("fetch failed"); }) as unknown as typeof fetch;
+    let guardado: unknown = null;
+    const ramalSalvo = { ler: async () => guardado, gravar: async (_t: string, v: unknown) => { guardado = v; }, apagar: async () => { guardado = null; } };
+    await expect(novo({}, { fetchImpl: fora, ramalSalvo }).phone.conectar("t")).rejects.toThrow();
+    await novo({}, { ramalSalvo }).phone.conectar("t");
+    expect(guardado).toMatchObject({ conta: { ramal: "1001" } });
+    const { phone, eventos } = novo({}, { fetchImpl: fora, ramalSalvo });
+    await phone.conectar("t");
+    await espera(() => phone.snapshot().registro === "registrado");
+    expect(JSON.stringify(eventos)).not.toContain("SENHA-SECRETA");
+  });
+  it("ramal removido pelo administrador apaga o guardado e não conecta", async () => {
+    let guardado: unknown = credenciais;
+    const nega = (async () => new Response(JSON.stringify({ error: "Você não tem ramal cadastrado." }), { status: 404 })) as unknown as typeof fetch;
+    const { phone } = novo({}, { fetchImpl: nega, ramalSalvo: { ler: async () => guardado, gravar: async () => {}, apagar: async () => { guardado = null; } } });
+    await expect(phone.conectar("t")).rejects.toThrow("não tem ramal");
+    expect(guardado).toBeNull();
+  });
   it("identificarRemoto extrai só número e nome", () => {
     expect(identificarRemoto('"Ana" <sip:1003@x.com>')).toEqual({ numero: "1003", nome: "Ana" });
     expect(identificarRemoto("sip:+5524999@x.com;user=phone")).toEqual({ numero: "+5524999", nome: "" });

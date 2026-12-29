@@ -1,0 +1,24 @@
+.visitas-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; padding: 12px 14px; }
+.visitas-filtros .search-box { flex: 1 1 220px; }
+.visitas-duracao { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--ink-3); }
+.visitas-corpo { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.visitas-lista { display: grid; gap: 10px; min-width: 0; }
+.visitas-mapa { position: sticky; top: 12px; height: calc(var(--workspace-viewport-height, 100dvh) - 150px); min-height: 380px; }
+.visita { padding: 0; overflow: hidden; }
+.visita.is-ativa { border-color: var(--info); }
+.visita-topo { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.visita-topo:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
+.visita-quem { display: grid; gap: 3px; min-width: 0; }
+.visita-quem small, .visita-sugestao small { color: var(--ink-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.visita-selos { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.visita-sugestao { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface-sunken); }
+.visita-sugestao > div { display: grid; gap: 3px; min-width: 0; }
+.visita-sugestao strong, .visita-aviso { display: flex; align-items: center; gap: 6px; }
+.visita-sugestao button { flex: none; }
+.visita-aviso { margin: 0; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-sm); }
+@media (max-width: 1080px) {
+  .visitas-corpo { grid-template-columns: minmax(0, 1fr); }
+  .visitas-mapa { position: relative; top: 0; height: 380px; order: -1; }
+}
+.visitas-fora { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 12px; color: var(--ink-3); font-size: var(--fs-sm); }
+.visitas-fora label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); cursor: pointer; }

@@ -4,6 +4,7 @@ import { clients, errorMessage } from "./api";
 import { io } from "socket.io-client";
 import { useSession, useServers, useNotices } from "../stores/workspace";
 import { socketEndpoint } from "./live";
+import { agendaSalva, guardarAgenda } from "./offline";
 export interface WorkOrder {
   id?: string | number;
   idOrdemServico?: string | number;
@@ -96,6 +97,11 @@ export function useAgendaFeed(
             },
           }));
       };
+      // Até o servidor responder (ou com ele fora), mostra a última agenda guardada deste dia.
+      let recebida = false;
+      void agendaSalva(user.id, date).then((d) => {
+        if (d && !recebida) update({ items: d.items, updated: new Date(d.em).toISOString() });
+      });
       const ask = () => {
         if (s.connected) s.emit("filtrarData", date);
       };
@@ -114,8 +120,11 @@ export function useAgendaFeed(
       );
       const receive = (payload: unknown) => {
         const items = normalizeAgenda(payload, date);
-        if (items)
+        if (items) {
+          recebida = true;
           update({ items, error: "", updated: new Date().toISOString() });
+          void guardarAgenda(user.id, date, items);
+        }
       };
       s.on("agenda", receive)
         .on("agendaAtualizada", receive)
@@ -240,7 +249,7 @@ export function useInstallationFeed(
   const error = query.error ? errorMessage(query.error) : "";
   const feeds = Object.fromEntries(dates.map((date) => {
     const day = query.data?.find((d) => d.date === date);
-    return [date, { items: day?.items ?? null, error, connected: !!day && !error }];
+    return [date, { items: day?.items ?? null, error, connected: !!day && !error, updated: query.dataUpdatedAt ? new Date(query.dataUpdatedAt).toISOString() : undefined }];
   }));
   const items = useMemo(() => (query.data || []).flatMap((d) =>
     d.items.map((item) => ({ ...item, date: d.date }))), [query.data]);

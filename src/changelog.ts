@@ -10,6 +10,24 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.98",
+    data: "2026-12-29",
+    itens: [
+      "Nova tela Sugestão de visitas: mostra os chamados de Suporte Técnico e N2 abertos no SGP, a casa do cliente no mapa e qual técnico e horário ficam melhor.",
+      "Se o servidor cair, o Workspace continua abrindo: o telefone funciona e a agenda mostra os últimos dados recebidos.",
+      "A troca para o servidor reserva não pede mais para entrar de novo.",
+    ],
+  },
+  {
+    versao: "0.7.97",
+    data: "2026-12-28",
+    itens: [
+      "Se o servidor principal cair, o Workspace passa sozinho para o servidor reserva em poucos minutos: chat, telefone, agenda e escritório continuam funcionando.",
+      "Quando o principal voltar, o Workspace retorna sozinho. Ele espera a ligação ou o envio de arquivo terminar antes de trocar.",
+      "O que for escrito no chat durante a queda fica guardado no reserva e não aparece no principal.",
+    ],
+  },
+  {
     versao: "0.7.96",
     data: "2026-12-23",
     itens: [

@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld("desktop", {
   getSession: () => ipcRenderer.invoke("session:get"),
   saveSession: (value: unknown) => ipcRenderer.invoke("session:save", value),
   clearSession: () => ipcRenderer.invoke("session:clear"),
+  offlineLer: (nome: string) => ipcRenderer.invoke("offline:ler", nome),
+  offlineGravar: (nome: string, valor: unknown) => ipcRenderer.invoke("offline:gravar", { nome, valor }),
   window: (action: string) => ipcRenderer.invoke("window:action", action),
   setZoom: (percent: number) => ipcRenderer.invoke("window:zoom", percent),
   onZoomStep: (callback: (action: "in" | "out" | "reset") => void) => {

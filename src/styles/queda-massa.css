@@ -56,3 +56,20 @@
 .qm-pilula { position: fixed; right: 20px; bottom: 88px; z-index: 140; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid rgba(255, 77, 85, 0.5); border-radius: 999px; background: var(--bg-panel, #0e1630); color: #ffb3b7; font-size: var(--fs-sm, 13px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4); cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) { .qm-aviso { animation: none; } .qm-pulso { animation: none; } }
+
+/* Botão "Quedas em massa" da Agenda: passa o mouse, abre o mapa por cima; tira, fecha. */
+.qmb { position: relative; display: inline-flex; }
+.qmb-botao { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border: 1px solid var(--line, rgba(255, 255, 255, 0.14)); border-radius: 9px; background: transparent; color: var(--ink-2, #c7d1ea); font-size: var(--fs-sm, 13px); cursor: default; }
+.qmb-botao b { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: #ff4d55; color: #fff; font-size: var(--fs-xs, 12px); font-variant-numeric: tabular-nums; text-align: center; }
+.qmb-botao.alerta { border-color: rgba(255, 77, 85, 0.55); background: rgba(255, 77, 85, 0.1); color: var(--ink, #e8eefc); }
+.qmb-botao:focus-visible { outline: 2px solid var(--focus, #7aa2ff); outline-offset: 2px; }
+.qmb-ok { width: 8px; height: 8px; border-radius: 50%; background: #2ecc71; flex: none; }
+/* padding-top faz a "ponte" entre o botão e o painel: o mouse atravessa sem sair da área. */
+.qmb-painel { position: absolute; top: 100%; right: 0; z-index: 160; width: 400px; padding-top: 6px; animation: qm-entra 140ms var(--ease-out, ease-out) both; }
+.qmb-caixa { overflow: hidden; border: 1px solid rgba(255, 77, 85, 0.4); border-radius: 12px; background: var(--bg-panel, #0e1630); color: var(--ink, #e8eefc); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+.qmb-caixa > .qm-abas { padding: 10px 12px 0; }
+.qmb-corpo { padding: 10px 12px 12px; }
+.qmb-corpo h3 { margin: 0 0 2px; font-size: var(--fs-lg, 16px); line-height: 1.25; }
+.qmb-mapa { height: 240px; }
+.qmb-vazio { margin: 0; padding: 12px 14px; color: var(--ink-3, #9aa6c4); font-size: var(--fs-sm, 13px); }
+@media (prefers-reduced-motion: reduce) { .qmb-painel { animation: none; } }

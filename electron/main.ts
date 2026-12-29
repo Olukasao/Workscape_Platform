@@ -46,7 +46,7 @@ import { iniciarVigiaDoAudioAgent } from "./audioAgent";
 import { initBrowserTabs, showBrowser, updateBrowserBounds, hideBrowser, moveBrowserTabs, browserAction, browserOpenUrl, closeBrowserTabs, resetBrowserTabs, setAgendaWebSession, browserSites, isKnownSite, registerCustomSites, type BrowserSite } from "./browserTabs";
 import { deleteWorkspace, findWorkspace, listWorkspaces, saveWorkspace, tileLayout, workspaceItemSchema } from "./workspaces";
 import { attachContextMenu, configureSpellChecker } from "./contextMenu";
-import { startUpdates, consumeSilentRelaunch } from "./updates";
+import { startUpdates, consumeSilentRelaunch, marcarReabertura } from "./updates";
 import { createDashboardFeed } from "./dashboardFeed";
 import { LocalAi, type LocalAiTask } from "./localAi";
 import { deviceInfo } from "./deviceInfo";
@@ -64,6 +64,9 @@ import { abrirFicha, fecharFicha, fichaContents, fimDaLigacao } from "./fichaCli
 import { abrirPainelRoteador, fecharPaineisRoteador } from "./roteadorPainel";
 import log from "electron-log/main";
 import { criarAtendimento } from "./atendimento";
+import { argumentosPara, configParaServidor, emReserva, SERVIDOR_PRINCIPAL, SERVIDOR_RESERVA, servidorAtivo } from "./servidor";
+import { iniciarVigiaDoServidor } from "./servidorVigia";
+import { criarCofre, NOMES_DA_TELA, usuarioDoToken, VALIDADE_OFFLINE_MS } from "./cofreOffline";
 import { atendimentoApiOrigin, atendimentoRedirectUri } from "./atendimentoDeployment";
 import { abrirPostit, fecharPostits, postitContents, postitDe } from "./postit";
 // App de testes: nome e pasta de dados próprios (não divide sessão, configuração nem trava de instância com o oficial).
@@ -99,9 +102,9 @@ let lastNotificationKey = "";
 const configPath = () => path.join(app.getPath("userData"), "config.json");
 const tokenPath = () => path.join(app.getPath("userData"), "session.enc");
 // Cada janela destacada só pode usar os canais de que precisa (nada de ações da janela principal).
-const BASE_CHANNELS = ["config:get", "api:request", "session:get", "window:zoom", "detached:status", "detached:close", "detached:pin", "detached:compact"];
+const BASE_CHANNELS = ["config:get", "api:request", "session:get", "offline:ler", "window:zoom", "detached:status", "detached:close", "detached:pin", "detached:compact"];
 const DETACHED_CHANNELS: Record<DetachedKind, Set<string>> = {
-  agenda: new Set([...BASE_CHANNELS, "clipboard:write-text", "browser:show", "browser:bounds", "browser:hide", "browser:action", "agenda-web:session"]),
+  agenda: new Set([...BASE_CHANNELS, "offline:gravar", "clipboard:write-text", "browser:show", "browser:bounds", "browser:hide", "browser:action", "agenda-web:session"]),
   chat: new Set([...BASE_CHANNELS, "clipboard:write-text", "clipboard:write-image", "asset:download", "localai:status", "localai:complete"]),
   navegador: new Set([...BASE_CHANNELS, "browser:show", "browser:bounds", "browser:hide", "browser:action", "browser:sites"]),
   rede: new Set([...BASE_CHANNELS, "clipboard:write-text"]),
@@ -182,7 +185,7 @@ async function bootstrap() {
   // Identidade do app no Windows (agrupamento na barra de tarefas).
   if (process.platform === "win32") app.setAppUserModelId("br.com.acessanet.workspace");
   try {
-    config = validateConfig(JSON.parse(await readFile(configPath(), "utf8")));
+    config = validateConfig(configParaServidor(JSON.parse(await readFile(configPath(), "utf8")), servidorAtivo));
   } catch {}
   // Trust only the exact, independently verified certificate of the existing
   // agenda deployment and of the update channel. All other certificates retain Chromium verification.
@@ -366,7 +369,29 @@ async function bootstrap() {
     ? (app.isPackaged ? path.join(process.resourcesPath, "remote", "rustdesk.exe") : path.join(app.getAppPath(), "resources", "remote-win-x64", "rustdesk.exe"))
     : null;
   const remoto = createRemoto({ exePath: remotoExe, configDir: process.env.APPDATA ? path.join(process.env.APPDATA, "RustDesk", "config") : null });
+  // Últimos dados recebidos, para o app abrir com o servidor fora (ver cofreOffline.ts).
+  const cofre = criarCofre({
+    dir: app.getPath("userData"),
+    disponivel: encryptionAvailable,
+    cifrar: (t) => safeStorage.encryptString(t),
+    decifrar: (b) => safeStorage.decryptString(b),
+  });
+  const nomeDaTela = z.enum(NOMES_DA_TELA);
+  handle("offline:ler", (payload) => cofre.ler(nomeDaTela.parse(payload)));
+  handle("offline:gravar", (payload) => {
+    const v = z.object({ nome: nomeDaTela, valor: z.unknown() }).strict().parse(payload);
+    return cofre.gravar(v.nome, v.valor);
+  });
   const phone = createPhone({
+    ramalSalvo: {
+      ler: async (token) => {
+        const v = (await cofre.ler("ramal")) as { usuario?: number; em?: number; credenciais?: unknown } | null;
+        const usuario = usuarioDoToken(token);
+        return v && usuario !== null && v.usuario === usuario && typeof v.em === "number" && Date.now() - v.em < VALIDADE_OFFLINE_MS ? v.credenciais : null;
+      },
+      gravar: async (token, credenciais) => cofre.gravar("ramal", { usuario: usuarioDoToken(token), em: Date.now(), credenciais }),
+      apagar: () => cofre.apagar("ramal"),
+    },
     enginePath: phoneEnginePath,
     gravacaoDir: path.join(app.getPath("userData"), "gravacoes"),
     chatOrigin: () => config.chat,
@@ -538,8 +563,10 @@ async function bootstrap() {
   handle("config:save", async (payload) => {
     const next = validateConfig(payload);
     await rm(tokenPath(), { force: true });
+    await cofre.limpar();
     closeAllDetached();
-    await writeFile(configPath(), JSON.stringify(next, null, 2), {
+    // No arquivo fica sempre o servidor principal: o reserva vale só enquanto o app estiver aberto nele.
+    await writeFile(configPath(), JSON.stringify(configParaServidor(next, SERVIDOR_PRINCIPAL), null, 2), {
       mode: 0o600,
     });
     const dashboardMudou = config.dashboard !== next.dashboard;
@@ -683,7 +710,9 @@ async function bootstrap() {
       const v = JSON.parse(
         safeStorage.decryptString(await readFile(tokenPath())),
       );
-      return v.origin === config.chat ? { token: v.token } : null;
+      // Principal e reserva são o mesmo serviço: trocar de um para o outro não pode deslogar a pessoa.
+      const base = (chat: string) => configParaServidor({ chat }, SERVIDOR_PRINCIPAL).chat;
+      return base(v.origin) === base(config.chat) ? { token: v.token } : null;
     } catch {
       return null;
     }
@@ -746,6 +775,7 @@ async function bootstrap() {
     fecharFicha();
     fecharPostits();
     await rm(tokenPath(), { force: true });
+    await cofre.limpar();
     await resetBrowserTabs();
     closeAllDetached();
   });
@@ -1097,6 +1127,34 @@ async function bootstrap() {
   await win.loadURL(
     dev ? "http://127.0.0.1:5178" : "app://workspace/index.html",
   );
+  // Servidor reserva: se o principal parar de responder e o reserva estiver no ar, reabre o app apontado para ele (e volta
+  // quando o principal estabilizar). Espera ligação e envio terminarem. Só no app oficial instalado.
+  if (!dev && !ambienteTeste && (app.isPackaged || process.env.WORKSPACE_TESTAR_RESERVA === "1")) {
+    if (emReserva) {
+      tray.setToolTip(`${nomeDoApp} · servidor reserva`);
+      new Notification({ title: "Workspace no servidor reserva", body: "O servidor principal está fora do ar. Chat, agenda e telefone seguem pelo reserva; as mensagens mais recentes podem não aparecer." }).show();
+    }
+    const hosts = { principal: SERVIDOR_PRINCIPAL, reserva: SERVIDOR_RESERVA };
+    const pararVigia = iniciarVigiaDoServidor({
+      emReserva,
+      responde: async (qual) => {
+        try {
+          const r = await net.fetch(`http://${hosts[qual]}:8600/`, { cache: "no-store", redirect: "error", signal: AbortSignal.timeout(6000) });
+          return r.ok;
+        } catch { return false; }
+      },
+      ocupado: () => bloqueioDeAtualizacao() !== null,
+      trocar: (para) => {
+        log.warn(`Servidor: trocando para o ${para}.`);
+        void marcarReabertura(win).catch(() => undefined).finally(() => {
+          app.relaunch({ args: argumentosPara(process.argv, para === "reserva") });
+          quitting = true;
+          app.quit();
+        });
+      },
+    });
+    app.on("before-quit", pararVigia);
+  }
   // Muitos PCs deixam o Workspace mudo no misturador do Windows sem a pessoa saber: confere ao abrir (a sessão de som
   // só existe depois que o app toca algo, por isso tenta de novo) e avisa uma vez se precisou corrigir.
   if (process.platform === "win32" && !dev) {
