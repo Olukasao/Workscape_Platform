@@ -85,7 +85,20 @@ assert(
   main.includes('"app://workspace/index.html"'),
   "Interface local não configurada",
 );
-assert(main.includes("frame-src 'none'"), "CSP permite páginas incorporadas");
+// Única página incorporada: a aba Monitoramento (Grafana servido pelo chat, só leitura).
+const monitoramentoFile = await readFile("src/modules/Monitoramento.tsx", "utf8");
+assert(
+  (main.match(/frame-src /g) || []).length === 1 &&
+    main.includes(
+      "frame-src ${config.chat ? `${config.chat.replace(/\\/+$/, \"\")}/monitoramento/` : \"'none'\"};",
+    ),
+  "CSP permite páginas incorporadas além do Monitoramento",
+);
+assert(
+  !main.includes("nodeIntegrationInSubFrames") &&
+    /sandbox="allow-scripts allow-same-origin allow-downloads"/.test(monitoramentoFile),
+  "Quadro do Monitoramento sem isolamento",
+);
 assert(main.includes("setWindowOpenHandler"), "Novas janelas não protegidas");
 assert(
   main.includes("sandbox: true") &&
@@ -104,7 +117,7 @@ const report = {
     "Electron inicia interface empacotada em app://workspace",
     "Links externos limitados a HTTP(S), sem credenciais, e abertos pelo processo principal",
     "Leitura da tabela do SGP (Chamados > SGP) isolada e só abre link no domínio do SGP",
-    "CSP proíbe frames; navegação e janelas interceptadas",
+    "CSP só aceita o quadro do Monitoramento; navegação e janelas interceptadas",
     "Isolamento e sandbox preservados",
   ],
   limits: [
