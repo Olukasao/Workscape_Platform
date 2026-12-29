@@ -1,0 +1,15 @@
+.page.monitoramento { display: flex; flex-direction: column; gap: 10px; max-width: none; height: calc(var(--workspace-viewport-height, 100dvh) - 100px); min-height: 420px; padding: 14px 20px 16px; }
+.monitoramento-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.monitoramento-barra .segmented { max-width: 100%; overflow-x: auto; }
+.monitoramento-acoes { display: flex; gap: 8px; }
+.monitoramento-paineis { display: flex; flex-wrap: wrap; gap: 6px; }
+.monitoramento-paineis button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-3); font: inherit; font-size: var(--fs-sm); cursor: pointer; }
+.monitoramento-paineis button[aria-pressed="true"] { border-color: var(--info); color: var(--ink); font-weight: 600; }
+.monitoramento-paineis button:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+/* Fundo igual ao do Grafana escuro, para não piscar branco enquanto abre. */
+.monitoramento-quadro { position: relative; flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: #111217; }
+.monitoramento-quadro iframe { position: relative; width: 100%; height: 100%; border: 0; color-scheme: dark; }
+.monitoramento-espera { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #ccccdc; font-size: var(--fs-sm); }
+.page.monitoramento.is-amplo { position: fixed; inset: var(--titlebar-h, 34px) 0 0; z-index: 60; height: auto; background: var(--surface); }
+/* O menu lateral fica numa camada acima do conteúdo: some enquanto o painel está ampliado. */
+:root:has(.monitoramento.is-amplo) .sidebar { visibility: hidden; }

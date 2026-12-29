@@ -178,7 +178,8 @@ function csp() {
     "https://*.tile.openstreetmap.org",
     "https://services.arcgisonline.com",
   ];
-  return `default-src 'self'; script-src 'self' ${dev && /^[A-Za-z0-9_-]{22}$/.test(process.env.WORKSPACE_CSP_NONCE || "") ? "'nonce-" + process.env.WORKSPACE_CSP_NONCE + "'" : ""}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${origins.join(" ")} ${mapTiles.join(" ")}; connect-src 'self' ${origins.join(" ")} ${sockets.join(" ")} ${dev ? "ws://127.0.0.1:5178" : ""}; media-src 'self' blob: ${origins.join(" ")}; font-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'`;
+  // frame-src: só a aba Monitoramento (Grafana servido pelo chat, somente leitura).
+  return `default-src 'self'; script-src 'self' ${dev && /^[A-Za-z0-9_-]{22}$/.test(process.env.WORKSPACE_CSP_NONCE || "") ? "'nonce-" + process.env.WORKSPACE_CSP_NONCE + "'" : ""}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${origins.join(" ")} ${mapTiles.join(" ")}; connect-src 'self' ${origins.join(" ")} ${sockets.join(" ")} ${dev ? "ws://127.0.0.1:5178" : ""}; media-src 'self' blob: ${origins.join(" ")}; font-src 'self'; object-src 'none'; frame-src ${config.chat ? `${config.chat.replace(/\/+$/, "")}/monitoramento/` : "'none'"}; base-uri 'none'; form-action 'none'`;
 }
 async function bootstrap() {
   iniciarVigiaDoAudioAgent();

@@ -27,6 +27,7 @@ export const carregar = {
   Dashboard: () => import("../modules/Dashboard"),
   Chat: () => import("../modules/Chat"),
   Navegador: () => import("../modules/Navegador"),
+  Monitoramento: () => import("../modules/Monitoramento"),
   RedeOlt: () => import("../modules/RedeOlt"),
   RotasBgp: () => import("../modules/RotasBgp"),
   TerminalSsh: () => import("../modules/Terminal"),
@@ -40,7 +41,7 @@ type Chave = keyof typeof carregar;
 const feitos = new Set<Chave>();
 const ROTAS: Array<[string, Chave]> = [
   ["/chat", "Chat"], ["/agenda", "Agenda"], ["/dashboard", "Dashboard"], ["/chamados", "Chamados"], ["/atendimento", "AtendimentoChat"],
-  ["/resumo", "Resumo"], ["/rede", "RedeOlt"], ["/rotas", "RotasBgp"], ["/terminal", "TerminalSsh"], ["/cursos", "Cursos"],
+  ["/resumo", "Resumo"], ["/rede", "RedeOlt"], ["/monitoramento", "Monitoramento"], ["/rotas", "RotasBgp"], ["/terminal", "TerminalSsh"], ["/cursos", "Cursos"],
   ["/marketing", "Marketing"], ["/roteador-publico", "RoteadorPublico"], ["/clube-vantagens", "ClubeVantagens"], ["/cobranca", "ClientesAtraso"], ["/escala", "EscalaPagina"], ["/visitas", "Visitas"], ["/acervo", "Acervo"], ["/workspaces", "Workspaces"], ["/assistente", "Assistente"], ["/contratacoes", "Contratacoes"],
   ["/lembretes", "Lembretes"], ["/profile", "Profile"], ["/notifications", "Notifications"], ["/navegador", "Navegador"],
 ];
