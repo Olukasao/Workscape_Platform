@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { CalendarCheck, Car, Check, Copy, MapPinOff, RefreshCw, Route as RouteIcon, Search, UserRound } from "lucide-react";
+import { CalendarCheck, Car, Check, Clock, Copy, MapPinOff, RefreshCw, Route as RouteIcon, Search, UserRound } from "lucide-react";
 import { today } from "../services/agenda";
 import { errorMessage } from "../services/api";
 import { Button } from "../components/ui/button";
 import { Badge, EmptyState, PageHeader, Segmented, Skeleton } from "../components/ui/primitives";
 import { LeafletMap, escapeHtml, pin } from "./agenda/LeafletMap";
 import { useCarros, useDadosVisitas, type Chamado } from "./visitas/dados";
-import { compararOrdem, distancia, horario, sugerirVisitas, type Opcao, type Ordem, type Resultado } from "./visitas/sugestao";
+import { compararOrdem, distancia, horario, maisPertoAgora, riscosDeAtraso, sugerirVisitas, type CarroPerto, type Opcao, type Ordem, type Resultado } from "./visitas/sugestao";
 import "../styles/visitas.css";
 
 const norm = (v = "") => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -22,18 +22,19 @@ const rotuloDia = (data: string, hoje: string) => {
 const quandoFoi = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "não informada");
 const iconeCarro = (c: { tecnico: string; sinal: string }, fora: string) => L.divIcon({
   className: "agenda-pin",
-  html: `<span class="carro-pin${c.sinal === "recente" ? " is-recente" : ""}"><i>🚗</i><b>${escapeHtml(c.tecnico)}${fora ? ` · ${escapeHtml(fora)}` : ""}</b></span>`,
+  html: `<span class="carro-pin${c.sinal === "antigo" ? "" : ` is-${c.sinal}`}"><i>🚗</i><b>${escapeHtml(c.tecnico)}${fora ? ` · ${escapeHtml(fora)}` : ""}</b></span>`,
   iconSize: [34, 34], iconAnchor: [17, 17],
 });
+const emKm = (n: number) => `${n.toFixed(1).replace(".", ",")} km`;
 const temLocal = (c: Chamado): c is Chamado & { latitude: number; longitude: number } => !!c.latitude && !!c.longitude;
 
 /** Lê os chamados de suporte abertos no SGP, localiza a casa e orienta técnico e horário. Não grava nada no SGP. */
 export default function Visitas() {
   const [incluirFolga, setIncluirFolga] = useState(false);
-  const d = useDadosVisitas(incluirFolga);
+  const { carros, falhou: semRastreador, emDia } = useCarros();
+  const d = useDadosVisitas(incluirFolga, emDia);
   const [verCarros, setVerCarros] = useState(true);
-  const { carros, falhou: semRastreador } = useCarros(verCarros);
-  const recentes = carros.filter((c) => c.sinal === "recente").length;
+  const recentes = carros.filter((c) => c.sinal === "recente").length, parados = carros.filter((c) => c.sinal === "parado").length;
   const [fila, setFila] = useState<"suporte" | "ST" | "N1" | "N2" | "todos">("suporte");
   const [ordem, setOrdem] = useState<Ordem>(() => { try { return localStorage.getItem("workspace:visitas:ordem") === "recentes" ? "recentes" : "antigos"; } catch { return "antigos"; } });
   const mudarOrdem = (o: Ordem) => { setOrdem(o); try { localStorage.setItem("workspace:visitas:ordem", o); } catch { /* vale só nesta sessão */ } };
@@ -50,13 +51,15 @@ export default function Visitas() {
     ...(d.mapa?.naoLocalizados || []).map((c) => ({ ...c, endereco: { enderecoCompleto: c.enderecoCompleto }, latitude: null, longitude: null })),
   ], [d.mapa]);
   const daFila = useMemo(() => abertos.filter((c) => fila === "todos" || c.fila === fila || (fila === "suporte" && c.fila !== "N1")), [abertos, fila]);
-  const chaveAgenda = `${d.atualizadoEm}|${d.dias.join()}|${!!d.agenda}|${incluirFolga}|${d.foraHoje.join()}`;
+  const chaveAgenda = `${d.atualizadoEm}|${d.dias.join()}|${!!d.agenda}|${incluirFolga}|${emDia}|${d.foraHoje.join()}`;
   // A busca não entra no cálculo: filtrar a lista não pode mudar a sugestão de ninguém.
   const resultados = useMemo(
     () => (d.agenda ? sugerirVisitas({ chamados: daFila, dias: d.agenda, hoje, agora, duracao }) : new Map<string, Resultado>()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [daFila, chaveAgenda, hoje, agora, duracao],
   );
+  const diaHoje = d.agenda?.find((x) => x.data === hoje);
+  const atrasos = diaHoje ? riscosDeAtraso(diaHoje, agora) : [];
   const lista = useMemo(() => {
     const b = norm(busca);
     return daFila
@@ -68,6 +71,12 @@ export default function Visitas() {
   const melhorSel = rSel?.tipo === "sugestao" ? rSel.opcoes[0] : undefined;
   const contar = (t: Resultado["tipo"]) => [...resultados.values()].filter((r) => r.tipo === t).length;
 
+  // Clique na casa: destaca o cartão e rola a lista até ele, onde estão o nome, o endereço e a sugestão.
+  const escolherNoMapa = (id: string) => {
+    setFoco(id);
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(`visita-${id}`)?.scrollIntoView({ block: "center", behavior: suave ? "smooth" : "auto" });
+  };
   const copiar = async (c: Chamado, o: Opcao) => {
     const texto = [
       `Chamado ${c.numero || c.id} · contrato ${c.contrato || "não informado"}`,
@@ -112,6 +121,17 @@ export default function Visitas() {
           {d.temFolga ? <label><input type="checkbox" checked={incluirFolga} onChange={(e) => setIncluirFolga(e.target.checked)} /> Incluir quem está de folga hoje</label> : null}
         </p>
       ) : null}
+      {atrasos.length ? (
+        <section className="panel visitas-atrasos" aria-label="Risco de atraso">
+          <strong><Clock size={15} /> Risco de atraso</strong>
+          <ul>{atrasos.map((a) => (
+            <li key={a.tecnico}>
+              <b>{a.tecnico}</b> está a {emKm(a.km)} da visita das {a.hora}{a.visita.cliente ? ` (${a.visita.cliente})` : ""}. {a.terminando ? `Terminando antes a visita das ${a.terminando}` : "Saindo agora"}, chega por volta das {a.chegada}, {a.atrasoMin} min depois do horário.
+              {a.paradoDesde ? <small> Carro parado, último sinal às {a.paradoDesde}.</small> : null}
+            </li>
+          ))}</ul>
+        </section>
+      ) : null}
       {d.erro ? <p className="inline-error" role="alert">{errorMessage(d.erro)}{d.mapa && d.agenda ? " Mostrando a última leitura." : ""}</p> : null}
       <div className="visitas-corpo">
         <section className="visitas-lista" aria-label="Chamados abertos">
@@ -119,14 +139,15 @@ export default function Visitas() {
             <p className="muted text-xs">Lendo o SGP e a agenda dos técnicos. A primeira leitura pode levar até 1 minuto.</p>
             <Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" />
           </>) : lista.length ? lista.map((c) => (
-            <CartaoChamado key={c.id} c={c} r={resultados.get(c.id)} hoje={hoje} ativo={foco === c.id} copiado={copiado === c.id} aoFocar={() => setFoco(foco === c.id ? null : c.id)} aoCopiar={(o) => void copiar(c, o)} />
+            <CartaoChamado key={c.id} c={c} r={resultados.get(c.id)} perto={diaHoje && temLocal(c) && resultados.get(c.id)?.tipo !== "longe" ? maisPertoAgora(c, diaHoje, agora) : null} hoje={hoje} ativo={foco === c.id} copiado={copiado === c.id} aoFocar={() => setFoco(foco === c.id ? null : c.id)} aoCopiar={(o) => void copiar(c, o)} />
           )) : <EmptyState icon={CalendarCheck} title={busca ? "Nada encontrado" : "Nenhum chamado aberto nesta fila"}>{busca ? "Confira o texto da busca." : "Os chamados novos aparecem aqui sozinhos."}</EmptyState>}
         </section>
         <div className="agenda-map-frame visitas-mapa">
           <div className="agenda-map-toolbar">
             <button type="button" aria-pressed={verCarros} onClick={() => setVerCarros((v) => !v)} title="Mostra no mapa os técnicos que estão com carro, pela posição do rastreador">
-              <Car size={13} /> {!verCarros ? "Técnicos com carro" : semRastreador && !carros.length ? "Rastreador sem resposta" : `${carros.length} com carro · ${recentes} com sinal recente`}
+              <Car size={13} /> {!verCarros ? "Técnicos com carro" : semRastreador && !carros.length ? "Rastreador sem resposta" : `${carros.length} com carro · ${recentes} com sinal recente · ${parados} parados`}
             </button>
+            {foco ? <button type="button" onClick={() => setFoco(null)}>Ver todos os chamados</button> : null}
           </div>
           <LeafletMap
             fitKey={`${fila}|${foco}|${melhorSel?.tecnico}|${melhorSel?.data}|${!!d.mapa}`}
@@ -140,7 +161,7 @@ export default function Visitas() {
                 if (r?.tipo !== "longe" || foco) limites.extend(pos);
                 L.marker(pos, { icon: pin(r?.tipo === "agendado" ? "#17b26a" : "#2f6bff", foco ? "Casa" : c.fila, foco ? 40 : 22), zIndexOffset: foco ? 3000 : 0 })
                   .bindTooltip(`${escapeHtml(c.cliente)}<br>${escapeHtml(c.endereco.enderecoCompleto)}`)
-                  .on("click", () => setFoco(c.id)).addTo(layer);
+                  .on("click", () => escolherNoMapa(c.id)).addTo(layer);
               }
               // Com um chamado escolhido, mostra também o dia do técnico sugerido.
               const dia = melhorSel && d.agenda?.find((x) => x.data === melhorSel.data);
@@ -153,14 +174,14 @@ export default function Visitas() {
               for (const carro of verCarros ? carros : []) {
                 const pos: L.LatLngExpression = [carro.latitude, carro.longitude];
                 // O mapa só se abre até o carro de quem foi sugerido para hoje; os outros aparecem sem mudar o zoom.
-                if (melhorSel?.tecnico === carro.tecnico && melhorSel.data === hoje && carro.sinal === "recente") limites.extend(pos);
+                if (melhorSel?.tecnico === carro.tecnico && melhorSel.data === hoje && carro.sinal !== "antigo") limites.extend(pos);
                 const ate = selecionado ? distancia(carro, selecionado) : null;
                 L.marker(pos, { icon: iconeCarro(carro, d.motivoFora(carro.tecnico)), zIndexOffset: carro.sinal === "recente" ? 2500 : 2000 })
                   .bindTooltip([
                     `<strong>${escapeHtml(carro.tecnico)}</strong> · ${escapeHtml(carro.veiculo)}`,
-                    carro.sinal === "recente" ? (carro.velocidade > 0 ? `Andando a ${carro.velocidade} km/h` : carro.ligado ? "Parado com o carro ligado" : "Parado") : "Sinal antigo, pode não estar mais aqui",
+                    carro.sinal === "recente" ? (carro.velocidade > 0 ? `Andando a ${carro.velocidade} km/h` : carro.ligado ? "Parado com o carro ligado" : "Parado") : carro.sinal === "parado" ? "Carro desligado, deve continuar aqui" : "Sinal antigo, pode não estar mais aqui",
                     `Última posição: ${escapeHtml(quandoFoi(carro.em))}`,
-                    ate === null ? "" : `A ${ate.toFixed(1).replace(".", ",")} km da casa em linha reta`,
+                    ate === null ? "" : `A ${emKm(ate)} da casa em linha reta`,
                   ].filter(Boolean).join("<br>")).addTo(layer);
               }
               return limites;
@@ -172,10 +193,10 @@ export default function Visitas() {
   );
 }
 
-function CartaoChamado({ c, r, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: Chamado; r?: Resultado; hoje: string; ativo: boolean; copiado: boolean; aoFocar: () => void; aoCopiar: (o: Opcao) => void }) {
+function CartaoChamado({ c, r, perto, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: Chamado; r?: Resultado; perto: CarroPerto | null; hoje: string; ativo: boolean; copiado: boolean; aoFocar: () => void; aoCopiar: (o: Opcao) => void }) {
   const [melhor, ...outras] = r?.tipo === "sugestao" ? r.opcoes : [];
   return (
-    <article className={`panel visita${ativo ? " is-ativa" : ""}`}>
+    <article id={`visita-${c.id}`} className={`panel visita${ativo ? " is-ativa" : ""}`}>
       <button type="button" className="visita-topo" aria-pressed={ativo} onClick={aoFocar} title="Mostrar a casa no mapa">
         <span className="visita-quem">
           <strong>{c.cliente || "Cliente sem nome"}</strong>
@@ -206,6 +227,9 @@ function CartaoChamado({ c, r, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: C
                 : <><CalendarCheck size={15} /> Nenhum técnico livre nos próximos 3 dias de trabalho.</>}
         </p>
       )}
+      {perto ? (
+        <p className="visita-perto"><Car size={14} /> <span>Mais perto agora: <b>{perto.tecnico}</b>, a {emKm(perto.km)} · {perto.situacao}{perto.paradoDesde ? ` · carro parado, último sinal às ${perto.paradoDesde}` : ""}</span></p>
+      ) : null}
     </article>
   );
 }

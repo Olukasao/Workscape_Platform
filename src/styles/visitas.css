@@ -5,7 +5,7 @@
 .visitas-lista { display: grid; gap: 10px; min-width: 0; }
 .visitas-mapa { position: sticky; top: 12px; height: calc(var(--workspace-viewport-height, 100dvh) - 150px); min-height: 380px; }
 .visita { padding: 0; overflow: hidden; }
-.visita.is-ativa { border-color: var(--info); }
+.visita.is-ativa { border-color: var(--info); box-shadow: 0 0 0 2px var(--info); }
 .visita-topo { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .visita-topo:focus-visible { outline: 2px solid var(--info); outline-offset: -2px; }
 .visita-quem { display: grid; gap: 3px; min-width: 0; }
@@ -27,8 +27,18 @@
 .carro-pin b { position: absolute; top: 33px; left: 50%; padding: 2px 6px; border-radius: 6px; background: #64748b; color: #fff; font: 700 10.5px/1.2 var(--font-body); white-space: nowrap; transform: translateX(-50%); }
 .carro-pin.is-recente i { background: #0e7a4b; }
 .carro-pin.is-recente b { background: #0b5f3a; }
+/* Desligado: o rastreador quase não envia, mas o carro segue no lugar. */
+.carro-pin.is-parado i { background: #2563a8; }
+.carro-pin.is-parado b { background: #1d4e86; }
 /* Radar: ondas saindo do carro enquanto o rastreador está respondendo. */
 .carro-pin.is-recente::before, .carro-pin.is-recente::after { content: ""; position: absolute; inset: 2px; border: 2px solid #17b26a; border-radius: 50%; animation: carro-radar 2.4s ease-out infinite; pointer-events: none; }
 .carro-pin.is-recente::after { animation-delay: 1.2s; }
 @keyframes carro-radar { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .carro-pin::before, .carro-pin::after { animation: none !important; opacity: 0.5; transform: scale(1.3); } }
+.visita-perto { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-xs); }
+.visita-perto svg { flex: none; margin-top: 1px; }
+.visita-perto b { color: var(--ink); }
+.visitas-atrasos { margin-bottom: 12px; padding: 12px 14px; border-color: var(--warn); font-size: var(--fs-sm); }
+.visitas-atrasos > strong { display: flex; align-items: center; gap: 6px; }
+.visitas-atrasos ul { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.visitas-atrasos small { color: var(--ink-3); }

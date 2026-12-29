@@ -6,8 +6,10 @@ export interface VisitaMarcada extends Ponto { id: string; contratoId?: string; 
 export interface TecnicoDia extends Ponto {
   id: string;
   ausente: boolean;
-  /** Posição do rastreador recente o bastante para servir de ponto de partida. */
+  /** Posição do rastreador que serve de ponto de partida: sinal recente, ou carro desligado com a última posição de hoje. */
   posicaoAtual: boolean;
+  /** Carro desligado: hora do último sinal ("08:03"). O rastreador quase não envia com o carro desligado. */
+  paradoDesde?: string;
   /** Turno da semana, em minutos do dia; null = sem turno cadastrado. */
   turno: { inicio: number; fim: number } | null;
   almoco?: { inicio: number; fim: number } | null;
@@ -102,7 +104,7 @@ function melhorHorario(casa: Ponto, t: TecnicoDia, dia: DiaAgenda, blocos: Bloco
     const motivos: string[] = [];
     const perto = dAntes !== null && (dDepois === null || dAntes <= dDepois);
     const distanciaKm = perto ? dAntes : dDepois;
-    if (distanciaKm !== null) motivos.push(perto && !antes ? `Técnico está a ${km(distanciaKm)} agora` : `A ${km(distanciaKm)} ${(perto ? antes : depois)!.rotulo}`);
+    if (distanciaKm !== null) motivos.push(perto && !antes ? (t.paradoDesde ? `Carro parado a ${km(distanciaKm)}, último sinal às ${t.paradoDesde}` : `Técnico está a ${km(distanciaKm)} agora`) : `A ${km(distanciaKm)} ${(perto ? antes : depois)!.rotulo}`);
     else motivos.push(paradas.length ? "Visitas vizinhas sem localização" : "Dia livre, ponto de partida não conhecido");
     motivos.push(depois ? `Termina antes ${depois.rotulo}` : antes ? `Livre depois ${antes.rotulo}` : "Sem outra visita marcada");
     if (!t.turno) motivos.push("Turno não cadastrado, usei 08:00 às 17:50");
@@ -153,4 +155,46 @@ export function sugerirVisitas(o: { chamados: ChamadoAberto[]; dias: DiaAgenda[]
     resposta.set(c.id, { tipo: "sugestao", opcoes: opcoes.map(({ custo: _c, ...op }) => op) });
   }
   return resposta;
+}
+
+const abertasDe = (t: TecnicoDia, visitas: VisitaMarcada[]) =>
+  visitas.filter((v) => v.tecnico === t.id && !encerrada(v)).flatMap((v) => { const m = minutos(v.hora); return m === null ? [] : [{ v, inicio: m }]; }).sort((a, b) => a.inicio - b.inicio);
+
+export interface CarroPerto { tecnico: string; km: number; paradoDesde?: string; situacao: string }
+/** Técnico com carro mais próximo da casa neste momento, mesmo ocupado. */
+export function maisPertoAgora(casa: Ponto, dia: DiaAgenda, agora: number): CarroPerto | null {
+  let melhor: { t: TecnicoDia; km: number } | null = null;
+  for (const t of dia.tecnicos) {
+    const d = t.ausente || !t.posicaoAtual ? null : distancia(t, casa);
+    if (d !== null && (!melhor || d < melhor.km)) melhor = { t, km: d };
+  }
+  if (!melhor) return null;
+  const abertas = abertasDe(melhor.t, dia.visitas);
+  const fazendo = abertas.find((x) => emExecucao(x.v)), proxima = abertas.find((x) => x.inicio >= agora), aberta = abertas.at(-1);
+  const situacao = fazendo ? `em atendimento, visita das ${horario(fazendo.inicio)}`
+    : proxima ? `próxima visita às ${horario(proxima.inicio)}`
+      : aberta ? `visita das ${horario(aberta.inicio)} ainda aberta` : "sem visita aberta hoje";
+  return { tecnico: melhor.t.id, km: melhor.km, paradoDesde: melhor.t.paradoDesde, situacao };
+}
+
+export interface Atraso { tecnico: string; visita: VisitaMarcada; hora: string; km: number; chegada: string; atrasoMin: number; paradoDesde?: string; terminando?: string }
+const TOLERANCIA_ATRASO = 10;
+const NA_CASA_KM = 0.3;
+/**
+ * Quem não chega a tempo na próxima visita de hoje, saindo agora de onde o carro está. Se há visita em execução, conta a saída pelo fim previsto dela.
+ * Visita cujo horário já passou por inteiro é ignorada: quase sempre foi feita e ainda não foi encerrada.
+ */
+export function riscosDeAtraso(dia: DiaAgenda, agora: number): Atraso[] {
+  return dia.tecnicos.flatMap((t): Atraso[] => {
+    if (t.ausente || !t.posicaoAtual) return [];
+    const abertas = abertasDe(t, dia.visitas);
+    const fazendo = abertas.find((x) => emExecucao(x.v));
+    const proxima = abertas.find((x) => !emExecucao(x.v) && x.inicio + duracaoDe(x.v) > agora);
+    const d = proxima ? distancia(t, proxima.v) : null;
+    if (!proxima || d === null || d <= NA_CASA_KM) return [];
+    const saida = fazendo ? Math.max(agora, fazendo.inicio + duracaoDe(fazendo.v)) : agora;
+    const chegada = saida + viagem(d)!, atrasoMin = chegada - proxima.inicio;
+    if (atrasoMin <= TOLERANCIA_ATRASO) return [];
+    return [{ tecnico: t.id, visita: proxima.v, hora: horario(proxima.inicio), km: d, chegada: horario(chegada), atrasoMin, paradoDesde: t.paradoDesde, terminando: fazendo && horario(fazendo.inicio) }];
+  }).sort((a, b) => b.atrasoMin - a.atrasoMin);
 }

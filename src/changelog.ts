@@ -10,6 +10,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.100",
+    data: "2026-12-29",
+    itens: [
+      "Sugestão de visitas: cada chamado mostra qual técnico com carro está mais perto da casa agora, mesmo ocupado.",
+      "Sugestão de visitas: avisa quando o técnico está longe demais para chegar à próxima visita no horário.",
+      "Sugestão de visitas: carro desligado também conta, pela última posição do dia.",
+      "Sugestão de visitas: clicar na casa no mapa leva ao chamado na lista, com o nome do cliente e a sugestão.",
+    ],
+  },
+  {
     versao: "0.7.99",
     data: "2026-12-29",
     itens: ["Sugestão de visitas: o mapa mostra os técnicos que estão com carro, com a posição do rastreador ao vivo.", "Sugestão de visitas: dá para ordenar por mais tempo pendente ou mais recentes."],

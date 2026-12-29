@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { compararOrdem, distancia, horario, minutos, sugerirVisitas, type DiaAgenda, type Resultado, type TecnicoDia, type VisitaMarcada } from "../src/modules/visitas/sugestao";
+import { compararOrdem, distancia, horario, maisPertoAgora, minutos, riscosDeAtraso, sugerirVisitas, type DiaAgenda, type Resultado, type TecnicoDia, type VisitaMarcada } from "../src/modules/visitas/sugestao";
 
 const H = "2026-12-29", A = "2026-12-30";
 const p = (lat: number, lng = -46.73) => ({ latitude: lat, longitude: lng });
@@ -9,7 +9,7 @@ const rodar = (dias: DiaAgenda[], chamados = [{ id: "c", contrato: "1", minutosA
 const op = (r?: Resultado) => { if (r?.tipo !== "sugestao") throw new Error(`veio ${r?.tipo}`); return r.opcoes; };
 
 vi.hoisted(() => { const s = { getItem: () => null, setItem: () => {}, removeItem: () => {} }; Object.assign(globalThis, { sessionStorage: globalThis.sessionStorage ?? s, localStorage: globalThis.localStorage ?? s, window: globalThis.window ?? globalThis }); });
-import { diasDeTrabalho, montarCarros, situacaoFolga } from "../src/modules/visitas/dados";
+import { diasDeTrabalho, leituraEmDia, montarCarros, montarDia, situacaoFolga, situacaoSinal } from "../src/modules/visitas/dados";
 
 describe("sugestão de visitas", () => {
   it("horas e distância", () => {
@@ -77,6 +77,35 @@ describe("sugestão de visitas", () => {
     const r = montarCarros({ tecnicos: [t("A", "atual"), t("B", "desatualizada"), t("C", "atual", { veiculo: null }), t("D", "atual", { latitude: null }), t("E", "sem_gps", { fonteLocalizacao: "pop_base" })] });
     expect(r.map((c) => [c.tecnico, c.sinal, c.velocidade])).toEqual([["A", "recente", 32], ["B", "antigo", 32]]);
     expect(montarCarros(undefined)).toEqual([]);
+  });
+  it("carro desligado vale pela última posição de hoje; ligado, de ontem ou com a leitura parada, não", () => {
+    const t = (iso: string, ignicao: boolean | null = false) => ({ statusPosicaoGps: "desatualizada", ultimaAtualizacaoLocalizacao: iso, veiculo: { ignicao } });
+    expect(situacaoSinal(t(`${H}T11:03:09Z`), H, true)).toEqual({ sinal: "parado", desde: "08:03" });
+    expect(situacaoSinal(t(`${H}T01:20:57Z`), H, true).sinal).toBe("antigo"); // 22:20 do dia anterior
+    expect(situacaoSinal(t(`${H}T11:03:09Z`, true), H, true).sinal).toBe("antigo");
+    expect(situacaoSinal(t(`${H}T11:03:09Z`, null), H, true).sinal).toBe("antigo");
+    expect(situacaoSinal(t(`${H}T11:03:09Z`), H, false).sinal).toBe("antigo");
+    const base = Date.parse(`${H}T11:30:00Z`), lido = { sincronizadoEm: `${H}T11:29:00Z`, fontes: [{ erro: null }] };
+    expect([leituraEmDia(lido, base), leituraEmDia(lido, base + 3600e3), leituraEmDia({ ...lido, fontes: [{ erro: "x" }] }, base), leituraEmDia(undefined, base)]).toEqual([true, false, false, false]);
+    const rota = { tecnicos: [{ id: "A", fonteLocalizacao: "gps_rastreame", ...p(-23.301), ...t(`${H}T11:03:09Z`) }] };
+    const dia = montarDia(H, rota, new Set(["A"]), {}, {}, [], H, false, true);
+    expect(op(rodar([dia]).get("c"))[0].motivos[0]).toContain("último sinal às 08:03");
+  });
+  it("mais perto agora inclui ocupado, mas não ausente nem sem posição", () => {
+    const g = (id: string, lat: number, x: Partial<TecnicoDia> = {}) => tec(id, { posicaoAtual: true, ...p(lat), ...x });
+    const dia = { data: H, tecnicos: [g("Ausente", -23.3, { ausente: true }), g("SemSinal", -23.3, { posicaoAtual: false }), g("Ocupado", -23.301), g("Livre", -23.35)], visitas: [os("Ocupado", "08:00", -23.301, { status: "Em execução" })] };
+    expect(maisPertoAgora(p(-23.3), dia, 540)).toMatchObject({ tecnico: "Ocupado", situacao: "em atendimento, visita das 08:00" });
+    expect(maisPertoAgora(p(-23.3), { ...dia, tecnicos: [] }, 540)).toBeNull();
+  });
+  it("risco de atraso só para quem não chega à próxima visita", () => {
+    const risco = (visitas: VisitaMarcada[], agora = 540, x: Partial<TecnicoDia> = {}) => riscosDeAtraso({ data: H, tecnicos: [tec("A", { posicaoAtual: true, ...p(-23.3), ...x })], visitas }, agora);
+    expect(risco([os("A", "09:15", -23.4)])[0]).toMatchObject({ tecnico: "A", hora: "09:15", chegada: "09:36", atrasoMin: 21 });
+    expect(risco([os("A", "11:00", -23.4)])).toEqual([]); // dá tempo
+    expect(risco([os("A", "08:30", -23.301)])).toEqual([]); // já está na casa
+    expect(risco([os("A", "07:00", -23.4)])).toEqual([]); // horário já passou por inteiro
+    expect(risco([os("A", "09:15", -23.4, { status: "Encerrada" })])).toEqual([]);
+    expect(risco([os("A", "09:15", -23.4)], 540, { posicaoAtual: false })).toEqual([]);
+    expect(risco([os("A", "08:30", -23.3, { status: "Em execução" }), os("A", "09:30", -23.4)])[0]).toMatchObject({ terminando: "08:30", chegada: "10:06" });
   });
   it("ordena por mais tempo pendente ou mais recentes, sem data no fim", () => {
     const l = [{ id: "s", minutosAberto: null }, { id: "novo", minutosAberto: 5 }, { id: "velho", minutosAberto: 900 }, { id: "meio", minutosAberto: 60 }];
