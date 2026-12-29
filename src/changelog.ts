@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.104",
+    data: "2026-12-29",
+    itens: [
+      "Sugestão de visitas: agora usa os chamados de Offline e Atenuação do SGP, no lugar de Suporte Técnico e N2.",
+      "Sugestão de visitas: o cartão avisa quando o chamado já teve uma visita encerrada.",
+    ],
+  },
+  {
     versao: "0.7.103",
     data: "2026-12-29",
     itens: [

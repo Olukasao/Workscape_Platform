@@ -11,8 +11,18 @@ export interface Chamado {
   minutosAberto?: number | null; tempoAbertoLabel?: string; prioridadeAntiga?: boolean; tecnicoResponsavelNome?: string | null; telefone?: string | null;
   endereco: { bairro?: string; cidade?: string; enderecoCompleto?: string };
   latitude: number | null; longitude: number | null; fonteLocalizacao?: string;
+  visitaSgp?: VisitaSgp | null;
 }
-interface SemLocal { id: string; numero?: string; cliente?: string; contrato?: string | null; fila: string; motivo?: string; enderecoCompleto?: string }
+/** Ordem de serviço do chamado no SGP: a aberta ou, sem nenhuma, a última encerrada. */
+export interface VisitaSgp { aberta: boolean; data: string | null; tecnico: string | null }
+/** Texto do cartão. O chamado pode continuar aberto depois da visita encerrada: avisar evita mandar outro técnico à toa. Puro. */
+export function textoVisitaSgp(v: VisitaSgp | null | undefined): string {
+  if (!v) return "";
+  const dia = v.data?.split("-").reverse().slice(0, 2).join("/");
+  const resto = `${dia ? ` ${v.aberta ? "para" : "em"} ${dia}` : ""}${v.tecnico ? `, com ${v.tecnico}` : ""}`;
+  return v.aberta ? `Ordem de serviço aberta no SGP${resto}` : `Já teve visita encerrada${resto}. Confira se ainda precisa de outra.`;
+}
+interface SemLocal { id: string; numero?: string; cliente?: string; contrato?: string | null; fila: string; motivo?: string; enderecoCompleto?: string; visitaSgp?: VisitaSgp | null }
 interface Mapa { geradoEm?: string; chamados: Chamado[]; naoLocalizados: SemLocal[] }
 
 /** Hoje e os próximos dias de trabalho (sem domingo nem feriado nacional). */
@@ -92,8 +102,8 @@ export function useDadosVisitas(incluirFolga: boolean, rastreadorEmDia: boolean)
   const ligado = !!useServers((s) => s.config.agenda);
   const hoje = today(), dias = diasDeTrabalho(hoje);
   const get = async (caminho: string, params?: object) => (await clients.agenda.get(caminho, { params, timeout: 90000 })).data;
-  // Mesma chave da aba Mapa de Chamados: as duas telas dividem a consulta.
-  const mapa = useQuery<Mapa>({ queryKey: ["agenda", "mapa-chamados"], enabled: ligado, refetchInterval: 60_000, queryFn: () => get("/agenda-tecnicos/mapa-chamados") });
+  // Offline e Atenuação: chamados de campo do SGP. O Mapa de Chamados da Agenda segue com as filas de suporte.
+  const mapa = useQuery<Mapa>({ queryKey: ["agenda", "mapa-chamados", "campo"], enabled: ligado, refetchInterval: 60_000, queryFn: () => get("/agenda-tecnicos/mapa-chamados", { grupo: "campo" }) });
   const cadastro = useQuery<Set<string>>({
     queryKey: ["agenda", "visitas", "cadastro"], enabled: ligado, staleTime: 10 * 60_000,
     // "Noc" é uma coluna da agenda, não uma pessoa que vai à rua.

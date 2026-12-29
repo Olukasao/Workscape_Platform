@@ -6,7 +6,7 @@ import { errorMessage } from "../services/api";
 import { Button } from "../components/ui/button";
 import { Badge, EmptyState, PageHeader, Segmented, Skeleton } from "../components/ui/primitives";
 import { LeafletMap, escapeHtml, pin } from "./agenda/LeafletMap";
-import { useCarros, useDadosVisitas, type Chamado } from "./visitas/dados";
+import { textoVisitaSgp, useCarros, useDadosVisitas, type Chamado } from "./visitas/dados";
 import { compararOrdem, distancia, horario, maisPertoAgora, riscosDeAtraso, sugerirVisitas, type CarroPerto, type Opcao, type Ordem, type Resultado } from "./visitas/sugestao";
 import { decidirAtendimento, problemaNaRede, resumirOnu, textosOnu, type Atendimento, type Decisao, type Onu, type ProblemaRede } from "./visitas/atendimento";
 import { useEstabilidades, useIncidentesRede, useQuedasMassa, useSituacaoZabbix } from "../services/redeOlt";
@@ -29,20 +29,21 @@ const iconeCarro = (c: { tecnico: string; sinal: string }, fora: string) => L.di
   iconSize: [34, 34], iconAnchor: [17, 17],
 });
 const emKm = (n: number) => `${n.toFixed(1).replace(".", ",")} km`;
+const FILAS = ["Offline", "Atenuação"];
 const CHAVE_ESCOLHAS = "workspace:visitas:atendimento";
 const lerEscolhas = (): Record<string, Atendimento> => { try { return JSON.parse(localStorage.getItem(CHAVE_ESCOLHAS) || "{}") || {}; } catch { return {}; } };
 /** Situação da ONU no cartão: undefined = ainda lendo, null = contrato não está na OLT Cloud, "erro" = não deu para consultar. */
 type OnuCartao = Onu | null | undefined | "erro";
 const temLocal = (c: Chamado): c is Chamado & { latitude: number; longitude: number } => !!c.latitude && !!c.longitude;
 
-/** Lê os chamados de suporte abertos no SGP, localiza a casa e orienta técnico e horário. Não grava nada no SGP. */
+/** Lê os chamados de Offline e Atenuação abertos no SGP, localiza a casa e orienta técnico e horário. Não grava nada no SGP. */
 export default function Visitas() {
   const [incluirFolga, setIncluirFolga] = useState(false);
   const { carros, falhou: semRastreador, emDia } = useCarros();
   const d = useDadosVisitas(incluirFolga, emDia);
   const [verCarros, setVerCarros] = useState(true);
   const recentes = carros.filter((c) => c.sinal === "recente").length, parados = carros.filter((c) => c.sinal === "parado").length;
-  const [fila, setFila] = useState<"suporte" | "ST" | "N1" | "N2" | "todos">("suporte");
+  const [fila, setFila] = useState<"todos" | "Offline" | "Atenuação">("todos");
   const [ordem, setOrdem] = useState<Ordem>(() => { try { return localStorage.getItem("workspace:visitas:ordem") === "recentes" ? "recentes" : "antigos"; } catch { return "antigos"; } });
   const mudarOrdem = (o: Ordem) => { setOrdem(o); try { localStorage.setItem("workspace:visitas:ordem", o); } catch { /* vale só nesta sessão */ } };
   const [duracao, setDuracao] = useState(60);
@@ -57,7 +58,7 @@ export default function Visitas() {
     ...(d.mapa?.chamados || []),
     ...(d.mapa?.naoLocalizados || []).map((c) => ({ ...c, endereco: { enderecoCompleto: c.enderecoCompleto }, latitude: null, longitude: null })),
   ], [d.mapa]);
-  const daFila = useMemo(() => abertos.filter((c) => fila === "todos" || c.fila === fila || (fila === "suporte" && c.fila !== "N1")), [abertos, fila]);
+  const daFila = useMemo(() => abertos.filter((c) => fila === "todos" ? FILAS.includes(c.fila) : c.fila === fila), [abertos, fila]);
   const leituras = useEstabilidades(useMemo(() => daFila.map((c) => String(c.contrato || "")), [daFila]));
   const onuDe = (c: Chamado): OnuCartao => {
     const q = leituras.get(String(c.contrato || ""));
@@ -120,9 +121,9 @@ export default function Visitas() {
   if (!d.ligado) return <div className="page"><EmptyState icon={RouteIcon} title="Conecte sua agenda">Configure a URL do serviço em Configurações.</EmptyState></div>;
   return (
     <div className="page visitas">
-      <PageHeader icon={RouteIcon} title="Sugestão de visitas" description="Chamados de suporte abertos no SGP, com o técnico e o horário que dão menos deslocamento." />
+      <PageHeader icon={RouteIcon} title="Sugestão de visitas" description="Chamados de Offline e Atenuação abertos no SGP, com o técnico e o horário que dão menos deslocamento." />
       <div className="panel visitas-filtros">
-        <Segmented label="Fila" value={fila} options={[["suporte", "Suporte e N2"], ["ST", "Só Suporte Técnico"], ["N2", "Só N2"], ["N1", "Só N1"], ["todos", "Todos"]]} onChange={setFila} />
+        <Segmented label="Fila" value={fila} options={[["todos", "Offline e Atenuação"], ["Offline", "Só Offline"], ["Atenuação", "Só Atenuação"]]} onChange={setFila} />
         <Segmented label="Atendimento" value={grupo} options={[["visita", `Visita (${daFila.length - contar("telefone") - contar("rede")})`], ["telefone", `Por telefone (${contar("telefone")})`], ...(contar("rede") || grupo === "rede" ? [["rede", `Problema na rede (${contar("rede")})`] as const] : []), ["todos", "Tudo"]]} onChange={(g) => { setGrupo(g); setFoco(null); }} />
         <label className="visitas-duracao">Ordem
           <select value={ordem} onChange={(e) => mudarOrdem(e.target.value as Ordem)}>
@@ -187,7 +188,7 @@ export default function Visitas() {
                 const pos: L.LatLngExpression = [c.latitude, c.longitude];
                 const r = resultados.get(c.id);
                 if (r?.tipo !== "longe" || foco) limites.extend(pos);
-                L.marker(pos, { icon: pin(r?.tipo === "agendado" ? "#17b26a" : "#2f6bff", foco ? "Casa" : c.fila, foco ? 40 : 22), zIndexOffset: foco ? 3000 : 0 })
+                L.marker(pos, { icon: pin(r?.tipo === "agendado" ? "#17b26a" : "#2f6bff", foco ? "Casa" : c.fila === "Offline" ? "O" : "A", foco ? 40 : 22), zIndexOffset: foco ? 3000 : 0 })
                   .bindTooltip(`${escapeHtml(c.cliente)}<br>${escapeHtml(c.endereco.enderecoCompleto)}`)
                   .on("click", () => escolherNoMapa(c.id)).addTo(layer);
               }
@@ -248,6 +249,7 @@ function CartaoChamado({ c, r, perto, onu, rede, decisao, aoEscolher, hoje, ativ
           <Badge tone={onu.quedas24h >= 3 || onu.quedas7d >= 5 ? "crit" : onu.quedas7d ? "warn" : "neutral"}>{o.quedas}</Badge>
         </> : <small>{onu === undefined ? "Lendo a conexão do cliente..." : onu === "erro" ? "Não foi possível ler a conexão agora" : "Contrato sem ONU na OLT Cloud"}</small>}
       </p>
+      {c.visitaSgp && r?.tipo !== "agendado" ? <p className="visita-onu visita-pon"><CalendarCheck size={14} /> <small>{textoVisitaSgp(c.visitaSgp)}</small></p> : null}
       {rede?.tipo === "erros" ? <p className="visita-onu visita-pon"><RadioTower size={14} /> <small>{rede.texto}</small></p> : null}
       {r?.tipo === "rede" ? (
         <div className="visita-sugestao">

@@ -9,7 +9,7 @@ const rodar = (dias: DiaAgenda[], chamados = [{ id: "c", contrato: "1", minutosA
 const op = (r?: Resultado) => { if (r?.tipo !== "sugestao") throw new Error(`veio ${r?.tipo}`); return r.opcoes; };
 
 vi.hoisted(() => { const s = { getItem: () => null, setItem: () => {}, removeItem: () => {} }; Object.assign(globalThis, { sessionStorage: globalThis.sessionStorage ?? s, localStorage: globalThis.localStorage ?? s, window: globalThis.window ?? globalThis }); });
-import { diasDeTrabalho, leituraEmDia, montarCarros, montarDia, situacaoFolga, situacaoSinal } from "../src/modules/visitas/dados";
+import { diasDeTrabalho, leituraEmDia, montarCarros, montarDia, situacaoFolga, situacaoSinal, textoVisitaSgp } from "../src/modules/visitas/dados";
 
 describe("sugestão de visitas", () => {
   it("horas e distância", () => {
@@ -120,5 +120,18 @@ describe("sugestão de visitas", () => {
     const l = [{ id: "s", minutosAberto: null }, { id: "novo", minutosAberto: 5 }, { id: "velho", minutosAberto: 900 }, { id: "meio", minutosAberto: 60 }];
     expect([...l].sort(compararOrdem("antigos")).map((c) => c.id)).toEqual(["velho", "meio", "novo", "s"]);
     expect([...l].sort(compararOrdem("recentes")).map((c) => c.id)).toEqual(["novo", "meio", "velho", "s"]);
+  });
+});
+
+describe("ordem de serviço do chamado", () => {
+  it("quem já teve visita encerrada escolhe horário depois, mesmo sendo mais antigo", () => {
+    const chamados = [{ id: "visitado", contrato: "1", minutosAberto: 900, visitaSgp: { aberta: false }, ...p(-23.3) }, { id: "sem", contrato: "2", minutosAberto: 5, ...p(-23.3) }];
+    const r = sugerirVisitas({ chamados, dias: [{ data: H, tecnicos: [tec("A")], visitas: [] }], hoje: H, agora: 540, duracao: 60 });
+    expect(op(r.get("sem"))[0].inicio).toBeLessThan(op(r.get("visitado"))[0].inicio);
+  });
+  it("avisa visita aberta e visita já encerrada", () => {
+    expect(textoVisitaSgp({ aberta: true, data: "2026-12-29", tecnico: "Enio" })).toBe("Ordem de serviço aberta no SGP para 29/12, com Enio");
+    expect(textoVisitaSgp({ aberta: false, data: "2026-12-28", tecnico: null })).toBe("Já teve visita encerrada em 28/12. Confira se ainda precisa de outra.");
+    expect(textoVisitaSgp(null)).toBe("");
   });
 });
