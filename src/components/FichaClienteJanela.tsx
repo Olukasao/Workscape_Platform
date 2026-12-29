@@ -1,3 +1,4 @@
+import { copiarTexto } from "../services/copiar";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { isAxiosError } from "axios";
 import { AlertTriangle, CalendarClock, Check, ChevronDown, Contact, Copy, ExternalLink, Link2, ListChecks, Mail, MapPin, Phone, PhoneCall, PhoneIncoming, PhoneOff, Repeat, Router as RouterIcon, Search, Star, StickyNote, UserRound, Wallet, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
@@ -47,11 +48,12 @@ const qualidadeSinal = (dbm: number) => (dbm >= -25 ? "boa" : dbm >= -28 ? "medi
 const tempoMedio = (d: number) => (d < 1 ? "menos de 1 dia" : `${String(d).replace(".", ",")} ${d === 1 ? "dia" : "dias"}`);
 
 function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
-  const [ok, setOk] = useState(false);
+  const [ok, setOk] = useState<boolean | null>(null);
+  const aviso = ok ? "Copiado" : ok === false ? "Não foi possível copiar" : `Copiar ${rotulo}`;
   return (
-    <button type="button" className="fc-copiar" aria-label={`Copiar ${rotulo}`} title={ok ? "Copiado" : `Copiar ${rotulo}`}
-      onClick={() => { void navigator.clipboard?.writeText(texto).then(() => { setOk(true); window.setTimeout(() => setOk(false), 1400); }).catch(() => {}); }}>
-      {ok ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+    <button type="button" className="fc-copiar" aria-label={aviso} title={aviso}
+      onClick={() => { void copiarTexto(texto).then((deu) => { setOk(deu); window.setTimeout(() => setOk(null), 1800); }); }}>
+      {ok ? <Check size={13} aria-hidden="true" /> : ok === false ? <X size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
     </button>
   );
 }

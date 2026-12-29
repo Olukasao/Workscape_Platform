@@ -32,6 +32,7 @@ import {
   validateConfig,
   resolveRequest,
   isAppSender,
+  podeCopiar,
   conversationTarget,
   type ServerConfig,
 } from "./policy";
@@ -112,14 +113,14 @@ const DETACHED_CHANNELS: Record<DetachedKind, Set<string>> = {
   resumo: new Set([...BASE_CHANNELS, "dashboard:refresh", "external:open"]),
   terminal: new Set([...BASE_CHANNELS, "clipboard:write-text", "terminal:listar", "terminal:importar-locais", "terminal:salvar", "terminal:excluir", "terminal:esquecer-chave", "terminal:conectar", "terminal:entrada", "terminal:tamanho", "terminal:anti-idle", "terminal:fechar"]),
   // O telefone destacado só mostra e comanda a sessão que vive no processo principal (nunca a desliga).
-  telefone: new Set([...BASE_CHANNELS, "phone:state", "phone:connect", "phone:call", "phone:answer", "phone:reject", "phone:hangup", "phone:mute", "phone:hold", "phone:dtmf", "phone:transfer", "phone:dnd", "phone:devices", "phone:set-devices"]),
+  telefone: new Set([...BASE_CHANNELS, "clipboard:write-text", "phone:state", "phone:connect", "phone:call", "phone:answer", "phone:reject", "phone:hangup", "phone:mute", "phone:hold", "phone:dtmf", "phone:transfer", "phone:dnd", "phone:devices", "phone:set-devices"]),
 };
 function trusted(e: IpcMainInvokeEvent, channel: string) {
-  // Janela da ficha do cliente: só lê configuração/sessão, consulta a API e pede para fechar.
+  // Janela da ficha do cliente: só lê configuração/sessão, consulta a API, copia texto e pede para fechar.
   if (
     e.sender === fichaContents() &&
     e.senderFrame === e.sender.mainFrame &&
-    (BASE_CHANNELS.includes(channel) || channel === "ficha:fechar") &&
+    (BASE_CHANNELS.includes(channel) || channel === "ficha:fechar" || channel === "clipboard:write-text") &&
     isAppSender(e.senderFrame?.url || "", dev)
   )
     return;
@@ -234,11 +235,13 @@ async function bootstrap() {
   session.defaultSession.setPermissionRequestHandler((web, permission, callback, details) =>
     callback(
       permission === "notifications" ||
+        podeCopiar(permission, details.requestingUrl, details.isMainFrame, dev) ||
         (permission === "media" && microfoneDoApp(web.getURL(), (details as { mediaTypes?: string[] }).mediaTypes)),
     ),
   );
   session.defaultSession.setPermissionCheckHandler((web, permission, _origin, details) =>
     permission === "notifications" ||
+    podeCopiar(permission, details.requestingUrl || web?.getURL() || "", details.isMainFrame, dev) ||
     (permission === "media" && microfoneDoApp(web?.getURL() || details.requestingUrl || "", (details as { mediaType?: string }).mediaType ? [(details as { mediaType?: string }).mediaType as string] : undefined)),
   );
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -1048,9 +1051,9 @@ async function bootstrap() {
     if (nativeImage.createFromBuffer(png).isEmpty()) throw new Error("Não foi possível ler a imagem.");
     await clipboard.write([new ClipboardItem({ "image/png": new Blob([png], { type: "image/png" }) })]);
   });
-  handle("clipboard:write-text", (payload) => {
+  handle("clipboard:write-text", async (payload) => {
     const text = z.string().min(1).max(1_000_000).parse(payload);
-    clipboard.writeText(text);
+    await clipboard.writeText(text);
     return true;
   });
   // Selo de "não lidas" no canto do ícone da barra de tarefas: bolinha vermelha com borda branca.

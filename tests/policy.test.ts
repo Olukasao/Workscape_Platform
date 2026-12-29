@@ -4,6 +4,7 @@ import {
   validateConfig,
   resolveRequest,
   isAppSender,
+  podeCopiar,
   conversationTarget,
 } from "../electron/policy";
 const config = {
@@ -12,6 +13,13 @@ const config = {
   agenda: "https://agenda.example.org",
 };
 describe("fronteira Electron", () => {
+  it("libera só escrever na área de transferência, e só nas telas do app", () => {
+    const tela = "app://workspace/index.html#/ficha";
+    expect(podeCopiar("clipboard-sanitized-write", tela, true)).toBe(true);
+    expect(podeCopiar("clipboard-read", tela, true)).toBe(false);
+    expect(podeCopiar("clipboard-sanitized-write", tela, false)).toBe(false);
+    expect(podeCopiar("clipboard-sanitized-write", "http://192.168.1.133:8600/monitoramento/", true)).toBe(false);
+  });
   it("preenche o Chat Interno corporativo em instalações novas e configurações antigas vazias", () => {
     expect(defaultConfig.chat).toBe("http://192.168.1.133:8600");
     expect(validateConfig(defaultConfig).allowInsecureLan).toBe(false);

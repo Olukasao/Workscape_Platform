@@ -1,3 +1,4 @@
+import { copiarTexto } from "../services/copiar";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as TeclaEvento, type PointerEvent } from "react";
 import { UserSearch, BellOff, Copy, Delete, Grid3x3, Mic, MicOff, Pause, Phone, PhoneCall, PhoneForwarded, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing, Play, X, ExternalLink } from "lucide-react";
 import type { PhoneCall as Chamada } from "../../electron/phone";
@@ -45,10 +46,7 @@ function Recentes({ nomes, podeLigar, aoLigar }: { nomes: Map<string, string>; p
   const [aberta, setAberta] = useState<number | null>(null);
   const [copiado, setCopiado] = useState<number | null>(null);
   const copiar = async (id: number, numero: string) => {
-    let ok = false;
-    try { ok = (await window.desktop?.copyText?.(numero)) === true; } catch { /* tenta pelo navegador */ }
-    if (!ok) { try { await navigator.clipboard.writeText(numero); ok = true; } catch { /* sem área de transferência */ } }
-    if (ok) { setCopiado(id); window.setTimeout(() => setCopiado((v) => (v === id ? null : v)), 1800); }
+    if (await copiarTexto(numero)) { setCopiado(id); window.setTimeout(() => setCopiado((v) => (v === id ? null : v)), 1800); }
   };
   const icone = (c: ChamadaRecente) =>
     foiPerdida(c) ? <PhoneMissed size={16} aria-hidden="true" />

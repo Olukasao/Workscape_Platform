@@ -158,6 +158,9 @@ export function isAppSender(url: string, dev = false) {
     return false;
   }
 }
+/** Botões de copiar: só ESCREVER texto na área de transferência, e só nas telas do próprio app (nunca em quadros de fora). */
+export const podeCopiar = (permissao: string, url: string, quadroPrincipal: boolean, dev = false) =>
+  permissao === "clipboard-sanitized-write" && quadroPrincipal && isAppSender(url, dev);
 export function conversationTarget(target: string) {
   return (
     /^\/chat(?:\?(?:conversa|grupo)=\d+)?$/.test(target) ||
