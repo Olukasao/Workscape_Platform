@@ -3,7 +3,7 @@ import L from "leaflet";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronUp, MapPinned, X, Zap, Cable } from "lucide-react";
 import { LeafletMap, escapeHtml } from "../modules/agenda/LeafletMap";
-import { leituraQueda, useFocoMapaRede, useQuedasMassa, type QuedaMassa } from "../services/redeOlt";
+import { leituraQueda, useFocoMapaRede, useQuedasMassa, useRompimento, type QuedaMassa } from "../services/redeOlt";
 import "../styles/queda-massa.css";
 
 const COR = { energia: "#ffb020", loss: "#ff4d55" } as const;
@@ -47,6 +47,13 @@ export function MiniMapa({ q }: { q: QuedaMassa }) {
       }}
     />
   );
+}
+
+/** Por onde o técnico deve começar. Sem resposta útil, não ocupa espaço no aviso. */
+function ComecarPor({ olt, slotPon, desde: inicio }: { olt: string; slotPon: string; desde: string }) {
+  const leitura = useRompimento(olt, slotPon, inicio).data?.leitura;
+  if (!leitura || leitura.tipo === "sem_queda" || leitura.tipo === "inconclusivo") return null;
+  return <p className="qm-comecar"><strong>Por onde começar</strong> {leitura.texto}</p>;
 }
 
 /**
@@ -125,6 +132,7 @@ export default function QuedaMassaAviso({ ativo }: { ativo: boolean }) {
           {atual.pon ? <> · {atual.pon.olt} · PON {atual.pon.slotPon}</> : null}
           {atual.pico > atual.afetados ? <> · chegou a {atual.pico}</> : null}
         </p>
+        {atual.pon && atual.leitura !== "energia" ? <ComecarPor olt={atual.pon.olt} slotPon={atual.pon.slotPon} desde={atual.inicio} /> : null}
         {/* O mapa da agenda é absoluto: a altura fica na área em volta. */}
         {atual.pontos.length ? <div className="qm-mapa-area"><MiniMapa q={atual} /></div> : <p className="qm-detalhe">Sem localização cadastrada para mostrar no mapa.</p>}
         <p className="qm-site">Os clientes afetados já veem "instabilidade na sua região" na Central e no app.</p>

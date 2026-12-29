@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.109",
+    data: "2026-12-29",
+    itens: [
+      "Rede: nova aba \"Contratos sem ONU\", com a ONU que deve ser de cada cliente, para corrigir o cadastro na OLT Cloud. Dá para baixar em planilha.",
+      "Queda de fibra: o mapa mostra as caixas fora e as que seguem funcionando, e diz por onde o técnico deve começar.",
+    ],
+  },
+  {
     versao: "0.7.108",
     data: "2026-12-29",
     itens: [

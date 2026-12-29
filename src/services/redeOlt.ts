@@ -299,6 +299,22 @@ export async function carregarBairros(id: string) {
   return data;
 }
 
+// ---- onde deve estar o rompimento: caixas (CTO) de uma PON fora, parte fora e funcionando ----
+export interface CaixaPon { caixa: number; estado: "fora" | "parte" | "funcionando"; fora: number; semEnergia: number; online: number; local: string; distancia: number | null; pos: [number, number] | null; casas: number }
+export interface Rompimento {
+  configurada: boolean; encontrada?: boolean; lidoEm?: string;
+  caixas?: CaixaPon[]; semCaixa?: number; foraSemCaixa?: number;
+  leitura?: { tipo: string; texto: string; comecar?: number; entre?: [number, number] };
+}
+export function useRompimento(olt: string, slotPon: string, desde: string | null, habilitado = true) {
+  return useQuery({
+    queryKey: ["rede", "rompimento", olt, slotPon, desde],
+    enabled: habilitado && !!olt && /^\d+\/\d+$/.test(slotPon) && !!desde,
+    staleTime: 30000, refetchInterval: 60000, retry: 0,
+    queryFn: async () => (await clients.chat.get<Rompimento>("/integrations/olt/rompimento", { timeout: 60000, params: { olt, slotPon, desde } })).data,
+  });
+}
+
 // ---- ONUs instaladas esperando autorização na OLT ----
 export interface OnuNaoAutorizada { serie: string; modelo: string; olt: string; oltId: string; slot: string; pon: string; temCliente: boolean; vistoDesde: string }
 export interface NaoAutorizadasResposta { configurada: boolean; atualizadoEm?: string; total?: number; itens?: OnuNaoAutorizada[] }

@@ -18,8 +18,9 @@ import {
 import { Activity, ShieldAlert } from "lucide-react";
 import SaudeSinal from "./SaudeSinal";
 import MapaRede from "./MapaRede";
+import ContratosSemOnu from "./ContratosSemOnu";
 
-export type AbaRede = "incidentes" | "mapa" | "saude" | "sinal" | "instaveis" | "pons" | "autorizar";
+export type AbaRede = "incidentes" | "mapa" | "saude" | "sinal" | "instaveis" | "pons" | "autorizar" | "cadastro";
 export const ABAS_REDE: readonly (readonly [AbaRede, string])[] = [
   ["incidentes", "Incidentes"],
   ["mapa", "Mapa"],
@@ -28,6 +29,7 @@ export const ABAS_REDE: readonly (readonly [AbaRede, string])[] = [
   ["instaveis", "Quedas repetidas"],
   ["pons", "PONs problemáticas"],
   ["autorizar", "A autorizar"],
+  ["cadastro", "Contratos sem ONU"],
 ];
 
 const dbmTexto = (v: number | null) => (v === null ? "—" : `${v.toFixed(1).replace(".", ",")} dBm`);
@@ -306,5 +308,5 @@ function PainelAutorizar() {
 }
 
 export default function Analises({ aba }: { aba: Exclude<AbaRede, "incidentes"> }) {
-  return <div data-tour="rede-analise">{aba === "mapa" ? <MapaRede /> : aba === "saude" ? <SaudeSinal /> : aba === "sinal" ? <PainelSinal /> : aba === "instaveis" ? <PainelInstaveis /> : aba === "autorizar" ? <PainelAutorizar /> : <PainelPons />}</div>;
+  return <div data-tour="rede-analise">{aba === "mapa" ? <MapaRede /> : aba === "saude" ? <SaudeSinal /> : aba === "sinal" ? <PainelSinal /> : aba === "instaveis" ? <PainelInstaveis /> : aba === "autorizar" ? <PainelAutorizar /> : aba === "cadastro" ? <ContratosSemOnu /> : <PainelPons />}</div>;
 }

@@ -40,6 +40,8 @@
 .qm-leitura svg { color: #ff4d55; }
 .qm-leitura.energia { background: rgba(255, 176, 32, 0.2); }
 .qm-leitura.energia svg { color: #e08e00; }
+.qm-comecar { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; font-size: var(--fs-xs, 12px); line-height: 1.45; background: var(--surface-2, rgba(255, 255, 255, 0.06)); }
+.qm-comecar strong { display: block; margin-bottom: 2px; }
 .qm-detalhe { margin: 0 0 8px; color: var(--ink-3, #9aa6c4); font-size: var(--fs-xs, 12px); }
 .qm-site { margin: 8px 0 0; color: var(--ink-4, #7d89a8); font-size: var(--fs-2xs, 11px); }
 .qm-mapa-area { position: relative; height: 180px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line, rgba(255, 255, 255, 0.12)); }
@@ -73,3 +75,28 @@
 .qmb-mapa { height: 240px; }
 .qmb-vazio { margin: 0; padding: 12px 14px; color: var(--ink-3, #9aa6c4); font-size: var(--fs-sm, 13px); }
 @media (prefers-reduced-motion: reduce) { .qmb-painel { animation: none; } }
+
+/* Onde deve estar o rompimento (incidente aberto na Rede) */
+.rompeu { margin: 10px 0; }
+section.rompeu { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.rompeu-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rompeu-topo strong { display: inline-flex; align-items: center; gap: 6px; }
+.rompeu-leitura { margin: 0; max-width: 75ch; line-height: 1.5; }
+.rompeu-mapa { position: relative; height: 340px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.leaflet-tooltip.rompeu-numero { padding: 0; border: 0; background: none; box-shadow: none; color: #0b1226; font-size: 11px; font-weight: 700; }
+
+/* Contratos sem ONU */
+.semonu-olts { display: flex; flex-wrap: wrap; gap: 8px; }
+.semonu-olts button { display: grid; gap: 1px; padding: 8px 12px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2, transparent); color: inherit; cursor: pointer; font-size: var(--fs-xs, 12px); }
+.semonu-olts button[aria-pressed="true"] { border-color: var(--accent, #4d8dff); box-shadow: inset 0 0 0 1px var(--accent, #4d8dff); }
+.semonu-olts strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.semonu-olts small { color: var(--ink-3); }
+.semonu-aviso { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(255, 176, 32, 0.16); font-size: var(--fs-sm); }
+.semonu-busca { display: inline-flex; align-items: center; gap: 6px; min-width: 260px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.semonu-busca input[type="search"] { flex: 1; min-width: 0; min-height: 0; height: 24px; padding: 0; border: 0; outline: 0; box-shadow: none; background: none; color: inherit; font: inherit; }
+.semonu-busca:focus-within { border-color: var(--accent, #4d8dff); }
+.semonu-tabela { overflow-x: auto; }
+.semonu-tabela td { vertical-align: top; }
+.semonu-serie { display: inline-flex; align-items: center; gap: 5px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.semonu-serie:hover { text-decoration: underline; }
+.semonu-apelido { display: block; margin-top: 2px; max-width: 46ch; color: var(--ink-3); overflow-wrap: anywhere; }

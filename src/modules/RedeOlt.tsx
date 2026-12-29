@@ -8,6 +8,7 @@ import { Badge, EmptyState, PageHeader, Segmented, Skeleton, type Tone } from ".
 import TemperaturaPops from "./rede/TemperaturaPops";
 import Analises, { ABAS_REDE, type AbaRede } from "./rede/Analises";
 import MapaQueda from "./rede/MapaQueda";
+import OndeRompeu from "./rede/OndeRompeu";
 import { errorMessage } from "../services/api";
 import { useSession } from "../stores/workspace";
 import { marcarVisto, useTour } from "../tour/tour";
@@ -332,7 +333,7 @@ export default function RedeOlt() {
                       <div className="rede-card-acoes">
                       {i.pon ? (
                         <Button data-tour={t("rede-btn-clientes")} variant={aberta ? "soft" : "outline"} size="sm" aria-expanded={aberta} onClick={() => setAberto(aberta ? null : i.id)}>
-                          <Users size={15} /> Clientes afetados <ChevronDown size={14} className={clsx("rede-seta", aberta && "aberta")} />
+                          <Users size={15} /> Clientes afetados e caixas <ChevronDown size={14} className={clsx("rede-seta", aberta && "aberta")} />
                         </Button>
                       ) : null}
                       <Button data-tour={t("rede-btn-explicar")} variant={explicando === i.id ? "soft" : "outline"} size="sm" aria-expanded={explicando === i.id} title="Texto simples para o atendimento repassar ao cliente" onClick={() => { setCopiadoTexto(false); setExplicando(explicando === i.id ? null : i.id); }}>
@@ -357,7 +358,7 @@ export default function RedeOlt() {
                         </Button>
                       </div>
                     ) : null}
-                    {aberta ? <ClientesAfetados id={i.id} /> : null}
+                    {aberta ? <><OndeRompeu olt={i.olt} slotPon={i.slotPon} desde={i.inicio} /><ClientesAfetados id={i.id} /></> : null}
                   </li>
                 );
               })}
