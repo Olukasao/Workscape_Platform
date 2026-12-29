@@ -9,7 +9,7 @@ const rodar = (dias: DiaAgenda[], chamados = [{ id: "c", contrato: "1", minutosA
 const op = (r?: Resultado) => { if (r?.tipo !== "sugestao") throw new Error(`veio ${r?.tipo}`); return r.opcoes; };
 
 vi.hoisted(() => { const s = { getItem: () => null, setItem: () => {}, removeItem: () => {} }; Object.assign(globalThis, { sessionStorage: globalThis.sessionStorage ?? s, localStorage: globalThis.localStorage ?? s, window: globalThis.window ?? globalThis }); });
-import { diasDeTrabalho, situacaoFolga } from "../src/modules/visitas/dados";
+import { diasDeTrabalho, montarCarros, situacaoFolga } from "../src/modules/visitas/dados";
 
 describe("sugestão de visitas", () => {
   it("horas e distância", () => {
@@ -71,5 +71,11 @@ describe("sugestão de visitas", () => {
   });
   it("próximos dias pulam domingo e feriado", () => {
     expect(diasDeTrabalho("2026-12-31")).toEqual(["2026-12-31", "2027-01-02", "2027-01-04"]);
+  });
+  it("carros: só quem tem veículo com posição, e sinal velho não passa por atual", () => {
+    const t = (id: string, statusPosicaoGps: string, x = {}) => ({ id, fonteLocalizacao: "gps_rastreame", statusPosicaoGps, latitude: -23.3, longitude: -46.7, veiculo: { nomeVeiculo: "KWID", velocidade: 31.6 }, ...x });
+    const r = montarCarros({ tecnicos: [t("A", "atual"), t("B", "desatualizada"), t("C", "atual", { veiculo: null }), t("D", "atual", { latitude: null }), t("E", "sem_gps", { fonteLocalizacao: "pop_base" })] });
+    expect(r.map((c) => [c.tecnico, c.sinal, c.velocidade])).toEqual([["A", "recente", 32], ["B", "antigo", 32]]);
+    expect(montarCarros(undefined)).toEqual([]);
   });
 });

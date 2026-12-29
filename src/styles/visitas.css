@@ -22,3 +22,13 @@
 }
 .visitas-fora { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 12px; color: var(--ink-3); font-size: var(--fs-sm); }
 .visitas-fora label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); cursor: pointer; }
+.carro-pin { position: relative; display: grid; place-items: center; width: 34px; height: 34px; }
+.carro-pin i { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; background: #64748b; font-size: 15px; font-style: normal; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); }
+.carro-pin b { position: absolute; top: 33px; left: 50%; padding: 2px 6px; border-radius: 6px; background: #64748b; color: #fff; font: 700 10.5px/1.2 var(--font-body); white-space: nowrap; transform: translateX(-50%); }
+.carro-pin.is-recente i { background: #0e7a4b; }
+.carro-pin.is-recente b { background: #0b5f3a; }
+/* Radar: ondas saindo do carro enquanto o rastreador está respondendo. */
+.carro-pin.is-recente::before, .carro-pin.is-recente::after { content: ""; position: absolute; inset: 2px; border: 2px solid #17b26a; border-radius: 50%; animation: carro-radar 2.4s ease-out infinite; pointer-events: none; }
+.carro-pin.is-recente::after { animation-delay: 1.2s; }
+@keyframes carro-radar { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .carro-pin::before, .carro-pin::after { animation: none !important; opacity: 0.5; transform: scale(1.3); } }

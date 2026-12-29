@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { clients } from "../../services/api";
 import { addDays, today } from "../../services/agenda";
@@ -92,6 +93,7 @@ export function useDadosVisitas(incluirFolga: boolean) {
     ligado, dias,
     mapa: mapa.data,
     agenda: pronto ? agendas.map((a) => montarDia(a.data!.data, a.data!.rota, cadastro.data!, a.data!.horarios, a.data!.almocos, faltas.data!, hoje, incluirFolga)) : null,
+    motivoFora: (tecnico: string) => { const f = (faltas.data || []).find((x) => x.technician_id === tecnico && !x.completed_at); return f ? MOTIVOS_FORA[f.absence_reason] ?? "" : ""; },
     foraHoje: (faltas.data || []).filter((f) => cadastro.data?.has(f.technician_id) && !f.completed_at && MOTIVOS_FORA[f.absence_reason]).map((f) => `${f.technician_id} (${MOTIVOS_FORA[f.absence_reason]})`),
     temFolga: (faltas.data || []).some((f) => cadastro.data?.has(f.technician_id) && f.absence_reason === "folga"),
     erro: mapa.error || cadastro.error || faltas.error || agendas.find((a) => a.error)?.error || null,
@@ -99,4 +101,25 @@ export function useDadosVisitas(incluirFolga: boolean) {
     atualizadoEm: Math.min(mapa.dataUpdatedAt || Infinity, ...agendas.map((a) => a.dataUpdatedAt || Infinity)),
     atualizar: () => { void mapa.refetch(); void faltas.refetch(); agendas.forEach((a) => void a.refetch()); },
   };
+}
+
+export interface Carro { tecnico: string; veiculo: string; latitude: number; longitude: number; sinal: "recente" | "antigo"; em: string | null; velocidade: number; ligado: boolean }
+/** Técnicos com carro vinculado e posição do rastreador. Sinal parado há muito tempo não pode parecer a posição de agora. */
+export function montarCarros(dados: Bruto | undefined): Carro[] {
+  return (dados?.tecnicos || []).filter((t: Bruto) => t.veiculo && t.fonteLocalizacao === "gps_rastreame" && t.latitude && t.longitude).map((t: Bruto): Carro => ({
+    tecnico: t.nome || t.id, latitude: t.latitude, longitude: t.longitude,
+    veiculo: [t.veiculo.nomeVeiculo || t.veiculo.nome, t.veiculo.placa].filter(Boolean).join(" · "),
+    sinal: ["tempo_real", "atual"].includes(t.statusPosicaoGps) ? "recente" : "antigo",
+    em: t.ultimaAtualizacaoLocalizacao || t.veiculo.dataPosicao || null,
+    velocidade: Math.round(Number(t.veiculo.velocidade) || 0), ligado: !!t.veiculo.ignicao,
+  }));
+}
+/** Mesma consulta do Coordenador de Rota (a cada 15 s): as duas telas dividem a resposta. */
+export function useCarros(ligado: boolean) {
+  const configurado = !!useServers((s) => s.config.agenda);
+  const q = useQuery<Bruto>({
+    queryKey: ["agenda", "posicoes-tempo-real"], enabled: configurado && ligado, refetchInterval: 15_000,
+    queryFn: async () => (await clients.agenda.get("/agenda-tecnicos/coordenador-rota/posicoes-tempo-real")).data,
+  });
+  return { carros: useMemo(() => montarCarros(q.data), [q.data]), falhou: q.isError };
 }

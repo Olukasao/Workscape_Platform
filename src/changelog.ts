@@ -10,6 +10,11 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.99",
+    data: "2026-12-29",
+    itens: ["Sugestão de visitas: o mapa mostra os técnicos que estão com carro, com a posição do rastreador ao vivo."],
+  },
+  {
     versao: "0.7.98",
     data: "2026-12-29",
     itens: [

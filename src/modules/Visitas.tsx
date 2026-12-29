@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { CalendarCheck, Check, Copy, MapPinOff, RefreshCw, Route as RouteIcon, Search, UserRound } from "lucide-react";
+import { CalendarCheck, Car, Check, Copy, MapPinOff, RefreshCw, Route as RouteIcon, Search, UserRound } from "lucide-react";
 import { today } from "../services/agenda";
 import { errorMessage } from "../services/api";
 import { Button } from "../components/ui/button";
 import { Badge, EmptyState, PageHeader, Segmented, Skeleton } from "../components/ui/primitives";
 import { LeafletMap, escapeHtml, pin } from "./agenda/LeafletMap";
-import { useDadosVisitas, type Chamado } from "./visitas/dados";
-import { horario, sugerirVisitas, type Opcao, type Resultado } from "./visitas/sugestao";
+import { useCarros, useDadosVisitas, type Chamado } from "./visitas/dados";
+import { distancia, horario, sugerirVisitas, type Opcao, type Resultado } from "./visitas/sugestao";
 import "../styles/visitas.css";
 
 const norm = (v = "") => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -19,12 +19,21 @@ const rotuloDia = (data: string, hoje: string) => {
   const texto = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" }).format(new Date(`${data}T12:00:00Z`));
   return data === hoje ? `Hoje, ${texto}` : texto;
 };
+const quandoFoi = (iso: string | null) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "não informada");
+const iconeCarro = (c: { tecnico: string; sinal: string }, fora: string) => L.divIcon({
+  className: "agenda-pin",
+  html: `<span class="carro-pin${c.sinal === "recente" ? " is-recente" : ""}"><i>🚗</i><b>${escapeHtml(c.tecnico)}${fora ? ` · ${escapeHtml(fora)}` : ""}</b></span>`,
+  iconSize: [34, 34], iconAnchor: [17, 17],
+});
 const temLocal = (c: Chamado): c is Chamado & { latitude: number; longitude: number } => !!c.latitude && !!c.longitude;
 
 /** Lê os chamados de suporte abertos no SGP, localiza a casa e orienta técnico e horário. Não grava nada no SGP. */
 export default function Visitas() {
   const [incluirFolga, setIncluirFolga] = useState(false);
   const d = useDadosVisitas(incluirFolga);
+  const [verCarros, setVerCarros] = useState(true);
+  const { carros, falhou: semRastreador } = useCarros(verCarros);
+  const recentes = carros.filter((c) => c.sinal === "recente").length;
   const [fila, setFila] = useState<"suporte" | "ST" | "N1" | "N2" | "todos">("suporte");
   const [duracao, setDuracao] = useState(60);
   const [busca, setBusca] = useState("");
@@ -106,9 +115,14 @@ export default function Visitas() {
           )) : <EmptyState icon={CalendarCheck} title={busca ? "Nada encontrado" : "Nenhum chamado aberto nesta fila"}>{busca ? "Confira o texto da busca." : "Os chamados novos aparecem aqui sozinhos."}</EmptyState>}
         </section>
         <div className="agenda-map-frame visitas-mapa">
+          <div className="agenda-map-toolbar">
+            <button type="button" aria-pressed={verCarros} onClick={() => setVerCarros((v) => !v)} title="Mostra no mapa os técnicos que estão com carro, pela posição do rastreador">
+              <Car size={13} /> {!verCarros ? "Técnicos com carro" : semRastreador && !carros.length ? "Rastreador sem resposta" : `${carros.length} com carro · ${recentes} com sinal recente`}
+            </button>
+          </div>
           <LeafletMap
             fitKey={`${fila}|${foco}|${melhorSel?.tecnico}|${melhorSel?.data}|${!!d.mapa}`}
-            deps={[lista, foco, resultados]}
+            deps={[lista, foco, resultados, verCarros, carros, d.foraHoje.join()]}
             draw={(layer) => {
               const limites = L.latLngBounds([]);
               for (const c of lista) {
@@ -116,7 +130,7 @@ export default function Visitas() {
                 const pos: L.LatLngExpression = [c.latitude, c.longitude];
                 const r = resultados.get(c.id);
                 if (r?.tipo !== "longe" || foco) limites.extend(pos);
-                L.marker(pos, { icon: pin(r?.tipo === "agendado" ? "#17b26a" : "#2f6bff", foco ? "Casa" : c.fila, foco ? 40 : 26), zIndexOffset: 1000 })
+                L.marker(pos, { icon: pin(r?.tipo === "agendado" ? "#17b26a" : "#2f6bff", foco ? "Casa" : c.fila, foco ? 40 : 22), zIndexOffset: foco ? 3000 : 0 })
                   .bindTooltip(`${escapeHtml(c.cliente)}<br>${escapeHtml(c.endereco.enderecoCompleto)}`)
                   .on("click", () => setFoco(c.id)).addTo(layer);
               }
@@ -127,6 +141,19 @@ export default function Visitas() {
                 const pos: L.LatLngExpression = [v.latitude, v.longitude];
                 limites.extend(pos);
                 L.marker(pos, { icon: pin("#f5a524", v.hora.slice(0, 5), 38) }).bindTooltip(`${escapeHtml(v.tecnico)} às ${escapeHtml(v.hora.slice(0, 5))}<br>${escapeHtml(v.motivo)}`).addTo(layer);
+              }
+              for (const carro of verCarros ? carros : []) {
+                const pos: L.LatLngExpression = [carro.latitude, carro.longitude];
+                // O mapa só se abre até o carro de quem foi sugerido para hoje; os outros aparecem sem mudar o zoom.
+                if (melhorSel?.tecnico === carro.tecnico && melhorSel.data === hoje && carro.sinal === "recente") limites.extend(pos);
+                const ate = selecionado ? distancia(carro, selecionado) : null;
+                L.marker(pos, { icon: iconeCarro(carro, d.motivoFora(carro.tecnico)), zIndexOffset: carro.sinal === "recente" ? 2500 : 2000 })
+                  .bindTooltip([
+                    `<strong>${escapeHtml(carro.tecnico)}</strong> · ${escapeHtml(carro.veiculo)}`,
+                    carro.sinal === "recente" ? (carro.velocidade > 0 ? `Andando a ${carro.velocidade} km/h` : carro.ligado ? "Parado com o carro ligado" : "Parado") : "Sinal antigo, pode não estar mais aqui",
+                    `Última posição: ${escapeHtml(quandoFoi(carro.em))}`,
+                    ate === null ? "" : `A ${ate.toFixed(1).replace(".", ",")} km da casa em linha reta`,
+                  ].filter(Boolean).join("<br>")).addTo(layer);
               }
               return limites;
             }}
