@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { CalendarCheck, Car, Check, Clock, Copy, MapPinOff, Phone, RadioTower, RefreshCw, Route as RouteIcon, Search, UserRound } from "lucide-react";
+import { CalendarCheck, Car, Check, Clock, Copy, MapPinOff, Phone, RadioTower, RefreshCw, Route as RouteIcon, Search, UserRound, X } from "lucide-react";
 import { today } from "../services/agenda";
 import { errorMessage } from "../services/api";
 import { Button } from "../components/ui/button";
@@ -48,7 +48,7 @@ export default function Visitas() {
   const mudarOrdem = (o: Ordem) => { setOrdem(o); try { localStorage.setItem("workspace:visitas:ordem", o); } catch { /* vale só nesta sessão */ } };
   const [duracao, setDuracao] = useState(60);
   const [busca, setBusca] = useState("");
-  const [foco, setFoco] = useState<string | null>(null);
+  const [escolhido, setFoco] = useState<string | null>(null);
   const [copiado, setCopiado] = useState<string | null>(null);
   const [agora, setAgora] = useState(agoraEmMinutos);
   useEffect(() => { const t = window.setInterval(() => setAgora(agoraEmMinutos()), 60_000); return () => window.clearInterval(t); }, []);
@@ -94,13 +94,21 @@ export default function Visitas() {
       .filter((c) => !b || norm([c.cliente, c.contrato, c.numero, c.endereco.enderecoCompleto, c.endereco.bairro].filter(Boolean).join(" ")).includes(b))
       .sort(compararOrdem(ordem));
   }, [daFila, busca, ordem, grupo, resultados]);
-  const selecionado = lista.find((c) => c.id === foco);
+  // Se o chamado saiu da lista (filtro, busca ou encerrado), nada fica preso: o mapa volta a mostrar todos.
+  const selecionado = lista.find((c) => c.id === escolhido), foco = selecionado?.id ?? null;
+  useEffect(() => {
+    if (!foco) return;
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setFoco(null); };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [foco]);
   const rSel = selecionado && resultados.get(selecionado.id);
   const melhorSel = rSel?.tipo === "sugestao" ? rSel.opcoes[0] : undefined;
   const contar = (t: Resultado["tipo"]) => [...resultados.values()].filter((r) => r.tipo === t).length;
 
   // Clique na casa: destaca o cartão e rola a lista até ele, onde estão o nome, o endereço e a sugestão.
   const escolherNoMapa = (id: string) => {
+    if (id === foco) { setFoco(null); return; }
     setFoco(id);
     const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById(`visita-${id}`)?.scrollIntoView({ block: "center", behavior: suave ? "smooth" : "auto" });
@@ -176,19 +184,21 @@ export default function Visitas() {
             <button type="button" aria-pressed={verCarros} onClick={() => setVerCarros((v) => !v)} title="Mostra no mapa os técnicos que estão com carro, pela posição do rastreador">
               <Car size={13} /> {!verCarros ? "Técnicos com carro" : semRastreador && !carros.length ? "Rastreador sem resposta" : `${carros.length} com carro · ${recentes} com sinal recente · ${parados} parados`}
             </button>
-            {foco ? <button type="button" onClick={() => setFoco(null)}>Ver todos os chamados</button> : null}
+            {foco ? <button type="button" onClick={() => setFoco(null)}><X size={13} /> Fechar chamado</button> : null}
           </div>
           <LeafletMap
+            aoClicarFundo={() => setFoco(null)}
             fitKey={`${fila}|${foco}|${melhorSel?.tecnico}|${melhorSel?.data}|${!!d.mapa}`}
             deps={[lista, foco, resultados, verCarros, carros, d.foraHoje.join()]}
             draw={(layer) => {
               const limites = L.latLngBounds([]);
               for (const c of lista) {
-                if (!temLocal(c) || (foco && c.id !== foco)) continue;
+                if (!temLocal(c)) continue;
+                const este = c.id === foco;
                 const pos: L.LatLngExpression = [c.latitude, c.longitude];
                 const r = resultados.get(c.id);
-                if (r?.tipo !== "longe" || foco) limites.extend(pos);
-                L.marker(pos, { icon: pin(r?.tipo === "agendado" ? "#17b26a" : "#2f6bff", foco ? "Casa" : c.fila === "Offline" ? "O" : "A", foco ? 40 : 22), zIndexOffset: foco ? 3000 : 0 })
+                if (foco ? este : r?.tipo !== "longe") limites.extend(pos);
+                L.marker(pos, { icon: pin(r?.tipo === "agendado" ? "#17b26a" : "#2f6bff", este ? "Casa" : c.fila === "Offline" ? "O" : "A", este ? 40 : foco ? 16 : 22), opacity: foco && !este ? 0.6 : 1, zIndexOffset: este ? 3000 : 0 })
                   .bindTooltip(`${escapeHtml(c.cliente)}<br>${escapeHtml(c.endereco.enderecoCompleto)}`)
                   .on("click", () => escolherNoMapa(c.id)).addTo(layer);
               }
@@ -242,6 +252,7 @@ function CartaoChamado({ c, r, perto, onu, rede, decisao, aoEscolher, hoje, ativ
           {c.fonteLocalizacao?.startsWith("geocodificacao") ? <Badge tone="warn">Local aproximado</Badge> : null}
         </span>
       </button>
+      {ativo ? <Button size="sm" variant="outline" className="visita-fechar" onClick={aoFocar}><X size={14} /> Fechar e ver todos no mapa</Button> : null}
       <p className="visita-onu" aria-label="Conexão do cliente">
         {onu && onu !== "erro" && o ? <>
           <Badge tone={onu.estado === "online" ? "ok" : "crit"}>{o.estado}</Badge>

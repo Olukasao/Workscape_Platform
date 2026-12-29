@@ -1264,6 +1264,36 @@ small {
   background: var(--cyan-400);
   box-shadow: 0 0 0 2px var(--rail-bg, var(--navy-950));
 }
+/* Alfinete de fixar a aba no topo: aparece ao passar o mouse ou pelo teclado. */
+.nav-linha { position: relative; display: flex; }
+.nav-linha .nav-item { flex: 1; min-width: 0; }
+.nav-fixar {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--rail-text);
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity var(--dur-1), color var(--dur-1), background-color var(--dur-1);
+}
+.nav-linha:hover .nav-fixar,
+.nav-fixar:focus-visible { opacity: 1; }
+.nav-fixar:hover { color: #fff; background: rgba(226, 235, 255, 0.12); }
+.nav-linha:hover .nav-item,
+.nav-linha:has(.nav-fixar:focus-visible) .nav-item { padding-right: 36px; }
+.nav-linha:hover .nav-badge,
+.nav-linha:has(.nav-fixar:focus-visible) .nav-badge { right: 38px; }
+.collapsed .nav-fixar { display: none; }
+.collapsed .nav-linha:hover .nav-item { padding-right: 10px; }
+.collapsed .nav-linha:hover .nav-badge { right: 3px; }
 .nav-item:hover {
   background: var(--rail-hover);
   color: var(--rail-text-strong);
@@ -3639,6 +3669,7 @@ small {
 }
 @media (max-width: 900px) {
   /* Abaixo de 900px o rail fica sempre recolhido */
+  .nav-fixar { display: none; }
   .sidebar {
     width: var(--rail-w-collapsed);
     padding-left: 10px;

@@ -27,6 +27,7 @@ export function LeafletMap({
   satelite = false,
   fitKey,
   className,
+  aoClicarFundo,
 }: {
   draw: (layer: L.LayerGroup, map: L.Map) => L.LatLngBounds | null | void;
   deps: unknown[];
@@ -34,7 +35,11 @@ export function LeafletMap({
   /** Ao mudar, reenquadra o mapa nos elementos desenhados. */
   fitKey?: string;
   className?: string;
+  /** Clique no mapa fora de qualquer marcador. */
+  aoClicarFundo?: () => void;
 }) {
+  const fundo = useRef(aoClicarFundo);
+  fundo.current = aoClicarFundo;
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
@@ -52,6 +57,7 @@ export function LeafletMap({
     });
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
+    m.on("click", () => fundo.current?.());
     // O módulo da agenda fica montado escondido; recalcula ao reaparecer.
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(host.current);

@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.105",
+    data: "2026-12-29",
+    itens: [
+      "Menu lateral: agora dá para fixar abas no topo. Passe o mouse na aba e clique no alfinete, ou clique com o botão direito nela.",
+      "Sugestão de visitas: ficou fácil sair de um chamado (Esc, botão Fechar ou clique no mapa), e as outras casas continuam aparecendo.",
+    ],
+  },
+  {
     versao: "0.7.104",
     data: "2026-12-29",
     itens: [

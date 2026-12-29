@@ -2,11 +2,12 @@ import "../../styles/acervo-nav.css";
 import { useState, type ComponentType } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, Pin, PinOff, Search } from "lucide-react";
 import { clsx } from "clsx";
 import logo from "../../assets/brand/logo-acessanet.png";
 import type { User } from "../../stores/workspace";
 import { Avatar, Kbd, StatusDot } from "../../components/ui/primitives";
+import { separarFixadas, useFixadas } from "./fixadas";
 import { precarregarRota } from "../prefetchRotas";
 import SituacaoUsuario from "../../components/SituacaoUsuario";
 import { SeloPop } from "../../components/motion/SeloPop";
@@ -38,27 +39,33 @@ export function rotuloEmpresaSobLogo(nome?: string | null): string {
   return /^acessa[\s._-]*net$/.test(semAcento) ? "" : limpo;
 }
 
+type Fixar = { fixadas: string[]; alternar: (path: string) => void };
+
 function NavList({
   entries,
   active,
   label,
+  fixar,
 }: {
   entries: NavEntry[];
   active: (path: string) => boolean;
   label: string;
+  /** Sem isto a lista não tem alfinete (ex.: Sistema, que já fica sempre à vista). */
+  fixar?: Fixar;
 }) {
   const navigate = useNavigate();
   return (
     <nav aria-label={label}>
       {entries.map((i) => {
-        const on = active(i.path);
+        const on = active(i.path), fixada = !!fixar?.fixadas.includes(i.path);
+        const acao = `${fixada ? "Desafixar" : "Fixar no topo"}: ${i.label}`;
         return (
+          <div className="nav-linha" key={i.path} onContextMenu={fixar ? (e) => { e.preventDefault(); fixar.alternar(i.path); } : undefined}>
           <button
             className={clsx("nav-item", on && "active", i.suave && "nav-item--suave", i.galaxia && "nav-item--galaxia")}
             data-tip={i.label}
             data-tour={`nav${i.path.replace(/\//g, "-")}`}
             aria-label={i.label}
-            key={i.path}
             onClick={() => (i.aoClicar ? i.aoClicar() : navigate(i.path))}
             onPointerEnter={() => precarregarRota(i.path)}
             onFocus={() => precarregarRota(i.path)}
@@ -78,6 +85,12 @@ function NavList({
               <SeloPop className="nav-badge" valor={i.badge}>{i.badge > 99 ? "99+" : i.badge}</SeloPop>
             ) : null}
           </button>
+          {fixar ? (
+            <button type="button" className="nav-fixar" aria-label={acao} title={acao} onClick={() => fixar.alternar(i.path)}>
+              {fixada ? <PinOff size={14} /> : <Pin size={14} />}
+            </button>
+          ) : null}
+          </div>
         );
       })}
     </nav>
@@ -90,7 +103,7 @@ const lerFechados = (): string[] => {
 };
 
 /** Grupo da barra lateral: o título recolhe/abre a lista com animação de altura; o grupo da página aberta nunca fica escondido. */
-function GrupoRecolhivel({ grupo, active, barraRecolhida }: { grupo: NavGroup; active: (path: string) => boolean; barraRecolhida: boolean }) {
+function GrupoRecolhivel({ grupo, active, barraRecolhida, fixar }: { grupo: NavGroup; fixar: Fixar; active: (path: string) => boolean; barraRecolhida: boolean }) {
   const [fechados, setFechados] = useState<string[]>(lerFechados);
   const [animando, setAnimando] = useState(false);
   const temAtivo = grupo.entries.some((e) => active(e.path));
@@ -117,7 +130,7 @@ function GrupoRecolhivel({ grupo, active, barraRecolhida }: { grupo: NavGroup; a
             animate={{ height: "auto", opacity: 1, transition: { duration: DUR.lenta, ease: EASE_OUT } }}
             exit={{ height: 0, opacity: 0, transition: { duration: DUR.media, ease: EASE_OUT } }}
           >
-            <NavList entries={grupo.entries} active={active} label={grupo.label} />
+            <NavList entries={grupo.entries} active={active} label={grupo.label} fixar={fixar} />
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -151,6 +164,8 @@ export function Sidebar({
 }) {
   const navigate = useNavigate();
   const live = status === "Conectado";
+  const fixar = useFixadas(user?.id);
+  const { fixas, grupos } = separarFixadas(groups, fixar.fixadas);
   return (
     <aside className="sidebar" aria-label="Navegação principal">
       <button
@@ -176,10 +191,10 @@ export function Sidebar({
         <Kbd>Ctrl K</Kbd>
       </button>
       <div className="sidebar-scroll">
-        {groups
+        {[{ label: "Fixadas", entries: fixas }, ...grupos]
           .filter((g) => g.entries.length > 0)
           .map((g) => (
-            <GrupoRecolhivel key={g.label} grupo={g} active={active} barraRecolhida={collapsed} />
+            <GrupoRecolhivel key={g.label} grupo={g} active={active} barraRecolhida={collapsed} fixar={fixar} />
           ))}
       </div>
       <div className="sidebar-bottom">
