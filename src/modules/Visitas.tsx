@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { CalendarCheck, Car, Check, Clock, Copy, MapPinOff, Phone, RadioTower, RefreshCw, Route as RouteIcon, Search, UserRound, X } from "lucide-react";
+import { CalendarCheck, Car, Check, Clock, Copy, Link2, MapPinOff, Phone, RadioTower, RefreshCw, Route as RouteIcon, Search, UserRound, X } from "lucide-react";
 import { today } from "../services/agenda";
 import { errorMessage } from "../services/api";
 import { Button } from "../components/ui/button";
@@ -9,6 +9,7 @@ import { LeafletMap, escapeHtml, pin } from "./agenda/LeafletMap";
 import { textoVisitaSgp, useCarros, useDadosVisitas, type Chamado } from "./visitas/dados";
 import { compararOrdem, distancia, horario, maisPertoAgora, riscosDeAtraso, sugerirVisitas, type CarroPerto, type Opcao, type Ordem, type Resultado } from "./visitas/sugestao";
 import { decidirAtendimento, problemaNaRede, resumirOnu, textosOnu, type Atendimento, type Decisao, type Onu, type ProblemaRede } from "./visitas/atendimento";
+import { agruparPorCausa, textoGrupo, type GrupoCausa } from "./visitas/grupos";
 import { useEstabilidades, useIncidentesRede, useQuedasMassa, useSituacaoZabbix } from "../services/redeOlt";
 import { ligarPara } from "../services/ramais";
 import "../styles/visitas.css";
@@ -77,22 +78,31 @@ export default function Visitas() {
     try { localStorage.setItem(CHAVE_ESCOLHAS, JSON.stringify(novas)); } catch { /* vale só nesta sessão */ }
   };
   const chaveSemVisita = [...decisoes].filter(([, x]) => x.tipo !== "visita").map(([id, x]) => `${id}:${x.tipo}`).join();
+  // Mesma queda, um técnico só. "Precisa de visita" escolhido à mão tira o chamado do grupo.
+  const causas = agruparPorCausa(daFila.filter((c) => escolhas[c.id] !== "visita").map((c) => ({ id: c.id, onu: leituras.get(String(c.contrato || ""))?.data })));
+  const causaDe = new Map(causas.flatMap((g) => g.ids.map((id) => [id, g] as const)));
+  const chaveCausas = causas.map((g) => g.ids.join("+")).join();
   const [grupo, setGrupo] = useState<Atendimento | "rede" | "todos">("visita");
   const chaveAgenda = `${d.atualizadoEm}|${d.dias.join()}|${!!d.agenda}|${incluirFolga}|${emDia}|${d.foraHoje.join()}`;
   // A busca não entra no cálculo: filtrar a lista não pode mudar a sugestão de ninguém.
   const resultados = useMemo(
-    () => (d.agenda ? sugerirVisitas({ chamados: daFila, dias: d.agenda, hoje, agora, duracao, semVisita: new Map(chaveSemVisita.split(",").map((x) => x.split(":") as [string, "telefone" | "rede"])) }) : new Map<string, Resultado>()),
+    () => (d.agenda ? sugerirVisitas({ chamados: daFila, dias: d.agenda, hoje, agora, duracao, semVisita: new Map(chaveSemVisita.split(",").map((x) => x.split(":") as [string, "telefone" | "rede"])), grupos: chaveCausas ? chaveCausas.split(",").map((x) => x.split("+")) : [] }) : new Map<string, Resultado>()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [daFila, chaveAgenda, chaveSemVisita, hoje, agora, duracao],
+    [daFila, chaveAgenda, chaveSemVisita, chaveCausas, hoje, agora, duracao],
   );
   const diaHoje = d.agenda?.find((x) => x.data === hoje);
   const atrasos = diaHoje ? riscosDeAtraso(diaHoje, agora) : [];
   const lista = useMemo(() => {
     const b = norm(busca);
-    return daFila
+    const ordenada = daFila
       .filter((c) => { const t = resultados.get(c.id)?.tipo; return grupo === "todos" || (t === "telefone" || t === "rede" ? t : "visita") === grupo; })
       .filter((c) => !b || norm([c.cliente, c.contrato, c.numero, c.endereco.enderecoCompleto, c.endereco.bairro].filter(Boolean).join(" ")).includes(b))
       .sort(compararOrdem(ordem));
+    // Os da mesma queda ficam lado a lado, logo depois do principal.
+    const juntoDe = (id: string) => { const r = resultados.get(id); return r?.tipo === "junto" ? r.com : id; };
+    const naTela = new Set(ordenada.map((c) => c.id));
+    return ordenada.filter((c) => juntoDe(c.id) === c.id || !naTela.has(juntoDe(c.id)))
+      .flatMap((c) => [c, ...ordenada.filter((x) => x.id !== c.id && juntoDe(x.id) === c.id)]);
   }, [daFila, busca, ordem, grupo, resultados]);
   // Se o chamado saiu da lista (filtro, busca ou encerrado), nada fica preso: o mapa volta a mostrar todos.
   const selecionado = lista.find((c) => c.id === escolhido), foco = selecionado?.id ?? null;
@@ -176,7 +186,7 @@ export default function Visitas() {
             <p className="muted text-xs">Lendo o SGP e a agenda dos técnicos. A primeira leitura pode levar até 1 minuto.</p>
             <Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" />
           </>) : lista.length ? lista.map((c) => (
-            <CartaoChamado key={c.id} c={c} r={resultados.get(c.id)} perto={diaHoje && temLocal(c) && resultados.get(c.id)?.tipo !== "longe" ? maisPertoAgora(c, diaHoje, agora) : null} hoje={hoje} onu={onuDe(c)} rede={redeDe(c)} decisao={decisoes.get(c.id)!} aoEscolher={(t) => escolher(c, t)} ativo={foco === c.id} copiado={copiado === c.id} aoFocar={() => setFoco(foco === c.id ? null : c.id)} aoCopiar={(o) => void copiar(c, o)} />
+            <CartaoChamado key={c.id} c={c} r={resultados.get(c.id)} causa={causaDe.get(c.id)} nomeDe={(id) => abertos.find((x) => x.id === id)?.cliente || "outro chamado"} perto={diaHoje && temLocal(c) && resultados.get(c.id)?.tipo !== "longe" ? maisPertoAgora(c, diaHoje, agora) : null} hoje={hoje} onu={onuDe(c)} rede={redeDe(c)} decisao={decisoes.get(c.id)!} aoEscolher={(t) => escolher(c, t)} ativo={foco === c.id} copiado={copiado === c.id} aoFocar={() => setFoco(foco === c.id ? null : c.id)} aoCopiar={(o) => void copiar(c, o)} />
           )) : <EmptyState icon={CalendarCheck} title={busca ? "Nada encontrado" : "Nenhum chamado aberto nesta fila"}>{busca ? "Confira o texto da busca." : "Os chamados novos aparecem aqui sozinhos."}</EmptyState>}
         </section>
         <div className="agenda-map-frame visitas-mapa">
@@ -232,7 +242,7 @@ export default function Visitas() {
   );
 }
 
-function CartaoChamado({ c, r, perto, onu, rede, decisao, aoEscolher, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: Chamado; r?: Resultado; perto: CarroPerto | null; onu: OnuCartao; rede: ProblemaRede | null; decisao: Decisao; aoEscolher: (t: Atendimento) => void; hoje: string; ativo: boolean; copiado: boolean; aoFocar: () => void; aoCopiar: (o: Opcao) => void }) {
+function CartaoChamado({ c, r, causa, nomeDe, perto, onu, rede, decisao, aoEscolher, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: Chamado; r?: Resultado; causa?: GrupoCausa; nomeDe: (id: string) => string; perto: CarroPerto | null; onu: OnuCartao; rede: ProblemaRede | null; decisao: Decisao; aoEscolher: (t: Atendimento) => void; hoje: string; ativo: boolean; copiado: boolean; aoFocar: () => void; aoCopiar: (o: Opcao) => void }) {
   const [melhor, ...outras] = r?.tipo === "sugestao" ? r.opcoes : [];
   const [erroLigacao, setErroLigacao] = useState("");
   const telefone = c.telefone?.match(/\(?\d{2}\)?\s?\d{4,5}-?\d{4}/)?.[0];
@@ -262,7 +272,16 @@ function CartaoChamado({ c, r, perto, onu, rede, decisao, aoEscolher, hoje, ativ
       </p>
       {c.visitaSgp && r?.tipo !== "agendado" ? <p className="visita-onu visita-pon"><CalendarCheck size={14} /> <small>{textoVisitaSgp(c.visitaSgp)}</small></p> : null}
       {rede?.tipo === "erros" ? <p className="visita-onu visita-pon"><RadioTower size={14} /> <small>{rede.texto}</small></p> : null}
-      {r?.tipo === "rede" ? (
+      {causa && r?.tipo !== "junto" ? <p className="visita-grupo"><Link2 size={14} /> <span>{textoGrupo(causa)}<small>Também: {causa.ids.filter((id) => id !== c.id).map(nomeDe).join("; ")}</small></span></p> : null}
+      {r?.tipo === "junto" ? (
+        <div className="visita-sugestao">
+          <div>
+            <strong><Link2 size={15} /> Mesma queda de {nomeDe(r.com)}</strong>
+            <small>Vai o mesmo técnico, sem ocupar outro horário. Confira a conexão deste cliente depois do reparo.</small>
+          </div>
+          <span className="visita-botoes"><Button size="sm" variant="outline" onClick={() => aoEscolher("visita")}>Visita separada</Button></span>
+        </div>
+      ) : r?.tipo === "rede" ? (
         <div className="visita-sugestao">
           <div>
             <strong><RadioTower size={15} /> Problema na rede, não envie técnico à casa</strong>
@@ -303,7 +322,7 @@ function CartaoChamado({ c, r, perto, onu, rede, decisao, aoEscolher, hoje, ativ
                 : <><CalendarCheck size={15} /> Nenhum técnico livre nos próximos 3 dias de trabalho.</>}
         </p>
       )}
-      {perto && r?.tipo !== "telefone" && r?.tipo !== "rede" ? (
+      {perto && r?.tipo !== "telefone" && r?.tipo !== "rede" && r?.tipo !== "junto" ? (
         <p className="visita-perto"><Car size={14} /> <span>Mais perto agora: <b>{perto.tecnico}</b>, a {emKm(perto.km)} · {perto.situacao}{perto.paradoDesde ? ` · carro parado, último sinal às ${perto.paradoDesde}` : ""}</span></p>
       ) : null}
     </article>

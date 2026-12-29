@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import TrocaTurno from "../components/TrocaTurno";
 import BotaoDestacar from "../components/BotaoDestacar";
 import { useNavigate } from "react-router-dom";
 import { useDashboard } from "../services/dashboard";
@@ -159,6 +160,7 @@ export default function Resumo() {
   const navigate = useNavigate(),
     notices = useNotices((s) => s.items);
   const { conversations, groups, contacts } = useChatData();
+  const [turno, setTurno] = useState(false);
   const [date, setDate] = useState(today);
   useEffect(() => {
     const t = setInterval(() => setDate(today()), 60000);
@@ -222,10 +224,11 @@ export default function Resumo() {
     .slice(0, 6);
   return (
     <div className="page home-page">
+      {turno ? <TrocaTurno aoFechar={() => setTurno(false)} /> : null}
       <PageHeader
         icon={LayoutDashboard}
         title="Resumo"
-        actions={<BotaoDestacar kind="resumo" />}
+        actions={<><Button size="sm" variant="outline" onClick={() => setTurno(true)}><ClipboardCheck size={14} /> Troca de turno</Button><BotaoDestacar kind="resumo" /></>}
         description="Rede, conversas e atendimentos do dia em uma visão."
         meta={
           <span className="date-pill">

@@ -4,6 +4,8 @@ import { X } from "lucide-react";
 import { usePreferences, useSession } from "../stores/workspace";
 import { useDashboard } from "../services/dashboard";
 import { acompanharFechado, guardarFechado, lerFechado, massivosAbertos } from "../services/massivos";
+import { ponsAbertas, regioesSemChamado } from "../services/quedasAbertas";
+import { useIncidentesRede, useSituacaoZabbix } from "../services/redeOlt";
 import { useArrastar } from "./useArrastar";
 
 const TAMANHO = { w: 196, h: 54 };
@@ -27,7 +29,12 @@ function Cartao({ usuario }: { usuario: string | number }) {
     tamanho: TAMANHO,
     padrao: () => ({ x: (document.querySelector(".sidebar")?.getBoundingClientRect().right ?? 68) + 16, y: window.innerHeight - ACIMA_DA_IA - TAMANHO.h }),
   });
-  const m = massivosAbertos(snapshot?.groups), total = m?.total;
+  const m = massivosAbertos(snapshot?.groups);
+  // Quem não tem acesso à Rede vê só os chamados: as duas consultas respondem 403 e ficam de fora.
+  const incidentes = useIncidentesRede(), zabbix = useSituacaoZabbix();
+  const faltam = conectado ? regioesSemChamado(m, ponsAbertas(incidentes.data?.incidentes, zabbix.data?.pons)) : [];
+  // Queda sem chamado conta como novidade; quando alguém abre o chamado a soma não muda e o cartão fechado continua fechado.
+  const total = m && conectado && !incidentes.isPending && !zabbix.isPending ? m.total + faltam.length : undefined;
   const guardar = (v: number | null) => {
     setFechadoEm(v);
     guardarFechado(usuario, v);
@@ -47,26 +54,28 @@ function Cartao({ usuario }: { usuario: string | number }) {
   }, [total]);
 
   if (!m || fechadoEm !== null) return null;
+  const siglas = faltam.map((f) => f.regiao).join(", ");
   const detalhe = !conectado ? "Sem conexão, último número" : m.regioes.length ? m.regioes.map((r) => `${r.nome} ${r.total}`).join(" · ") : "Nenhum no momento";
+  const aviso = faltam.map((f) => `${f.regiao}: PON ${f.pons.map((p) => p.slotPon).join(", ")} fora e nenhum massivo aberto no SGP`).join("\n");
   return (
     <div
-      className={`massivos-flutuante${m.total ? " tem" : ""}${conectado ? "" : " parado"}${arrastar.arrastando ? " arrastando" : ""}`}
+      className={`massivos-flutuante${m.total || faltam.length ? " tem" : ""}${conectado ? "" : " parado"}${arrastar.arrastando ? " arrastando" : ""}`}
       style={{ left: arrastar.posicao.x, top: arrastar.posicao.y, width: TAMANHO.w, height: TAMANHO.h }}
     >
       <button
         type="button"
         className="massivos-corpo"
-        title={`${detalhe}\nClique para abrir o Dashboard; arraste para mover`}
-        aria-label={`Massivos abertos: ${m.total}. ${detalhe}. Abrir o Dashboard`}
+        title={`${aviso ? `${aviso}\n` : ""}${detalhe}\nClique para abrir o Dashboard; arraste para mover`}
+        aria-label={`Massivos abertos: ${m.total}. ${aviso ? `${aviso}. ` : ""}${detalhe}. Abrir o Dashboard`}
         onClick={() => { if (!arrastar.foiArraste()) navigate("/dashboard"); }}
         {...arrastar.vincular}
         onKeyDown={(e) => { if (e.shiftKey && e.key === "Home") { e.preventDefault(); arrastar.redefinir(); } }}
       >
         <b key={subiu} className={subiu ? "subiu" : ""}>{m.total}</b>
-        <span><strong>Massivos abertos</strong><small>{detalhe}</small></span>
+        <span><strong>Massivos abertos</strong>{siglas ? <small className="falta">Sem chamado: {siglas}</small> : <small>{detalhe}</small>}</span>
       </button>
-      <button type="button" className="massivos-fechar" aria-label="Fechar massivos abertos" title="Fechar (volta quando abrir massivo novo)" onClick={() => guardar(m.total)}><X size={13} /></button>
-      <span className="contratacoes-sr-only" role="status">{subiu ? `Massivos abertos: ${m.total}` : ""}</span>
+      <button type="button" className="massivos-fechar" aria-label="Fechar massivos abertos" title="Fechar (volta quando houver massivo ou queda nova)" onClick={() => guardar(total ?? m.total)}><X size={13} /></button>
+      <span className="contratacoes-sr-only" role="status">{subiu ? `Massivos abertos: ${m.total}${siglas ? `. Sem chamado: ${siglas}` : ""}` : ""}</span>
     </div>
   );
 }

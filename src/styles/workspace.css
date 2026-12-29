@@ -8863,3 +8863,13 @@ button.tool-card {
 .massivos-corpo b.subiu { animation: massivos-subiu 0.5s ease-out 3; }
 @keyframes massivos-subiu { 50% { transform: scale(1.35); } }
 @media (prefers-reduced-motion: reduce) { .massivos-corpo b.subiu { animation: none; } }
+/* Troca de turno */
+.turno { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 18px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
+.turno::backdrop { background: rgba(4, 9, 24, 0.55); }
+.turno header { display: flex; align-items: center; justify-content: space-between; }
+.turno h2 { margin: 0; font-size: 18px; }
+.turno-fechar { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: none; color: var(--ink-3); cursor: pointer; }
+.turno-fechar:hover { background: var(--surface-3); color: var(--ink); }
+.turno textarea { width: 100%; height: min(440px, 55vh); margin: 10px 0 12px; padding: 12px; resize: vertical; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-sunken); color: var(--ink); font: inherit; font-size: 13px; line-height: 1.5; }
+.turno footer { display: flex; justify-content: flex-end; gap: 8px; }
+.massivos-corpo small.falta { color: var(--crit); font-weight: 700; }

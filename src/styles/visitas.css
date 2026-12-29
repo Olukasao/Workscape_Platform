@@ -48,3 +48,7 @@
 .visita-pon svg { flex: none; margin-top: 1px; }
 .visita-pon small { color: inherit; }
 .visita-fechar { align-self: flex-start; margin: 0 14px 8px; }
+.visita-grupo { display: flex; gap: 8px; margin: 0; padding: 9px 14px; border-top: 1px solid var(--line); background: var(--warn-soft); font-size: var(--fs-sm); }
+.visita-grupo svg { flex: none; margin-top: 2px; color: var(--warn); }
+.visita-grupo span { display: grid; gap: 2px; min-width: 0; }
+.visita-grupo small { color: var(--ink-3); font-size: var(--fs-xs); }

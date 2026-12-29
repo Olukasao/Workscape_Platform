@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import type { AvisoQueda } from "./avisoQueda";
 
 export interface ChamadoResumo { protocolo: string; tipo: string; metodo: string; status: string; abertoEm: string; encerradoEm: string; assunto: string }
 export interface Endereco { linha: string; complemento: string; bairro: string; cidade: string; uf: string; cep: string; referencia: string; coordenadas: { lat: number; lng: number } | null }
@@ -44,6 +45,14 @@ export function useVincularCliente(numero: string, ddd = "") {
   });
 }
 
+/** Há queda na rede atingindo este cliente ou perto dele? Renova enquanto a ficha está aberta. */
+export function useAvisoQueda(contrato: string, bairro = "") {
+  return useQuery({
+    queryKey: ["cliente-queda", contrato, bairro],
+    enabled: !!contrato, staleTime: 0, refetchInterval: 30_000, retry: 0,
+    queryFn: async () => (await api.get<{ aviso: AvisoQueda | null }>(`/clientes/ligacao/queda/contrato/${encodeURIComponent(contrato)}`, { params: bairro ? { bairro } : {}, timeout: 15000 })).data.aviso,
+  });
+}
 export const dataCurta = (iso: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;

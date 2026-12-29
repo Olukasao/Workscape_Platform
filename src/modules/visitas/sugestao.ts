@@ -35,6 +35,8 @@ export type Resultado =
   | { tipo: "sem_local" }
   | { tipo: "telefone" }
   | { tipo: "rede" }
+  /** Mesma queda de outro chamado: vai o técnico daquele, sem ocupar mais um horário. */
+  | { tipo: "junto"; com: string }
   | { tipo: "longe"; km: number }
   | { tipo: "sem_vaga" };
 
@@ -128,18 +130,29 @@ export const compararOrdem = (ordem: Ordem) => (a: ChamadoAberto, b: ChamadoAber
  * Distribui os chamados: primeiro os abertos, depois os pendentes, os que alguém já está atendendo e os que já tiveram visita encerrada, sempre do mais antigo para o mais novo. A primeira opção de cada um fica reservada para os seguintes,
  * então duas casas nunca recebem o mesmo técnico no mesmo horário.
  */
-export function sugerirVisitas(o: { chamados: ChamadoAberto[]; dias: DiaAgenda[]; hoje: string; agora: number; duracao: number; semVisita?: ReadonlyMap<string, "telefone" | "rede"> }): Map<string, Resultado> {
+export function sugerirVisitas(o: { chamados: ChamadoAberto[]; dias: DiaAgenda[]; hoje: string; agora: number; duracao: number; semVisita?: ReadonlyMap<string, "telefone" | "rede">; grupos?: string[][] }): Map<string, Resultado> {
   const resposta = new Map<string, Resultado>();
   const agoraDe = (d: DiaAgenda) => (d.data === o.hoje ? o.agora : null);
   const agenda = new Map(o.dias.flatMap((d) => d.tecnicos.map((t) => [`${d.data}|${t.id}`, blocosDoDia(t, d.visitas, agoraDe(d))] as const)));
   const referencias = o.dias.flatMap((d) => [...d.visitas, ...d.tecnicos]).filter(ok);
   const pendente = (c: ChamadoAberto) => (/pendente|execu/i.test(c.status || "") || c.visitaSgp?.aberta === false ? 1 : 0);
-  for (const c of [...o.chamados].sort((a, b) => pendente(a) - pendente(b) || (b.minutosAberto ?? 0) - (a.minutosAberto ?? 0))) {
-    const marcada = c.contrato ? o.dias.flatMap((d) => d.visitas.filter((v) => !encerrada(v) && String(v.contratoId || "") === String(c.contrato)).map((v) => ({ d, v })))[0] : undefined;
+  const naOrdem = [...o.chamados].sort((a, b) => pendente(a) - pendente(b) || (b.minutosAberto ?? 0) - (a.minutosAberto ?? 0));
+  const marcadaDe = (c: ChamadoAberto) => (c.contrato ? o.dias.flatMap((d) => d.visitas.filter((v) => !encerrada(v) && String(v.contratoId || "") === String(c.contrato)).map((v) => ({ d, v })))[0] : undefined);
+  // Quem representa cada grupo: o que já tem visita marcada; senão, o primeiro da ordem que dá para localizar.
+  const lider = new Map<string, string>();
+  for (const ids of o.grupos ?? []) {
+    const membros = naOrdem.filter((c) => ids.includes(c.id) && (marcadaDe(c) || !o.semVisita?.has(c.id)));
+    const principal = membros.find(marcadaDe) ?? membros.find(ok) ?? membros[0];
+    if (principal) for (const c of membros) lider.set(c.id, principal.id);
+  }
+  for (const c of naOrdem) {
+    const marcada = marcadaDe(c);
     if (marcada) { resposta.set(c.id, { tipo: "agendado", tecnico: marcada.v.tecnico, data: marcada.d.data, hora: marcada.v.hora.slice(0, 5) }); continue; }
     // Não ocupa horário de técnico.
     const semVisita = o.semVisita?.get(c.id);
     if (semVisita) { resposta.set(c.id, { tipo: semVisita }); continue; }
+    const com = lider.get(c.id);
+    if (com && com !== c.id) { resposta.set(c.id, { tipo: "junto", com }); continue; }
     if (!ok(c)) { resposta.set(c.id, { tipo: "sem_local" }); continue; }
     const maisPerto = referencias.length ? Math.min(...referencias.map((r) => distancia(r, c)!)) : 0;
     if (maisPerto > LONGE_KM) { resposta.set(c.id, { tipo: "longe", km: Math.round(maisPerto) }); continue; }

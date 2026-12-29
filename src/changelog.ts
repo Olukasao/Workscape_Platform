@@ -10,6 +10,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.108",
+    data: "2026-12-29",
+    itens: [
+      "Ficha do cliente na ligação: avisa no topo quando há queda na região dele.",
+      "Massivos abertos: o cartão mostra quando há queda sem chamado aberto no SGP.",
+      "Sugestão de visitas: chamados da mesma queda ficam juntos, com um técnico só.",
+      "Resumo: novo botão \"Troca de turno\", com o texto pronto para copiar e mandar no grupo.",
+    ],
+  },
+  {
     versao: "0.7.107",
     data: "2026-12-29",
     itens: ["Novo cartão pequeno \"Massivos abertos\", com a contagem em tempo real. Dá para arrastar e fechar; ele volta quando abrir um massivo novo."],

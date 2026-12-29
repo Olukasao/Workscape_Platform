@@ -1,11 +1,12 @@
+import { textoAvisoQueda } from "../services/avisoQueda";
 import { copiarTexto } from "../services/copiar";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { isAxiosError } from "axios";
-import { AlertTriangle, CalendarClock, Check, ChevronDown, Contact, Copy, ExternalLink, Link2, ListChecks, Mail, MapPin, Phone, PhoneCall, PhoneIncoming, PhoneOff, Repeat, Router as RouterIcon, Search, Star, StickyNote, UserRound, Wallet, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, ChevronDown, Contact, Copy, ExternalLink, Link2, ListChecks, Mail, MapPin, Phone, PhoneCall, PhoneIncoming, PhoneOff, RadioTower, Repeat, Router as RouterIcon, Search, Star, StickyNote, UserRound, Wallet, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useServers, useSession, usePreferences } from "../stores/workspace";
 import { formatarTelefone } from "../services/chamador";
 import { useAparencia } from "../services/aparencia";
-import { buscarClientes, dataCurta, useClienteLigacao, useFichaPorContrato, useVincularCliente, type ChamadoResumo, type ClienteEncontrado, type ClienteLigacao } from "../services/clienteLigacao";
+import { buscarClientes, useAvisoQueda, dataCurta, useClienteLigacao, useFichaPorContrato, useVincularCliente, type ChamadoResumo, type ClienteEncontrado, type ClienteLigacao } from "../services/clienteLigacao";
 import { errorMessage } from "../services/api";
 import { useEstabilidade } from "../services/redeOlt";
 import DiagnosticoCliente, { SeloRisco } from "./DiagnosticoCliente";
@@ -106,6 +107,14 @@ function Estabilidade({ contrato }: { contrato: string }) {
   );
 }
 
+/** Fica no topo da ficha: quem atende já sabe da queda antes de perguntar. */
+function AvisoDeQueda({ contrato, bairro }: { contrato: string; bairro?: string }) {
+  const a = useAvisoQueda(contrato, bairro).data;
+  if (!a) return null;
+  const t = textoAvisoQueda(a);
+  return <p className={`fc-queda${a.cliente === "fora" ? "" : " perto"}`} role="alert"><RadioTower size={16} aria-hidden="true" /><span><strong>{t.titulo}</strong>{t.texto}</span></p>;
+}
+
 function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) {
   const h = c.historico;
   const abertos = h ? h.abertos : (c.chamados ?? []).filter((x) => !encerrado(x.status)).length;
@@ -117,6 +126,7 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
   const nota = c.ultimaAvaliacao;
   return (
     <div className="fc-cliente">
+      <AvisoDeQueda contrato={c.contrato} bairro={e?.bairro} />
       <section className="fc-quem" aria-label="Cliente">
         <span className="fc-monograma" aria-hidden="true">{(nomeBonito(c.nome).match(/\p{L}/u)?.[0] ?? "#").toUpperCase()}</span>
         <div>
