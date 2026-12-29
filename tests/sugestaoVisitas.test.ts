@@ -93,11 +93,12 @@ describe("sugestão de visitas", () => {
   });
   it("chamado por telefone não ocupa horário de técnico; se já está na agenda, continua agendado", () => {
     const chamados = [{ id: "tel", contrato: "1", minutosAberto: 900, ...p(-23.3) }, { id: "casa", contrato: "2", minutosAberto: 5, ...p(-23.3) }];
-    const calc = (visitas: VisitaMarcada[], porTelefone?: Set<string>) => sugerirVisitas({ chamados, dias: [{ data: H, tecnicos: [tec("A")], visitas }], hoje: H, agora: 540, duracao: 60, porTelefone });
-    const com = calc([], new Set(["tel"]));
+    const calc = (visitas: VisitaMarcada[], semVisita?: Map<string, "telefone" | "rede">) => sugerirVisitas({ chamados, dias: [{ data: H, tecnicos: [tec("A")], visitas }], hoje: H, agora: 540, duracao: 60, semVisita });
+    const com = calc([], new Map([["tel", "telefone"]]));
+    expect(calc([], new Map([["tel", "rede"]])).get("tel")).toEqual({ tipo: "rede" });
     expect(com.get("tel")).toEqual({ tipo: "telefone" });
     expect(op(com.get("casa"))[0].inicio).toBeLessThan(op(calc([]).get("casa"))[0].inicio);
-    expect(calc([os("A", "15:00", -23.3, { contratoId: "1" })], new Set(["tel"])).get("tel")?.tipo).toBe("agendado");
+    expect(calc([os("A", "15:00", -23.3, { contratoId: "1" })], new Map([["tel", "telefone"]])).get("tel")?.tipo).toBe("agendado");
   });
   it("mais perto agora inclui ocupado, mas não ausente nem sem posição", () => {
     const g = (id: string, lat: number, x: Partial<TecnicoDia> = {}) => tec(id, { posicaoAtual: true, ...p(lat), ...x });

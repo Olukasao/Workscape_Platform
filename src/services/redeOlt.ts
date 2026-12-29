@@ -478,3 +478,16 @@ export const useFocoMapaRede = create<{ foco: { lat: number; lng: number; em: nu
   focar: (lat, lng) => set({ foco: { lat, lng, em: Date.now() } }),
   limpar: () => set({ foco: null }),
 }));
+
+// ---- temperatura dos POPs e PONs com problema (Zabbix, lido pelo servidor do chat a cada 2 min) ----
+export interface PopTemperatura { pop: string; sensores: number; acima: number; temperatura: number; normal: number; nivel: "alerta" | "critico" | null }
+export interface PonComProblema { olt: string; slot: string; pon: string; tipo: "fora" | "erros"; desde: string }
+export interface SituacaoZabbix { configurado: boolean; atualizadoEm: string | null; pops: PopTemperatura[]; pons: PonComProblema[] }
+export function useSituacaoZabbix(habilitado = true) {
+  const user = useSession((s) => s.user);
+  return useQuery({
+    queryKey: ["rede", "zabbix", user?.id],
+    enabled: !!user && habilitado, staleTime: 60000, refetchInterval: 2 * 60000, retry: 0,
+    queryFn: async () => (await clients.chat.get<SituacaoZabbix>("/integrations/zabbix/situacao")).data,
+  });
+}

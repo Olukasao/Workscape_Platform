@@ -1,6 +1,6 @@
 // Decide se um chamado precisa de visita ou se dá para resolver por telefone, juntando o motivo do SGP com a ONU (OLT Cloud).
 // Na dúvida fica como visita. A pessoa pode trocar à mão, e a escolha dela sempre vence.
-import type { EstabilidadeResposta } from "../../services/redeOlt";
+import type { EstabilidadeResposta, IncidenteRede, PonComProblema, QuedaMassa } from "../../services/redeOlt";
 
 export interface Onu {
   estado: "online" | "sem_energia" | "sem_sinal";
@@ -11,7 +11,8 @@ export interface Onu {
   quedas7d: number;
 }
 export type Atendimento = "visita" | "telefone";
-export interface Decisao { tipo: Atendimento; motivo: string; manual: boolean }
+/** "rede" = o problema é na PON ou na região: técnico na casa não resolve. */
+export interface Decisao { tipo: Atendimento | "rede"; motivo: string; manual: boolean }
 
 const PIOR = ["sem_leitura", "ok", "fraco", "critico"];
 /** Junta os equipamentos do contrato: basta um online para não chamar de offline; de sinal e quedas vale o pior. null = não está na OLT Cloud. */
@@ -28,14 +29,37 @@ export function resumirOnu(r: EstabilidadeResposta | undefined): Onu | null {
   };
 }
 
+export interface ProblemaRede { tipo: "fora" | "erros"; texto: string }
+const quando = (iso: string | null | undefined) => {
+  const d = new Date(iso || "");
+  return Number.isNaN(d.getTime()) || d.getFullYear() < 2000 ? "" : ` desde ${d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "")}`;
+};
+/** O cliente está fora por causa da rede? Só vale "fora" se a ONU dele também está offline: se está online, a queda não é a dele. */
+export function problemaNaRede(r: EstabilidadeResposta | undefined, contrato: string, f: { pons?: PonComProblema[]; incidentes?: IncidenteRede[]; quedas?: QuedaMassa[] }): ProblemaRede | null {
+  const todos = r?.encontrado ? r.equipamentos ?? [] : [];
+  if (!todos.length) return null;
+  const naPon = (olt: string, slot: string, pon: string) => todos.some((e) => e.olt === olt && e.slot === slot && e.pon === pon);
+  if (!todos.some((e) => /^online$/i.test(e.status.trim()))) {
+    const incidente = f.incidentes?.find((i) => { const [slot, pon] = (i.slotPon || "").split("/").map((x) => x.trim()); return i.tipo.startsWith("pon_") && !!pon && naPon(i.olt, slot, pon); });
+    if (incidente) return { tipo: "fora", texto: `PON ${incidente.slotPon} de ${incidente.olt} ${incidente.tipo === "pon_no_power" ? "sem energia" : "fora do ar"}${quando(incidente.inicio)}` };
+    const fora = f.pons?.find((p) => p.tipo === "fora" && naPon(p.olt, p.slot, p.pon));
+    if (fora) return { tipo: "fora", texto: `PON ${fora.slot}/${fora.pon} de ${fora.olt} fora do ar${quando(fora.desde)}` };
+    const queda = f.quedas?.find((q) => q.pontos.some((p) => p[3] === contrato));
+    if (queda) return { tipo: "fora", texto: `Queda em massa em ${queda.nome}${quando(queda.inicio)}, ${queda.afetados} clientes fora` };
+  }
+  const erros = f.pons?.find((p) => p.tipo === "erros" && naPon(p.olt, p.slot, p.pon));
+  return erros ? { tipo: "erros", texto: `A PON ${erros.slot}/${erros.pon} está com muitos erros${quando(erros.desde)}: pode ser da rede, não da casa` } : null;
+}
+
 const norm = (v?: string) => (v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const CONFIGURACAO = /\b(troca|trocar|mudar|mudanca|alterar|alteracao|redefinir|esqueceu)\b.{0,20}\b(senha|nome d[ao] (rede|wi-?\s?fi))|\bsenha d[oae] wi-?\s?fi|\b5\s?g\b.{0,20}\bnao (conecta|aparece)/;
 // Qualquer sinal de problema físico ou de conexão mantém a visita, mesmo que o texto também fale de senha.
 const PRESENCIAL = /sem (conexao|internet|sinal)|nao (esta )?funciona|lentid|queda|atenua|\blos\b|luz(es)? |\bcabo\b|\bponto\b|fibra|visita|tecnico|equipamento|rompid|comodo/;
 export const MUITAS_QUEDAS_7D = 5;
 
-export function decidirAtendimento(motivo: string | undefined, onu: Onu | null, manual?: Atendimento): Decisao {
+export function decidirAtendimento(motivo: string | undefined, onu: Onu | null, manual?: Atendimento, rede?: ProblemaRede | null): Decisao {
   if (manual) return { tipo: manual, motivo: "Escolhido pela equipe neste computador", manual: true };
+  if (rede?.tipo === "fora") return { tipo: "rede", motivo: rede.texto, manual: false };
   const m = norm(motivo), visita = (texto: string): Decisao => ({ tipo: "visita", motivo: texto, manual: false });
   const configuracao = CONFIGURACAO.test(m) && !PRESENCIAL.test(m), dizOnline = /^(cliente )?online[.!]?$/.test(m);
   if (!configuracao && !dizOnline) return visita("");

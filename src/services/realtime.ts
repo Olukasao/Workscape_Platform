@@ -241,6 +241,22 @@ export function useRealtime() {
       useNotices.getState().add({ id: `olt:autorizar:${itens.map((i) => i.serie).join(",")}`, title, body, target: "/rede", time: new Date().toISOString() });
       void window.desktop?.notify({ title, body, target: "/rede", kind: "system", context: "Rede · ONU nova", tone: "warn" });
     };
+    // POP esquentando além do normal dele (Zabbix): fica na tela até alguém dispensar.
+    const popQuente = (p: { pop: string; temperatura: number; normal: number; nivel: "alerta" | "critico"; desde: string }) => {
+      void query.invalidateQueries({ queryKey: ["rede", "zabbix"] });
+      const title = `${p.nivel === "critico" ? "Temperatura crítica" : "Temperatura alta"} no POP ${p.pop}`;
+      const body = `Sensor mais quente em ${p.temperatura} °C. O normal dele neste horário é ${p.normal} °C. Confira o ar-condicionado.`;
+      useNotices.getState().add({ id: `pop:${p.pop}:${p.nivel}:${p.desde}`, title, body, target: "/rede", time: new Date().toISOString() });
+      mostrarAviso({ id: `pop:${p.pop}`, titulo: title, texto: body, nivel: "critico", duracaoMs: 0, aoClicar: () => { window.location.hash = "#/rede"; } });
+      void window.desktop?.notify({ title, body, target: "/rede", kind: "system", context: "Rede · temperatura", tone: p.nivel === "critico" ? "crit" : "warn" });
+    };
+    const popNormal = (p: { pop: string; temperatura: number; pico: number; desde: string }) => {
+      void query.invalidateQueries({ queryKey: ["rede", "zabbix"] });
+      dispensarAviso(`pop:${p.pop}`);
+      const title = `Temperatura do POP ${p.pop} voltou ao normal`, body = `Sensor mais quente em ${p.temperatura} °C. Chegou a ${p.pico} °C.`;
+      useNotices.getState().add({ id: `pop:${p.pop}:normal:${p.desde}`, title, body, target: "/rede", time: new Date().toISOString() });
+      void window.desktop?.notify({ title, body, target: "/rede", kind: "system", context: "Rede · temperatura", tone: "novo" });
+    };
     const onDisconnect = () =>
       setStatus(navigator.onLine ? "Reconectando…" : "Sem conexão");
     const onError = (e: Error) => {
@@ -352,6 +368,8 @@ export function useRealtime() {
       .on("olt_quedas_massa", quedasMassa)
       .on("olt_queda_massa_nova", quedaMassaNova)
       .on("olt_queda_massa_normalizada", quedaMassaNormalizada)
+      .on("pop_temperatura", popQuente)
+      .on("pop_temperatura_normal", popNormal)
       .on("escritorio_ligar", ligarDoMapa)
       .on("escritorio_aviso", avisoEscritorio)
       .on("acervo_novo", acervoNovo)
@@ -391,6 +409,8 @@ export function useRealtime() {
         .off("olt_quedas_massa", quedasMassa)
         .off("olt_queda_massa_nova", quedaMassaNova)
         .off("olt_queda_massa_normalizada", quedaMassaNormalizada)
+        .off("pop_temperatura", popQuente)
+        .off("pop_temperatura_normal", popNormal)
         .off("escritorio_ligar", ligarDoMapa)
         .off("escritorio_aviso", avisoEscritorio)
         .off("acervo_novo", acervoNovo)

@@ -5,6 +5,7 @@ import { Activity, ChevronDown, Clipboard, EyeOff, Eye, MessageSquareText, Radio
 import { clsx } from "clsx";
 import { Button } from "../components/ui/button";
 import { Badge, EmptyState, PageHeader, Segmented, Skeleton, type Tone } from "../components/ui/primitives";
+import TemperaturaPops from "./rede/TemperaturaPops";
 import Analises, { ABAS_REDE, type AbaRede } from "./rede/Analises";
 import MapaQueda from "./rede/MapaQueda";
 import { errorMessage } from "../services/api";
@@ -264,6 +265,7 @@ export default function RedeOlt() {
           </>
         }
       />
+      {dados && !dados.negado ? <TemperaturaPops /> : null}
       <div className="rede-abas" data-tour="rede-abas">
         <Segmented label="Análises da rede" value={aba} options={ABAS_REDE} onChange={setAba} />
       </div>

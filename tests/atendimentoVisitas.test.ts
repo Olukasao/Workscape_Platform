@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decidirAtendimento, resumirOnu, textosOnu, type Onu } from "../src/modules/visitas/atendimento";
+import { decidirAtendimento, problemaNaRede, resumirOnu, textosOnu, type Onu } from "../src/modules/visitas/atendimento";
 import type { EstabilidadeEquipamento } from "../src/services/redeOlt";
 
 const onu = (x: Partial<Onu> = {}): Onu => ({ estado: "online", sinal: "ok", rxOnu: -21, rxOlt: -22, quedas24h: 0, quedas7d: 0, ...x });
@@ -35,5 +35,28 @@ describe("visita ou telefone", () => {
   it("textos do cartão; offline não mostra sinal antigo", () => {
     expect(textosOnu(onu({ sinal: "critico", rxOnu: -30, rxOlt: null, quedas24h: 1, quedas7d: 3 }))).toEqual({ estado: "Online", sinal: "Sinal crítico (−30,0 dBm)", quedas: "1 queda em 24 h, 3 em 7 dias" });
     expect(textosOnu(onu({ estado: "sem_sinal" })).sinal).toBe("");
+  });
+  it("PON fora só explica o chamado de quem também está offline", () => {
+    const r = (status: string) => ({ configurada: true, encontrado: true, equipamentos: [eq({ status, olt: "OLT-A", slot: "3", pon: "13" })] });
+    const pons = [{ olt: "OLT-A", slot: "3", pon: "13", tipo: "fora" as const, desde: "2026-12-29T11:59:35Z" }];
+    const fora = problemaNaRede(r("LOSS"), "1", { pons });
+    expect(fora).toEqual({ tipo: "fora", texto: "PON 3/13 de OLT-A fora do ar desde 29/12 08:59" });
+    expect(decidirAtendimento("Sem conexão", null, undefined, fora).tipo).toBe("rede");
+    expect(decidirAtendimento("Sem conexão", null, "visita", fora).tipo).toBe("visita");
+    expect(problemaNaRede(r("Online"), "1", { pons })).toBeNull();
+    expect(problemaNaRede(r("LOSS"), "1", { pons: [{ ...pons[0], pon: "1" }] })).toBeNull();
+    expect(problemaNaRede(undefined, "1", { pons })).toBeNull();
+  });
+  it("incidente da OLT Cloud e queda em massa também contam; PON com erros só avisa", () => {
+    const r = { configurada: true, encontrado: true, equipamentos: [eq({ status: "LOSS", olt: "OLT-A", slot: "3", pon: "13" })] };
+    const inc = (tipo: string) => [{ id: "1", tipo, oltId: "1", olt: "OLT-A", inicio: null, descricao: "", totalDispositivos: 9, dispositivosAtivos: 9, pon: "13", slotPon: "3/13", cto: "" }];
+    expect(problemaNaRede(r, "1", { incidentes: inc("pon_no_power") })?.texto).toBe("PON 3/13 de OLT-A sem energia");
+    expect(problemaNaRede(r, "1", { incidentes: inc("cto_loss") })).toBeNull();
+    const quedas = [{ nome: "Centro", inicio: "", afetados: 8, pontos: [[-23, -46, 0, "77"]] }] as never;
+    expect(problemaNaRede(r, "77", { quedas })?.texto).toContain("Queda em massa em Centro");
+    expect(problemaNaRede(r, "78", { quedas })).toBeNull();
+    const erros = problemaNaRede(r, "1", { pons: [{ olt: "OLT-A", slot: "3", pon: "13", tipo: "erros", desde: "" }] });
+    expect(erros?.tipo).toBe("erros");
+    expect(decidirAtendimento("Sem conexão", null, undefined, erros).tipo).toBe("visita");
   });
 });

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import L from "leaflet";
-import { CalendarCheck, Car, Check, Clock, Copy, MapPinOff, Phone, RefreshCw, Route as RouteIcon, Search, UserRound } from "lucide-react";
+import { CalendarCheck, Car, Check, Clock, Copy, MapPinOff, Phone, RadioTower, RefreshCw, Route as RouteIcon, Search, UserRound } from "lucide-react";
 import { today } from "../services/agenda";
 import { errorMessage } from "../services/api";
 import { Button } from "../components/ui/button";
@@ -8,8 +8,8 @@ import { Badge, EmptyState, PageHeader, Segmented, Skeleton } from "../component
 import { LeafletMap, escapeHtml, pin } from "./agenda/LeafletMap";
 import { useCarros, useDadosVisitas, type Chamado } from "./visitas/dados";
 import { compararOrdem, distancia, horario, maisPertoAgora, riscosDeAtraso, sugerirVisitas, type CarroPerto, type Opcao, type Ordem, type Resultado } from "./visitas/sugestao";
-import { decidirAtendimento, resumirOnu, textosOnu, type Atendimento, type Decisao, type Onu } from "./visitas/atendimento";
-import { useEstabilidades } from "../services/redeOlt";
+import { decidirAtendimento, problemaNaRede, resumirOnu, textosOnu, type Atendimento, type Decisao, type Onu, type ProblemaRede } from "./visitas/atendimento";
+import { useEstabilidades, useIncidentesRede, useQuedasMassa, useSituacaoZabbix } from "../services/redeOlt";
 import { ligarPara } from "../services/ramais";
 import "../styles/visitas.css";
 
@@ -64,29 +64,32 @@ export default function Visitas() {
     if (!q) return null;
     return q.data ? (q.data.configurada ? resumirOnu(q.data) : "erro") : q.isError ? "erro" : undefined;
   };
+  // Problema na PON ou na região: três fontes, e qualquer uma que falhe só deixa de avisar.
+  const pons = useSituacaoZabbix().data?.pons, incidentes = useIncidentesRede().data?.incidentes, quedas = useQuedasMassa(true).data?.quedas;
+  const redeDe = (c: Chamado) => problemaNaRede(leituras.get(String(c.contrato || ""))?.data, String(c.contrato || ""), { pons, incidentes, quedas });
   const [escolhas, setEscolhas] = useState(lerEscolhas);
-  const decisoes = new Map(daFila.map((c) => { const o = onuDe(c); return [c.id, decidirAtendimento(c.motivo, o && o !== "erro" ? o : null, escolhas[c.id])] as const; }));
+  const decisoes = new Map(daFila.map((c) => { const o = onuDe(c); return [c.id, decidirAtendimento(c.motivo, o && o !== "erro" ? o : null, escolhas[c.id], redeDe(c))] as const; }));
   const escolher = (c: Chamado, tipo: Atendimento) => {
     // Só guarda o que ainda está aberto: chamado encerrado some da lista de escolhas.
     const novas = Object.fromEntries(Object.entries({ ...lerEscolhas(), [c.id]: tipo }).filter(([id]) => id === c.id || abertos.some((x) => x.id === id)));
     setEscolhas(novas);
     try { localStorage.setItem(CHAVE_ESCOLHAS, JSON.stringify(novas)); } catch { /* vale só nesta sessão */ }
   };
-  const chaveTelefone = [...decisoes].filter(([, x]) => x.tipo === "telefone").map(([id]) => id).join();
-  const [grupo, setGrupo] = useState<Atendimento | "todos">("visita");
+  const chaveSemVisita = [...decisoes].filter(([, x]) => x.tipo !== "visita").map(([id, x]) => `${id}:${x.tipo}`).join();
+  const [grupo, setGrupo] = useState<Atendimento | "rede" | "todos">("visita");
   const chaveAgenda = `${d.atualizadoEm}|${d.dias.join()}|${!!d.agenda}|${incluirFolga}|${emDia}|${d.foraHoje.join()}`;
   // A busca não entra no cálculo: filtrar a lista não pode mudar a sugestão de ninguém.
   const resultados = useMemo(
-    () => (d.agenda ? sugerirVisitas({ chamados: daFila, dias: d.agenda, hoje, agora, duracao, porTelefone: new Set(chaveTelefone.split(",")) }) : new Map<string, Resultado>()),
+    () => (d.agenda ? sugerirVisitas({ chamados: daFila, dias: d.agenda, hoje, agora, duracao, semVisita: new Map(chaveSemVisita.split(",").map((x) => x.split(":") as [string, "telefone" | "rede"])) }) : new Map<string, Resultado>()),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [daFila, chaveAgenda, chaveTelefone, hoje, agora, duracao],
+    [daFila, chaveAgenda, chaveSemVisita, hoje, agora, duracao],
   );
   const diaHoje = d.agenda?.find((x) => x.data === hoje);
   const atrasos = diaHoje ? riscosDeAtraso(diaHoje, agora) : [];
   const lista = useMemo(() => {
     const b = norm(busca);
     return daFila
-      .filter((c) => grupo === "todos" || (resultados.get(c.id)?.tipo === "telefone") === (grupo === "telefone"))
+      .filter((c) => { const t = resultados.get(c.id)?.tipo; return grupo === "todos" || (t === "telefone" || t === "rede" ? t : "visita") === grupo; })
       .filter((c) => !b || norm([c.cliente, c.contrato, c.numero, c.endereco.enderecoCompleto, c.endereco.bairro].filter(Boolean).join(" ")).includes(b))
       .sort(compararOrdem(ordem));
   }, [daFila, busca, ordem, grupo, resultados]);
@@ -120,7 +123,7 @@ export default function Visitas() {
       <PageHeader icon={RouteIcon} title="Sugestão de visitas" description="Chamados de suporte abertos no SGP, com o técnico e o horário que dão menos deslocamento." />
       <div className="panel visitas-filtros">
         <Segmented label="Fila" value={fila} options={[["suporte", "Suporte e N2"], ["ST", "Só Suporte Técnico"], ["N2", "Só N2"], ["N1", "Só N1"], ["todos", "Todos"]]} onChange={setFila} />
-        <Segmented label="Atendimento" value={grupo} options={[["visita", `Visita (${daFila.length - contar("telefone")})`], ["telefone", `Por telefone (${contar("telefone")})`], ["todos", "Tudo"]]} onChange={(g) => { setGrupo(g); setFoco(null); }} />
+        <Segmented label="Atendimento" value={grupo} options={[["visita", `Visita (${daFila.length - contar("telefone") - contar("rede")})`], ["telefone", `Por telefone (${contar("telefone")})`], ...(contar("rede") || grupo === "rede" ? [["rede", `Problema na rede (${contar("rede")})`] as const] : []), ["todos", "Tudo"]]} onChange={(g) => { setGrupo(g); setFoco(null); }} />
         <label className="visitas-duracao">Ordem
           <select value={ordem} onChange={(e) => mudarOrdem(e.target.value as Ordem)}>
             <option value="antigos">Mais tempo pendente</option>
@@ -164,7 +167,7 @@ export default function Visitas() {
             <p className="muted text-xs">Lendo o SGP e a agenda dos técnicos. A primeira leitura pode levar até 1 minuto.</p>
             <Skeleton className="h-28" /><Skeleton className="h-28" /><Skeleton className="h-28" />
           </>) : lista.length ? lista.map((c) => (
-            <CartaoChamado key={c.id} c={c} r={resultados.get(c.id)} perto={diaHoje && temLocal(c) && resultados.get(c.id)?.tipo !== "longe" ? maisPertoAgora(c, diaHoje, agora) : null} hoje={hoje} onu={onuDe(c)} decisao={decisoes.get(c.id)!} aoEscolher={(t) => escolher(c, t)} ativo={foco === c.id} copiado={copiado === c.id} aoFocar={() => setFoco(foco === c.id ? null : c.id)} aoCopiar={(o) => void copiar(c, o)} />
+            <CartaoChamado key={c.id} c={c} r={resultados.get(c.id)} perto={diaHoje && temLocal(c) && resultados.get(c.id)?.tipo !== "longe" ? maisPertoAgora(c, diaHoje, agora) : null} hoje={hoje} onu={onuDe(c)} rede={redeDe(c)} decisao={decisoes.get(c.id)!} aoEscolher={(t) => escolher(c, t)} ativo={foco === c.id} copiado={copiado === c.id} aoFocar={() => setFoco(foco === c.id ? null : c.id)} aoCopiar={(o) => void copiar(c, o)} />
           )) : <EmptyState icon={CalendarCheck} title={busca ? "Nada encontrado" : "Nenhum chamado aberto nesta fila"}>{busca ? "Confira o texto da busca." : "Os chamados novos aparecem aqui sozinhos."}</EmptyState>}
         </section>
         <div className="agenda-map-frame visitas-mapa">
@@ -218,7 +221,7 @@ export default function Visitas() {
   );
 }
 
-function CartaoChamado({ c, r, perto, onu, decisao, aoEscolher, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: Chamado; r?: Resultado; perto: CarroPerto | null; onu: OnuCartao; decisao: Decisao; aoEscolher: (t: Atendimento) => void; hoje: string; ativo: boolean; copiado: boolean; aoFocar: () => void; aoCopiar: (o: Opcao) => void }) {
+function CartaoChamado({ c, r, perto, onu, rede, decisao, aoEscolher, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: Chamado; r?: Resultado; perto: CarroPerto | null; onu: OnuCartao; rede: ProblemaRede | null; decisao: Decisao; aoEscolher: (t: Atendimento) => void; hoje: string; ativo: boolean; copiado: boolean; aoFocar: () => void; aoCopiar: (o: Opcao) => void }) {
   const [melhor, ...outras] = r?.tipo === "sugestao" ? r.opcoes : [];
   const [erroLigacao, setErroLigacao] = useState("");
   const telefone = c.telefone?.match(/\(?\d{2}\)?\s?\d{4,5}-?\d{4}/)?.[0];
@@ -245,7 +248,16 @@ function CartaoChamado({ c, r, perto, onu, decisao, aoEscolher, hoje, ativo, cop
           <Badge tone={onu.quedas24h >= 3 || onu.quedas7d >= 5 ? "crit" : onu.quedas7d ? "warn" : "neutral"}>{o.quedas}</Badge>
         </> : <small>{onu === undefined ? "Lendo a conexão do cliente..." : onu === "erro" ? "Não foi possível ler a conexão agora" : "Contrato sem ONU na OLT Cloud"}</small>}
       </p>
-      {r?.tipo === "telefone" ? (
+      {rede?.tipo === "erros" ? <p className="visita-onu visita-pon"><RadioTower size={14} /> <small>{rede.texto}</small></p> : null}
+      {r?.tipo === "rede" ? (
+        <div className="visita-sugestao">
+          <div>
+            <strong><RadioTower size={15} /> Problema na rede, não envie técnico à casa</strong>
+            <small>{decisao.motivo}</small>
+          </div>
+          <span className="visita-botoes"><Button size="sm" variant="outline" onClick={() => aoEscolher("visita")}>Precisa de visita</Button></span>
+        </div>
+      ) : r?.tipo === "telefone" ? (
         <div className="visita-sugestao">
           <div>
             <strong><Phone size={15} /> Resolver por telefone</strong>
@@ -278,7 +290,7 @@ function CartaoChamado({ c, r, perto, onu, decisao, aoEscolher, hoje, ativo, cop
                 : <><CalendarCheck size={15} /> Nenhum técnico livre nos próximos 3 dias de trabalho.</>}
         </p>
       )}
-      {perto && r?.tipo !== "telefone" ? (
+      {perto && r?.tipo !== "telefone" && r?.tipo !== "rede" ? (
         <p className="visita-perto"><Car size={14} /> <span>Mais perto agora: <b>{perto.tecnico}</b>, a {emKm(perto.km)} · {perto.situacao}{perto.paradoDesde ? ` · carro parado, último sinal às ${perto.paradoDesde}` : ""}</span></p>
       ) : null}
     </article>

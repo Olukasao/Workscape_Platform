@@ -44,3 +44,6 @@
 .visitas-atrasos > strong { display: flex; align-items: center; gap: 6px; }
 .visitas-atrasos ul { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
 .visitas-atrasos small { color: var(--ink-3); }
+.visita-pon { flex-wrap: nowrap; align-items: flex-start; color: var(--warn); }
+.visita-pon svg { flex: none; margin-top: 1px; }
+.visita-pon small { color: inherit; }

@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.102",
+    data: "2026-12-29",
+    itens: [
+      "Rede: mostra a temperatura de cada POP e avisa quando um deles esquenta além do normal.",
+      "Sugestão de visitas: se a PON do cliente caiu, o chamado avisa que o problema é na rede e não ocupa horário de técnico.",
+    ],
+  },
+  {
     versao: "0.7.101",
     data: "2026-12-29",
     itens: [
