@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.103",
+    data: "2026-12-29",
+    itens: [
+      "Rede: o aviso de PON fora do ar mostra quantos clientes caíram e aparece também para quem abre o Workspace depois da queda.",
+      "Rede: a mesma queda não gera mais avisos repetidos.",
+    ],
+  },
+  {
     versao: "0.7.102",
     data: "2026-12-29",
     itens: [

@@ -17,6 +17,9 @@ import { chatDestacadoMostra } from "./janelaDestacada";
 import { removerFormatacaoMensagem } from "../legacy/utils/formatacaoMensagem";
 import { resumoCurto } from "../modules/rede/explicacao";
 import { CHAVE_QUEDAS_MASSA, leituraQueda, type QuedaMassa, type QuedasMassaResposta } from "./redeOlt";
+import { cartaoDaOlt, chaveDaPon, chavePon, compararPons, guardarVistas, lerVistas, primeiroAviso, type PonFora } from "./ponsFora";
+/** Cartões abertos pela OLT Cloud (id do aviso) por PON: o cartão da OLT inteira toma o lugar deles. */
+const cartoesDaPon = new Map<string, Set<string>>();
 const ANEXOS: Record<string, string> = {
   imagem: "📷 Imagem",
   image: "📷 Imagem",
@@ -189,7 +192,13 @@ export function useRealtime() {
       const afetados = typeof i.dispositivosAtivos === "number" ? ` — ${resumoCurto({ tipo: i.tipo ?? "", dispositivosAtivos: i.dispositivosAtivos, totalDispositivos: i.totalDispositivos ?? null })}` : "";
       const body = `${local}${afetados}`.slice(0, 480);
       useNotices.getState().add({ id: `olt:${i.id}`, title: `${titulo} na OLT Cloud`, body, target: "/rede", time: new Date().toISOString() });
-      if (i.tipo === "pon_loss" || i.tipo === "pon_down") mostrarAviso({ id: `olt:${i.id}`, titulo: `${titulo} na OLT Cloud`, texto: body, nivel: "critico", duracaoMs: 0, aoClicar: () => { window.location.hash = "#/rede"; } });
+      if (i.tipo === "pon_loss" || i.tipo === "pon_down") {
+        // A OLT Cloud abre dois alertas da mesma queda, e o Zabbix pode já ter avisado: um cartão só.
+        const chave = chavePon(i.olt ?? "", i.slotPon ?? "");
+        if (i.olt && i.slotPon && !primeiroAviso("fora", chave)) return;
+        cartoesDaPon.set(chave, (cartoesDaPon.get(chave) ?? new Set()).add(`olt:${i.id}`));
+        mostrarAviso({ id: `olt:${i.id}`, titulo: `${titulo} na OLT Cloud`, texto: body, nivel: "critico", duracaoMs: 0, aoClicar: () => { window.location.hash = "#/rede"; } });
+      }
       void window.desktop?.notify({ title: titulo.slice(0, 120), body, target: "/rede", kind: "system", context: "Rede · OLT", tone: (({ pon_loss: "crit", pon_down: "crit", pon_no_power: "warn", cto_loss: "warn" } as Record<string, "crit" | "warn">)[i.tipo ?? ""]) ?? "info" });
     };
     // Queda em massa por caixa/bairro (detector do chat): o cartão com mapa (QuedaMassaAviso) lê a lista; aqui só atualiza e avisa o sistema.
@@ -224,6 +233,7 @@ export function useRealtime() {
       const title = `${alvo} voltou`.slice(0, 120);
       const body = `${local} — ficou ${durou} fora${clientes}`.slice(0, 480);
       useNotices.getState().add({ id: `olt:voltou:${i.id}`, title, body, target: "/rede", time: new Date().toISOString() });
+      if (i.tipo?.startsWith("pon_") && i.olt && i.slotPon && !primeiroAviso("voltou", chavePon(i.olt, i.slotPon))) { dispensarAviso(`olt:${i.id}`); return; }
       // O aviso crítico dessa queda sai da tela e dá lugar a um aviso curto de que voltou.
       const eraCritico = useAvisos.getState().fila.some((a) => a.id === `olt:${i.id}`);
       dispensarAviso(`olt:${i.id}`);
@@ -240,6 +250,34 @@ export function useRealtime() {
       const body = `${local} — ${[o.modelo, o.serie].filter(Boolean).join(" ")}${total > 1 ? ` (+${total - 1})` : ""}`.slice(0, 480);
       useNotices.getState().add({ id: `olt:autorizar:${itens.map((i) => i.serie).join(",")}`, title, body, target: "/rede", time: new Date().toISOString() });
       void window.desktop?.notify({ title, body, target: "/rede", kind: "system", context: "Rede · ONU nova", tone: "warn" });
+    };
+    // PONs fora (Zabbix): a lista inteira chega ao conectar, então quem abre depois da queda também vê. Um cartão por OLT.
+    const ponsFora = ({ pons = [] }: { pons?: PonFora[] } = {}) => {
+      const { novas, voltaram } = compararPons(lerVistas(), pons);
+      guardarVistas(pons);
+      if (!novas.length && !voltaram.length) return;
+      void query.invalidateQueries({ queryKey: ["rede"] });
+      const abrir = () => { window.location.hash = "#/rede"; };
+      for (const olt of new Set([...novas, ...voltaram].map((p) => p.olt))) {
+        const daOlt = pons.filter((p) => p.olt === olt), novasDaOlt = novas.filter((p) => p.olt === olt), id = `pon:${olt}`;
+        const naTela = useAvisos.getState().fila.some((a) => a.id === id);
+        if (!daOlt.length) dispensarAviso(id);
+        else if (novasDaOlt.length || naTela) mostrarAviso({ id, ...cartaoDaOlt(daOlt), nivel: "critico", duracaoMs: 0, aoClicar: abrir });
+        for (const p of novasDaOlt) { for (const c of cartoesDaPon.get(chaveDaPon(p)) ?? []) dispensarAviso(c); cartoesDaPon.delete(chaveDaPon(p)); }
+        const ineditas = novasDaOlt.filter((p) => primeiroAviso("fora", chaveDaPon(p)));
+        if (ineditas.length) {
+          const { titulo: title, texto: body } = cartaoDaOlt(ineditas);
+          useNotices.getState().add({ id: `pon:${ineditas.map((p) => `${chaveDaPon(p)}|${p.desde}`).join(",")}`, title, body, target: "/rede", time: new Date().toISOString() });
+          void window.desktop?.notify({ title: title.slice(0, 120), body, target: "/rede", kind: "system", context: "Rede · PON", tone: "crit" });
+        }
+        const deVolta = voltaram.filter((p) => p.olt === olt && primeiroAviso("voltou", chaveDaPon(p)));
+        if (deVolta.length) {
+          const title = `PON ${deVolta.map((p) => `${p.slot}/${p.pon}`).slice(0, 4).join(", ")} do ${deVolta[0].pop} voltou`, body = olt;
+          useNotices.getState().add({ id: `pon:voltou:${olt}:${Date.now()}`, title, body, target: "/rede", time: new Date().toISOString() });
+          mostrarAviso({ id: `pon:voltou:${olt}`, titulo: title, texto: body, nivel: "info", duracaoMs: 8000, aoClicar: abrir });
+          void window.desktop?.notify({ title, body, target: "/rede", kind: "system", context: "Rede · PON", tone: "novo" });
+        }
+      }
     };
     // POP esquentando além do normal dele (Zabbix): fica na tela até alguém dispensar.
     const popQuente = (p: { pop: string; temperatura: number; normal: number; nivel: "alerta" | "critico"; desde: string }) => {
@@ -368,6 +406,7 @@ export function useRealtime() {
       .on("olt_quedas_massa", quedasMassa)
       .on("olt_queda_massa_nova", quedaMassaNova)
       .on("olt_queda_massa_normalizada", quedaMassaNormalizada)
+      .on("pons_fora", ponsFora)
       .on("pop_temperatura", popQuente)
       .on("pop_temperatura_normal", popNormal)
       .on("escritorio_ligar", ligarDoMapa)
@@ -409,6 +448,7 @@ export function useRealtime() {
         .off("olt_quedas_massa", quedasMassa)
         .off("olt_queda_massa_nova", quedaMassaNova)
         .off("olt_queda_massa_normalizada", quedaMassaNormalizada)
+        .off("pons_fora", ponsFora)
         .off("pop_temperatura", popQuente)
         .off("pop_temperatura_normal", popNormal)
         .off("escritorio_ligar", ligarDoMapa)
