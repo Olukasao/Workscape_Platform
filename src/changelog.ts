@@ -10,6 +10,11 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.107",
+    data: "2026-12-29",
+    itens: ["Novo cartão pequeno \"Massivos abertos\", com a contagem em tempo real. Dá para arrastar e fechar; ele volta quando abrir um massivo novo."],
+  },
+  {
     versao: "0.7.106",
     data: "2026-12-29",
     itens: ["Corrigido o botão de copiar da ficha do cliente que abre na ligação, e outros botões de copiar que não funcionavam."],

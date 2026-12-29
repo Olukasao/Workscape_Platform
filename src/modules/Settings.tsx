@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Volume2, Server, ShieldCheck, Save, Moon, Sun, MonitorCog, Palette, CircleCheck, LoaderCircle, Settings2, ZoomIn, Minus, Plus, PanelLeftClose, Snowflake } from "lucide-react";
+import { Volume2, Server, ShieldCheck, Save, Moon, Sun, MonitorCog, Palette, CircleCheck, LoaderCircle, Settings2, ZoomIn, Minus, Plus, PanelLeftClose, RadioTower, Snowflake } from "lucide-react";
 import { epocaDeNatal } from "../components/natal/periodo";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +11,8 @@ import { DESTAQUES, FUNDOS, COR_PADRAO } from "../services/aparencia";
 import { PageHeader } from "../components/ui/primitives";
 import { useZoomPreference } from "../services/useApplicationZoom";
 import { DEFAULT_ZOOM, MIN_ZOOM, MAX_ZOOM, ZOOM_STEP } from "../services/zoom";
+import { guardarFechado } from "../services/massivos";
+import { useFuncoes } from "../services/funcoes";
 import AtalhosConfig from "../components/AtalhosConfig";
 import RespostasRapidasConfig from "../components/RespostasRapidasConfig";
 import UpdateSettings from "../components/UpdateSettings";
@@ -18,8 +20,9 @@ import DiagnosticoConexao from "../components/DiagnosticoConexao";
 import { defaultConfig } from "../../electron/policy";
 export default function Settings() {
   const { percent, setZoom } = useZoomPreference();
+  const { pode } = useFuncoes();
   const { config, save } = useServers(),
-    { theme, setTheme, themeAuto, setThemeAuto, accent, setAccent, darkBackground, setDarkBackground, autoHideSidebar, setAutoHideSidebar, assistenteFlutuante, setAssistenteFlutuante, natal, setNatal } = usePreferences(),
+    { theme, setTheme, themeAuto, setThemeAuto, accent, setAccent, darkBackground, setDarkBackground, autoHideSidebar, setAutoHideSidebar, assistenteFlutuante, setAssistenteFlutuante, massivosFlutuante, setMassivosFlutuante, natal, setNatal } = usePreferences(),
     clear = useSession((s) => s.clear),
     usuario = useSession((s) => s.user),
     { fundoPorUsuario, setFundo } = usePreferences(),
@@ -106,6 +109,21 @@ export default function Settings() {
           <span>Mostrar o botão flutuante do Assistente</span>
         </label>
       </section>
+      {pode("dashboard") ? (
+        <section className="panel settings-section" aria-labelledby="massivos-flut-title">
+          <div className="section-title">
+            <span className="section-icon"><RadioTower size={17} /></span>
+            <div>
+              <h2 id="massivos-flut-title">Massivos abertos</h2>
+              <p>Cartão pequeno com a contagem em tempo real. Ao fechar no X, ele volta quando abrir um massivo novo.</p>
+            </div>
+          </div>
+          <label className="settings-check">
+            <input type="checkbox" checked={massivosFlutuante} onChange={(e) => { if (e.target.checked && usuario) guardarFechado(usuario.id, null); setMassivosFlutuante(e.target.checked); }} />
+            <span>Mostrar o cartão de massivos abertos</span>
+          </label>
+        </section>
+      ) : null}
       {epocaDeNatal() ? (
         <section className="panel settings-section" aria-labelledby="natal-title">
           <div className="section-title">

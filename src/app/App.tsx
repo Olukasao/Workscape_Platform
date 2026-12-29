@@ -98,6 +98,7 @@ const ComprasPainel = lazy(carregar.ComprasPainel);
 import ContratacoesFlutuante from "../components/ContratacoesFlutuante";
 import QuedaMassaAviso from "../components/QuedaMassaAviso";
 import AssistenteFlutuante from "../components/AssistenteFlutuante";
+import MassivosFlutuante from "../components/MassivosFlutuante";
 import AvisoChamadosAtrasados from "../components/AvisoChamadosAtrasados";
 import AtendimentoAlertas from "../components/AtendimentoAlertas";
 import { totalNaoLidas, useAtendimento } from "../stores/atendimentoSessao";
@@ -476,6 +477,7 @@ function Shell() {
       <ModuleLinkBoundary />
       <ContratacoesFlutuante />
       <AssistenteFlutuante />
+      <MassivosFlutuante ativo={pode("dashboard")} />
       <TelefoneMotor />
       <AvisoMicrosip />
       <NovidadeTelefone />

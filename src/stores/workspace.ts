@@ -52,6 +52,9 @@ export const usePreferences = create(
     /** Botão flutuante do Assistente em todas as telas. */
     assistenteFlutuante: boolean;
     setAssistenteFlutuante: (value: boolean) => void;
+    /** Cartão flutuante com a contagem de massivos abertos. */
+    massivosFlutuante: boolean;
+    setMassivosFlutuante: (value: boolean) => void;
     /** Enfeites de Natal (neve caindo), só na época de Natal. */
     natal: boolean;
     setNatal: (value: boolean) => void;
@@ -85,6 +88,8 @@ export const usePreferences = create(
       themeAuto: false,
       assistenteFlutuante: true,
       setAssistenteFlutuante: (assistenteFlutuante) => set({ assistenteFlutuante }),
+      massivosFlutuante: true,
+      setMassivosFlutuante: (massivosFlutuante) => set({ massivosFlutuante }),
       natal: true,
       setNatal: (natal) => set({ natal }),
       accent: "#2f6bff",
