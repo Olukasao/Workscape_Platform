@@ -112,6 +112,14 @@ function melhorHorario(casa: Ponto, t: TecnicoDia, dia: DiaAgenda, blocos: Bloco
   return melhor;
 }
 
+export type Ordem = "antigos" | "recentes";
+/** Ordem da lista na tela. Chamado sem data de abertura fica sempre no fim. */
+export const compararOrdem = (ordem: Ordem) => (a: ChamadoAberto, b: ChamadoAberto) => {
+  const x = a.minutosAberto ?? null, y = b.minutosAberto ?? null;
+  if (x === null || y === null) return Number(x === null) - Number(y === null);
+  return ordem === "recentes" ? x - y : y - x;
+};
+
 /**
  * Distribui os chamados: primeiro os abertos, depois os pendentes e os que alguém já está atendendo, sempre do mais antigo para o mais novo. A primeira opção de cada um fica reservada para os seguintes,
  * então duas casas nunca recebem o mesmo técnico no mesmo horário.

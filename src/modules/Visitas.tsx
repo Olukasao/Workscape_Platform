@@ -7,7 +7,7 @@ import { Button } from "../components/ui/button";
 import { Badge, EmptyState, PageHeader, Segmented, Skeleton } from "../components/ui/primitives";
 import { LeafletMap, escapeHtml, pin } from "./agenda/LeafletMap";
 import { useCarros, useDadosVisitas, type Chamado } from "./visitas/dados";
-import { distancia, horario, sugerirVisitas, type Opcao, type Resultado } from "./visitas/sugestao";
+import { compararOrdem, distancia, horario, sugerirVisitas, type Opcao, type Ordem, type Resultado } from "./visitas/sugestao";
 import "../styles/visitas.css";
 
 const norm = (v = "") => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -35,6 +35,8 @@ export default function Visitas() {
   const { carros, falhou: semRastreador } = useCarros(verCarros);
   const recentes = carros.filter((c) => c.sinal === "recente").length;
   const [fila, setFila] = useState<"suporte" | "ST" | "N1" | "N2" | "todos">("suporte");
+  const [ordem, setOrdem] = useState<Ordem>(() => { try { return localStorage.getItem("workspace:visitas:ordem") === "recentes" ? "recentes" : "antigos"; } catch { return "antigos"; } });
+  const mudarOrdem = (o: Ordem) => { setOrdem(o); try { localStorage.setItem("workspace:visitas:ordem", o); } catch { /* vale só nesta sessão */ } };
   const [duracao, setDuracao] = useState(60);
   const [busca, setBusca] = useState("");
   const [foco, setFoco] = useState<string | null>(null);
@@ -59,8 +61,8 @@ export default function Visitas() {
     const b = norm(busca);
     return daFila
       .filter((c) => !b || norm([c.cliente, c.contrato, c.numero, c.endereco.enderecoCompleto, c.endereco.bairro].filter(Boolean).join(" ")).includes(b))
-      .sort((a, z) => (z.minutosAberto ?? 0) - (a.minutosAberto ?? 0));
-  }, [daFila, busca]);
+      .sort(compararOrdem(ordem));
+  }, [daFila, busca, ordem]);
   const selecionado = lista.find((c) => c.id === foco);
   const rSel = selecionado && resultados.get(selecionado.id);
   const melhorSel = rSel?.tipo === "sugestao" ? rSel.opcoes[0] : undefined;
@@ -85,6 +87,12 @@ export default function Visitas() {
       <PageHeader icon={RouteIcon} title="Sugestão de visitas" description="Chamados de suporte abertos no SGP, com o técnico e o horário que dão menos deslocamento." />
       <div className="panel visitas-filtros">
         <Segmented label="Fila" value={fila} options={[["suporte", "Suporte e N2"], ["ST", "Só Suporte Técnico"], ["N2", "Só N2"], ["N1", "Só N1"], ["todos", "Todos"]]} onChange={setFila} />
+        <label className="visitas-duracao">Ordem
+          <select value={ordem} onChange={(e) => mudarOrdem(e.target.value as Ordem)}>
+            <option value="antigos">Mais tempo pendente</option>
+            <option value="recentes">Mais recentes</option>
+          </select>
+        </label>
         <label className="visitas-duracao">Tempo da visita
           <select value={duracao} onChange={(e) => setDuracao(Number(e.target.value))}>
             {[30, 60, 90, 120].map((m) => <option key={m} value={m}>{m} min</option>)}
@@ -172,7 +180,7 @@ function CartaoChamado({ c, r, hoje, ativo, copiado, aoFocar, aoCopiar }: { c: C
         <span className="visita-quem">
           <strong>{c.cliente || "Cliente sem nome"}</strong>
           <small>{c.endereco.enderecoCompleto || "Endereço não informado no SGP"}</small>
-          <small>Contrato {c.contrato || "não informado"} · {c.motivo}{c.tecnicoResponsavelNome ? ` · com ${c.tecnicoResponsavelNome}` : ""}</small>
+          <small>Contrato {c.contrato || "não informado"}{c.motivo && !/^\s*cpf\b/i.test(c.motivo) ? ` · ${c.motivo}` : ""}{c.tecnicoResponsavelNome ? ` · com ${c.tecnicoResponsavelNome}` : ""}</small>
         </span>
         <span className="visita-selos">
           <Badge tone="info">{c.fila}</Badge>

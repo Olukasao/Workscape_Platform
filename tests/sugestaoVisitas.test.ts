@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { distancia, horario, minutos, sugerirVisitas, type DiaAgenda, type Resultado, type TecnicoDia, type VisitaMarcada } from "../src/modules/visitas/sugestao";
+import { compararOrdem, distancia, horario, minutos, sugerirVisitas, type DiaAgenda, type Resultado, type TecnicoDia, type VisitaMarcada } from "../src/modules/visitas/sugestao";
 
 const H = "2026-12-29", A = "2026-12-30";
 const p = (lat: number, lng = -46.73) => ({ latitude: lat, longitude: lng });
@@ -77,5 +77,10 @@ describe("sugestão de visitas", () => {
     const r = montarCarros({ tecnicos: [t("A", "atual"), t("B", "desatualizada"), t("C", "atual", { veiculo: null }), t("D", "atual", { latitude: null }), t("E", "sem_gps", { fonteLocalizacao: "pop_base" })] });
     expect(r.map((c) => [c.tecnico, c.sinal, c.velocidade])).toEqual([["A", "recente", 32], ["B", "antigo", 32]]);
     expect(montarCarros(undefined)).toEqual([]);
+  });
+  it("ordena por mais tempo pendente ou mais recentes, sem data no fim", () => {
+    const l = [{ id: "s", minutosAberto: null }, { id: "novo", minutosAberto: 5 }, { id: "velho", minutosAberto: 900 }, { id: "meio", minutosAberto: 60 }];
+    expect([...l].sort(compararOrdem("antigos")).map((c) => c.id)).toEqual(["velho", "meio", "novo", "s"]);
+    expect([...l].sort(compararOrdem("recentes")).map((c) => c.id)).toEqual(["novo", "meio", "velho", "s"]);
   });
 });
