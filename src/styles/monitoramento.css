@@ -13,3 +13,14 @@
 .page.monitoramento.is-amplo { position: fixed; inset: var(--titlebar-h, 34px) 0 0; z-index: 60; height: auto; background: var(--surface); }
 /* O menu lateral fica numa camada acima do conteúdo: some enquanto o painel está ampliado. */
 :root:has(.monitoramento.is-amplo) .sidebar { visibility: hidden; }
+.avisos-tela { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--ink-3); cursor: pointer; }
+.avisos-atraso { margin: 0; color: var(--ink-3); font-size: var(--fs-sm); }
+.avisos-zabbix { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.avisos-zabbix table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.avisos-zabbix th { position: sticky; top: 0; background: var(--surface); color: var(--ink-3); font-weight: 600; text-align: left; box-shadow: inset 0 -1px 0 var(--line); }
+.avisos-zabbix th, .avisos-zabbix td { padding: 9px 14px; vertical-align: top; }
+.avisos-zabbix td { border-top: 1px solid var(--line); color: var(--ink); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.avisos-zabbix td:first-child, .avisos-zabbix td:last-child, .avisos-zabbix td:nth-child(2) { white-space: nowrap; }
+.avisos-grau { font-weight: 600; }
+.avisos-grau.g5 { color: var(--danger); }
+.avisos-grau.g4 { color: var(--warning); }

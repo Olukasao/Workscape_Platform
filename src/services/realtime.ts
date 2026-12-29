@@ -18,6 +18,8 @@ import { removerFormatacaoMensagem } from "../legacy/utils/formatacaoMensagem";
 import { resumoCurto } from "../modules/rede/explicacao";
 import { CHAVE_QUEDAS_MASSA, leituraQueda, type QuedaMassa, type QuedasMassaResposta } from "./redeOlt";
 import { cartaoDaOlt, chaveDaPon, chavePon, compararPons, guardarVistas, lerVistas, primeiroAviso, type PonFora } from "./ponsFora";
+import { avisarNaTela } from "./avisosZabbix";
+import { cartoesDosAvisos, type AvisoZabbix } from "./avisosZabbixCartoes";
 /** Cartões abertos pela OLT Cloud (id do aviso) por PON: o cartão da OLT inteira toma o lugar deles. */
 const cartoesDaPon = new Map<string, Set<string>>();
 const ANEXOS: Record<string, string> = {
@@ -279,6 +281,20 @@ export function useRealtime() {
         }
       }
     };
+    // Os mesmos avisos do Telegram (Zabbix). Em rajada, um cartão só; a lista completa fica em Monitoramento > Avisos.
+    const avisosDoZabbix = ({ itens = [] }: { itens?: AvisoZabbix[] } = {}) => {
+      void query.invalidateQueries({ queryKey: ["zabbix-avisos"] });
+      if (!avisarNaTela()) return;
+      // PON que já teve aviso (OLT Cloud ou lista de PONs fora) não repete.
+      const novos = itens.filter((a) => !a.pon || primeiroAviso(a.voltou ? "voltou" : "fora", chavePon(a.pon.olt, a.pon.slotPon)));
+      for (const a of itens) if (a.voltou) dispensarAviso(`zabbix:${a.gatilho}`);
+      for (const c of cartoesDosAvisos(novos)) {
+        if (c.pon) { const chave = chavePon(c.pon.olt, c.pon.slotPon); if (!c.voltou) cartoesDaPon.set(chave, (cartoesDaPon.get(chave) ?? new Set()).add(c.id)); }
+        useNotices.getState().add({ id: c.chave, title: c.titulo, body: c.texto, target: "/monitoramento?ver=avisos", time: new Date().toISOString() });
+        mostrarAviso({ id: c.id, titulo: c.titulo, texto: c.texto, nivel: c.nivel, aoClicar: () => { window.location.hash = "#/monitoramento?ver=avisos"; } });
+        void window.desktop?.notify({ title: c.titulo.slice(0, 120), body: c.texto, target: "/monitoramento?ver=avisos", kind: "system", context: "Rede · Zabbix", tone: c.voltou ? "novo" : c.nivel === "critico" ? "crit" : "warn" });
+      }
+    };
     // POP esquentando além do normal dele (Zabbix): fica na tela até alguém dispensar.
     const popQuente = (p: { pop: string; temperatura: number; normal: number; nivel: "alerta" | "critico"; desde: string }) => {
       void query.invalidateQueries({ queryKey: ["rede", "zabbix"] });
@@ -406,6 +422,7 @@ export function useRealtime() {
       .on("olt_quedas_massa", quedasMassa)
       .on("olt_queda_massa_nova", quedaMassaNova)
       .on("olt_queda_massa_normalizada", quedaMassaNormalizada)
+      .on("zabbix_avisos", avisosDoZabbix)
       .on("pons_fora", ponsFora)
       .on("pop_temperatura", popQuente)
       .on("pop_temperatura_normal", popNormal)
@@ -448,6 +465,7 @@ export function useRealtime() {
         .off("olt_quedas_massa", quedasMassa)
         .off("olt_queda_massa_nova", quedaMassaNova)
         .off("olt_queda_massa_normalizada", quedaMassaNormalizada)
+        .off("zabbix_avisos", avisosDoZabbix)
         .off("pons_fora", ponsFora)
         .off("pop_temperatura", popQuente)
         .off("pop_temperatura_normal", popNormal)

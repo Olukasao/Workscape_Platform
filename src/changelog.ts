@@ -13,6 +13,7 @@ export const changelog: ChangelogEntry[] = [
     versao: "0.7.103",
     data: "2026-12-29",
     itens: [
+      "Os avisos do Zabbix que chegam no Telegram agora aparecem no Workspace, com a lista em Monitoramento > Avisos.",
       "Rede: o aviso de PON fora do ar mostra quantos clientes caíram e aparece também para quem abre o Workspace depois da queda.",
       "Rede: a mesma queda não gera mais avisos repetidos.",
     ],
