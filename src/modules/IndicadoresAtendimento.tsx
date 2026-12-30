@@ -1,8 +1,10 @@
 import { Fragment, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Clock, MessageSquareText, Star, Trophy, UserX } from "lucide-react";
+import { CalendarClock, CheckCircle2, Contact, ChevronLeft, ChevronRight, Clock, MessageSquareText, Star, Trophy, UserX } from "lucide-react";
 import { clients, errorMessage } from "../services/api";
 import { addDays, today } from "../services/agenda";
+import { abrirFichaCliente } from "../services/clienteLigacao";
+import { Button } from "../components/ui/button";
 import { EmptyState } from "../components/ui/primitives";
 
 // Atendimento dos técnicos (SGP): atendidos, adiados, não atendidos, por dia, semana e mês, com ranking.
@@ -255,6 +257,7 @@ function Completa() {
                     <div><Estrelas valor={a.nota} /><strong>{a.cliente || "Cliente"}</strong><span>→ {a.tecnico}</span></div>
                     <small>OS {a.osId} · {a.motivo} · {a.respondidoEm ? new Date(a.respondidoEm).toLocaleDateString("pt-BR") : ""}</small>
                     {a.comentario ? <p>“{a.comentario}”</p> : null}
+                    {a.contrato && window.desktop?.fichaAbrir ? <Button size="sm" variant="soft" style={{ alignSelf: "flex-start" }} onClick={() => abrirFichaCliente(String(a.contrato))}><Contact size={14} /> Ficha do cliente</Button> : null}
                   </li>
                 ))}
               </ul>

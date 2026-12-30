@@ -140,6 +140,7 @@ import PegadinhasRemotas from "../components/PegadinhasRemotas";
 import { ehDonoPegadinhas } from "../services/pegadinhasAcesso";
 import { useContratacoes, useContratacoesFeed } from "../services/contratacoes";
 import { useAvaliacoesFeed } from "../services/avaliacoes";
+import { abrirFichaCliente, fichaDaRota } from "../services/clienteLigacao";
 import { useTrocasWifiAviso } from "../services/trocasWifi";
 import { useChamadosSiteAviso } from "../services/chamadosSiteAviso";
 import { useAdminLoginFalhasAviso } from "../services/adminLoginFalhasAviso";
@@ -289,6 +290,16 @@ function Shell() {
     if (path !== "/agenda" && path !== "/navegador" && path !== "/escritorio")
       void window.desktop?.browserHide?.();
   }, [path]);
+  // Aviso com a ficha do cliente (?ficha=contrato): abre a janela da ficha e limpa o endereço, para não abrir de novo ao voltar à tela.
+  useEffect(() => {
+    const contrato = fichaDaRota(loc.search);
+    if (!contrato) return;
+    abrirFichaCliente(contrato);
+    const resto = new URLSearchParams(loc.search);
+    resto.delete("ficha");
+    navigate({ pathname: path, search: resto.toString() }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc.search]);
   // O app reinicia sozinho para atualizar: ao abrir no Início, volta para a tela em que a pessoa estava (até 12 h antes).
   const restaurou = useRef(false);
   useEffect(() => {
@@ -301,7 +312,7 @@ function Shell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (!restaurou.current) return;
+    if (!restaurou.current || fichaDaRota(loc.search)) return;
     try {
       const guardada = serializarRota(path + loc.search);
       if (guardada) localStorage.setItem(CHAVE_ULTIMA_ROTA, guardada);

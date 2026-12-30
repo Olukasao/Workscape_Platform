@@ -163,6 +163,8 @@ describe("fronteira Electron", () => {
     expect(conversationTarget("/atendimento")).toBe(true);
     expect(conversationTarget("/chat?conversa=2")).toBe(true);
     expect(conversationTarget("/chamados?aba=avaliacoes")).toBe(true);
+    for (const t of ["/chamados?aba=avaliacoes&ficha=3005", "/?ficha=3005"]) expect(conversationTarget(t)).toBe(true);
+    for (const t of ["/chamados?aba=avaliacoes&ficha=", "/?ficha=3005&x=1", "/?ficha=abc", "/chamados?aba=wifi&ficha=3005"]) expect(conversationTarget(t)).toBe(false);
     expect(conversationTarget("/chamados?aba=wifi")).toBe(true); // aviso de troca de senha do Wi-Fi e "Notificar equipe"
     expect(conversationTarget("/chamados?aba=outra")).toBe(false);
     expect(conversationTarget("/agenda?aba=calendario&data=2026-12-10")).toBe(true);

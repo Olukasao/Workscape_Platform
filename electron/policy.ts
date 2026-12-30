@@ -166,6 +166,9 @@ export function conversationTarget(target: string) {
     /^\/chat(?:\?(?:conversa|grupo)=\d+)?$/.test(target) ||
     target === "/contratacoes" ||
     target === "/chamados?aba=avaliacoes" ||
+    // Avaliação enviada para a equipe: a tela abre junto a ficha do cliente (contrato só com números)
+    /^\/chamados\?aba=avaliacoes&ficha=\d{1,20}$/.test(target) ||
+    /^\/\?ficha=\d{1,20}$/.test(target) ||
     target === "/chamados?aba=wifi" ||
     target === "/chamados?aba=site" ||
     // telas que já tinham aviso e eram recusadas em silêncio: troca de senha do Wi-Fi, chamados atrasados e dados de marketing do Wi-Fi público

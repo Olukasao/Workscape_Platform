@@ -4,6 +4,7 @@ import { api } from "./api";
 import { socket } from "./socket";
 import { useNotices, useSession } from "../stores/workspace";
 import { useFuncoes } from "./funcoes";
+import { MODULOS_FICHA } from "./clienteLigacao";
 
 /** Avaliação do atendimento como o Workspace usa (sem nome de cliente). */
 export interface AvaliacaoItem {
@@ -15,6 +16,8 @@ export interface AvaliacaoItem {
   tecnico: string;
   /** Nome do cliente que avaliou (vazio se o site não conhece). */
   cliente?: string;
+  /** Contrato do cliente, para abrir a ficha (vazio se o site não conhece). */
+  contrato?: string;
   destaque?: boolean;
   /** Quando o aviso vai com o resumo do chamado (nota < 5): texto pronto, situação e último comentário do SGP. */
   resumo?: string;
@@ -24,6 +27,13 @@ export interface AvaliacaoItem {
 
 export const casas = (n: number | null | undefined) => (n == null ? "—" : n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 }));
 export const faixaDaNota = (n: number) => (n >= 4 ? "bom" : n === 3 ? "medio" : "ruim");
+
+/** Para onde vai o clique no aviso: com contrato (só números) e acesso à ficha, a tela também abre a ficha do cliente. */
+export function alvoDaAvaliacao(contrato: string | undefined, podeChamados: boolean, podeFicha: boolean) {
+  const tela = podeChamados ? "/chamados?aba=avaliacoes" : "/";
+  if (!podeFicha || !/^\d{1,20}$/.test(contrato ?? "")) return tela;
+  return `${tela}${podeChamados ? "&" : "?"}ficha=${contrato}`;
+}
 
 /** Avaliações marcadas como destaque por um administrador, para o Início. */
 export function useDestaquesAvaliacao() {
@@ -45,6 +55,7 @@ export function useAvaliacoesFeed() {
   const user = useSession((s) => s.user);
   const { pode } = useFuncoes();
   const liberado = pode("chamados");
+  const podeFicha = !!window.desktop?.fichaAbrir && MODULOS_FICHA.some(pode);
   // Avaliação que um administrador mandou para a equipe: chega para todo mundo, tenha ou não a área Chamados.
   useEffect(() => {
     if (!user) return;
@@ -54,13 +65,14 @@ export function useAvaliacoesFeed() {
       const title = item.resumo ? `Avaliação baixa: ${estrelas}${item.chamadoStatus ? ` · chamado ${item.chamadoStatus.toLowerCase()}` : ""}` : `Avaliação do atendimento: ${estrelas}`;
       const corpoResumo = item.resumo ? [item.cliente || "", item.comentarioChamado || item.comentario || ""].filter(Boolean).join(" — ").slice(0, 480) : "";
       const body = corpoResumo || [item.cliente ? `Cliente: ${item.cliente}` : "", item.comentario ? `“${item.comentario}”` : "Cliente avaliou o atendimento", item.tecnico ? `Técnico: ${item.tecnico}` : ""].filter(Boolean).join(" — ");
-      const target = pode("chamados") ? "/chamados?aba=avaliacoes" : "/";
+      const target = alvoDaAvaliacao(item.contrato, liberado, podeFicha);
+      const comFicha = target.includes("ficha=");
       useNotices.getState().add({ id: `avaliacao-enviada:${item.protocolo}:${Date.now()}`, title, body: item.resumo ?? body, target, time: new Date().toISOString() });
-      void window.desktop?.notify({ title, body, target, context: "Avaliação do atendimento", kind: "system", size: "grande", tone: item.nota <= 2 ? "crit" : item.nota === 3 ? "warn" : "info" });
+      void window.desktop?.notify({ title, body, target, context: comFicha ? "Clique para abrir a ficha do cliente" : "Avaliação do atendimento", kind: "system", size: "grande", tone: item.nota <= 2 ? "crit" : item.nota === 3 ? "warn" : "info" });
     };
     socket.on("avaliacoes:notificada", compartilhada);
     return () => { socket.off("avaliacoes:notificada", compartilhada); };
-  }, [user?.id, liberado]);
+  }, [user?.id, liberado, podeFicha]);
 
   useEffect(() => {
     if (!user || !liberado) return;

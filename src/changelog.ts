@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.110",
+    data: "2026-12-30",
+    itens: [
+      "Avaliações: novo botão \"Ficha do cliente\" em cada avaliação.",
+      "Notificar equipe: ao clicar no aviso da avaliação, a ficha do cliente abre junto.",
+    ],
+  },
+  {
     versao: "0.7.109",
     data: "2026-12-29",
     itens: [

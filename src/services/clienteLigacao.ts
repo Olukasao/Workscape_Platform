@@ -85,6 +85,15 @@ export function abrirFichaCliente(contrato = "", busca = "") {
   return true;
 }
 
+/** Áreas de quem atende cliente: qualquer uma delas libera a ficha (mesma regra da busca no servidor). */
+export const MODULOS_FICHA = ["chamados", "atendimento", "rede", "agenda", "cobranca", "contratacoes", "roteador"];
+
+/** Contrato pedido no endereço da tela (`?ficha=3005`, usado pelos avisos); vazio quando não há ou não é válido. */
+export const fichaDaRota = (search: string) => {
+  const v = new URLSearchParams(search).get("ficha") ?? "";
+  return /^\d{1,20}$/.test(v) ? v : "";
+};
+
 /** O que foi digitado parece contrato, CPF/CNPJ ou telefone? (para oferecer "Abrir ficha do cliente" na busca do Ctrl+K) */
 export const pareceBuscaDeCliente = (t: string) => {
   const d = t.replace(/\D/g, "");

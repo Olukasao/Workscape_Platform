@@ -1,9 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell, Wifi, ShieldAlert, Copy, Check, FileText } from "lucide-react";
+import { ArrowLeft, ClipboardList, Globe, Headset, LoaderCircle, Network, RefreshCw, Star, Sparkles, Bell, Wifi, ShieldAlert, Copy, Check, FileText, Contact } from "lucide-react";
 import { api, errorMessage } from "../services/api";
 import { useSession } from "../stores/workspace";
+import { abrirFichaCliente } from "../services/clienteLigacao";
 import { Button } from "../components/ui/button";
 import DiagnosticoCliente, { type Risco } from "../components/DiagnosticoCliente";
 import { PageHeader, EmptyState, Skeleton } from "../components/ui/primitives";
@@ -337,7 +338,7 @@ interface RelatorioAvaliacoes {
   periodo: string;
   resumo: { total: number; media: number | null; comComentario: number; distribuicao: Record<string, number> };
   tecnicos: { tecnico: string; avaliacoes: number; media: number }[];
-  itens: { protocolo: string; nota: number; comentario: string; respondidoEm: string; assunto: string; tecnico: string; cliente?: string; destaque?: boolean }[];
+  itens: { protocolo: string; nota: number; comentario: string; respondidoEm: string; assunto: string; tecnico: string; cliente?: string; contrato?: string; destaque?: boolean }[];
   podeDestacar?: boolean;
 }
 const PERIODOS = [["7d", "7 dias"], ["30d", "30 dias"], ["90d", "90 dias"]] as const;
@@ -463,7 +464,7 @@ function Avaliacoes() {
               <input type="checkbox" checked={soDestaques} onChange={(e) => setSoDestaques(e.target.checked)} /> Só destaques
             </label>
           </div>
-          {d.podeDestacar ? <p className="aval-dica"><Sparkles size={14} aria-hidden="true" /> Como administrador, em cada avaliação você pode <b>Destacar no Início</b> (aparece num cartão para todos) ou <b>Notificar equipe</b> (aviso na hora para quem está online).</p> : null}
+          {d.podeDestacar ? <p className="aval-dica"><Sparkles size={14} aria-hidden="true" /> Como administrador, em cada avaliação você pode <b>Destacar no Início</b> (aparece num cartão para todos) ou <b>Notificar equipe</b> (aviso na hora para quem está online; ao clicar, abre a ficha do cliente).</p> : null}
           {destacar.isError ? <p role="alert" className="form-error">{errorMessage(destacar.error)}</p> : null}
           {itens.length === 0 ? (
             <p className="aval-vazio">Nenhuma avaliação com esse filtro. Limpe o filtro de nota ou de comentário para ver as outras.</p>
@@ -515,18 +516,26 @@ function Avaliacoes() {
                       ) : null}
                     </div>
                   ) : null}
-                  {d.podeDestacar ? (
-                    <div className="aval-acoes" role="group" aria-label="Ações do administrador">
+                  {d.podeDestacar || (i.contrato && window.desktop?.fichaAbrir) ? (
+                    <div className="aval-acoes" role="group" aria-label="Ações da avaliação">
+                      {i.contrato && window.desktop?.fichaAbrir ? (
+                        <button type="button" className="aval-destacar" title="Abre a ficha do cliente: sinal, roteador, faturas, chamados e avaliação"
+                          onClick={() => abrirFichaCliente(i.contrato)}>
+                          <Contact size={14} aria-hidden="true" /> Ficha do cliente
+                        </button>
+                      ) : null}
+                      {d.podeDestacar ? <>
                       <button type="button" className="aval-destacar" aria-pressed={!!i.destaque} disabled={destacar.isPending}
                         title="Mostra esta avaliação num cartão no Início de todo mundo"
                         onClick={() => destacar.mutate({ protocolo: i.protocolo, destacar: !i.destaque })}>
                         <Sparkles size={14} aria-hidden="true" /> {i.destaque ? "Tirar do destaque" : "Destacar no Início"}
                       </button>
                       <button type="button" className="aval-destacar" disabled={notificar.isPending && notificar.variables === i.protocolo}
-                        title="Manda esta avaliação como notificação para quem está online agora"
+                        title="Manda esta avaliação para quem está online agora; ao clicar no aviso, abre a ficha do cliente"
                         onClick={() => { setAviso(null); notificar.mutate(i.protocolo); }}>
                         <Bell size={14} aria-hidden="true" /> {notificar.isPending && notificar.variables === i.protocolo ? "Enviando…" : "Notificar equipe"}
                       </button>
+                      </> : null}
                       {aviso?.protocolo === i.protocolo ? <span role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "aval-acao-erro" : "aval-acao-ok"}>{aviso.texto}</span> : null}
                     </div>
                   ) : null}
