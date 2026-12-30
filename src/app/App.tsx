@@ -119,6 +119,7 @@ import ChamadaRecebida from "../components/ChamadaRecebida";
 import AlarmeLembretes from "../components/AlarmeLembretes";
 import TourGuiado from "../components/TourGuiado";
 import ConviteTourIA from "../components/ConviteTourIA";
+import ConviteTourFicha from "../components/ConviteTourFicha";
 import ConviteTourBgp from "../components/ConviteTourBgp";
 import BoasVindasAcervo from "../components/BoasVindasAcervo";
 import { useAcervoNovos } from "../modules/acervo/useNovos";
@@ -141,7 +142,7 @@ import { ehDonoPegadinhas } from "../services/pegadinhasAcesso";
 import { useContratacoes, useContratacoesFeed } from "../services/contratacoes";
 import { useAvaliacoesFeed } from "../services/avaliacoes";
 import { useRecadosFicha } from "../services/fichaRecados";
-import { abrirFichaCliente, fichaDaRota } from "../services/clienteLigacao";
+import { MODULOS_FICHA, abrirFichaCliente, fichaDaRota } from "../services/clienteLigacao";
 import { useTrocasWifiAviso } from "../services/trocasWifi";
 import { useChamadosSiteAviso } from "../services/chamadosSiteAviso";
 import { useAdminLoginFalhasAviso } from "../services/adminLoginFalhasAviso";
@@ -510,6 +511,7 @@ function Shell() {
       <LancamentoAppAndroid />
       <ConviteTourIA />
       <ConviteTourBgp ativo={!!rede.data && !rede.data.negado} />
+      <ConviteTourFicha ativo={MODULOS_FICHA.some((m) => pode(m))} />
       <BoasVindasAgendaFinanceira ativo={agendaAllowed} />
       <BoasVindasRede ativo={!!rede.data && !rede.data.negado && !!rede.data.configurada} aguardarAgenda={agendaAllowed} />
       <BoasVindasMapa ativo={!!rede.data && !rede.data.negado && !!rede.data.configurada} />

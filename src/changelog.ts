@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.114",
+    data: "2026-12-30",
+    itens: [
+      "Ficha do cliente: tutorial guiado que mostra cada parte da ficha com um cliente de exemplo.",
+      "Para rever, clique no botão de interrogação no topo da ficha.",
+    ],
+  },
+  {
     versao: "0.7.113",
     data: "2026-12-30",
     itens: [

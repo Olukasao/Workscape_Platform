@@ -85,6 +85,13 @@ export function abrirFichaCliente(contrato = "", busca = "") {
   return true;
 }
 
+/** Abre a ficha já no tutorial guiado (cliente de exemplo). Devolve false fora do app. */
+export function abrirTutorialFicha() {
+  if (!window.desktop?.fichaAbrir) return false;
+  void window.desktop.fichaAbrir({ modo: "consulta", contrato: "", tutorial: true });
+  return true;
+}
+
 /** Áreas de quem atende cliente: qualquer uma delas libera a ficha (mesma regra da busca no servidor). */
 export const MODULOS_FICHA = ["chamados", "atendimento", "rede", "agenda", "cobranca", "contratacoes", "roteador"];
 

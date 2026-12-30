@@ -52,7 +52,7 @@ export function SegundaVia({ contrato }: { contrato: string }) {
   const vencidas = itens.filter((f) => f.vencida).length;
   const mostrar = todas ? itens : itens.slice(0, Math.max(2, vencidas + 1));
   return (
-    <div className="fc-segunda-via">
+    <div className="fc-segunda-via" data-tour="ficha-segunda-via">
       <h4>Segunda via</h4>
       <ul>{mostrar.map((f) => <Fatura key={f.id} f={f} />)}</ul>
       {itens.length > mostrar.length ? <button type="button" className="fc-texto-botao" onClick={() => setTodas(true)}>Mostrar mais {itens.length - mostrar.length}</button> : null}

@@ -84,7 +84,7 @@ export default function TourGuiado() {
     const seguir = () => {
       const el = procurar(atual.alvo);
       if (el) {
-        if (!rolou.current) { rolou.current = true; el.scrollIntoView({ block: "center", inline: "nearest" }); }
+        if (!rolou.current) { rolou.current = true; el.scrollIntoView({ block: atual.rolagem ?? "center", inline: "nearest" }); }
         const r = el.getBoundingClientRect();
         const novo = paraPixelsCss({ x: r.x, y: r.y, w: r.width, h: r.height }, fatorZoomCss());
         novo.x = Math.round(novo.x); novo.y = Math.round(novo.y); novo.w = Math.round(novo.w); novo.h = Math.round(novo.h);
@@ -94,7 +94,7 @@ export default function TourGuiado() {
     };
     seguir();
     return () => cancelAnimationFrame(quadro);
-  }, [atual?.alvo, atual?.id, resolvido]);
+  }, [atual?.alvo, atual?.id, atual?.rolagem, resolvido]);
 
   useLayoutEffect(() => {
     const el = balaoRef.current;

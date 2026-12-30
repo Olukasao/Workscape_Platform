@@ -9,7 +9,7 @@ html.ficha-janela body { overflow: hidden; }
   --fc-fundo: #0d1736;
   /* Trocadas pela personalização da ficha (services/fichaAparencia.ts). */
   --fc-forte: #2f6bff; --fc-forte-2: #3a8bff; --fc-vidro: 12 21 52; --fc-vidro-alfa: 88%; --fc-zoom: 1;
-  position: relative; box-sizing: border-box; margin: 10px; height: calc(100vh - 20px); overflow: hidden;
+  position: fixed; inset: 10px; box-sizing: border-box; overflow: hidden;
   display: flex; flex-direction: column; border-radius: 28px; color: var(--fc-texto); font-family: var(--font-body);
   background:
     radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--fc-ciano) 26%, transparent), transparent 60%),
@@ -292,3 +292,11 @@ html.ficha-janela body { overflow: hidden; }
 .fc-janela .fc-blocos input[type="checkbox"] { accent-color: var(--fc-forte); }
 .fc-painel h3 + .fc-seta { margin-left: auto; }
 .fc-janela .fc-diagnostico > button { color: var(--fc-texto); background: color-mix(in srgb, var(--fc-forte) 16%, transparent); border-color: color-mix(in srgb, var(--fc-azul) 70%, transparent); }
+
+/* Tutorial guiado dentro da janela da ficha: o escurecido acompanha o cartão de cantos arredondados (a janela do Windows é transparente) */
+html.ficha-janela .tour-camada { clip-path: inset(10px round 28px); -webkit-app-region: no-drag; }
+html.ficha-janela .tour-balao { width: min(360px, calc(100vw - 56px)); background: #101a3c; }
+html.ficha-janela .tour-seta { background: #101a3c; }
+.fc-bloco:empty { display: none; }
+.fc-corpo [data-tour] { scroll-margin: 14px; }
+.fc-corpo[hidden] { display: none; }

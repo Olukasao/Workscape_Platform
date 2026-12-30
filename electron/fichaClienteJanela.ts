@@ -8,7 +8,7 @@ import log from "electron-log/main";
 // trabalhando e fecha sozinha alguns segundos depois do fim da ligação. Existe no máximo uma.
 export type FichaDados = { numero: string; nome: string; direcao: "in" | "out"; estado: "tocando" | "chamando" | "conversando"; atendidaMs: number | null };
 /** Ficha aberta a pedido (botão "Ficha do cliente", mapa, atendimento): pelo contrato, ou vazia com a busca. Não fecha sozinha. */
-export type FichaConsulta = { modo: "consulta"; contrato: string; busca?: string };
+export type FichaConsulta = { modo: "consulta"; contrato: string; busca?: string; /** Abre já no tutorial guiado, com um cliente de exemplo. */ tutorial?: true };
 const ehConsulta = (d: FichaDados | FichaConsulta): d is FichaConsulta => (d as FichaConsulta).modo === "consulta";
 let modoAtual: "ligacao" | "consulta" = "ligacao";
 /** A pessoa está fazendo algo na ficha (trocando o Wi-Fi, escrevendo um recado): o fim da ligação não fecha a janela. */
@@ -66,7 +66,7 @@ async function abrir(dados: FichaDados | FichaConsulta, opts: { base: string; pr
   w.on("close", () => { if (!w.isDestroyed()) ultimaPosicao = w.getNormalBounds(); });
   w.on("closed", () => { if (janela === w) janela = null; cancelarFechamento(); });
   const q = consulta
-    ? new URLSearchParams({ janela: "1", modo: "consulta", ...(dados.contrato ? { contrato: dados.contrato } : {}), ...(dados.busca ? { busca: dados.busca } : {}) })
+    ? new URLSearchParams({ janela: "1", modo: "consulta", ...(dados.contrato ? { contrato: dados.contrato } : {}), ...(dados.busca ? { busca: dados.busca } : {}), ...(dados.tutorial ? { tutorial: "1" } : {}) })
     : new URLSearchParams({ janela: "1", numero: dados.numero, nome: dados.nome, direcao: dados.direcao, estado: dados.estado, ...(dados.atendidaMs ? { atendida: String(dados.atendidaMs) } : {}) });
   await w.loadURL(`${opts.base}/index.html#/ficha?${q}`);
 }
