@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { LoaderCircle, RefreshCw } from "lucide-react";
 import { api, errorMessage } from "../services/api";
+import { resumoSistema } from "../services/saudeSistema";
+import SaudeSistema, { useSaudeSistema } from "./SaudeSistema";
 
 // Painel de saúde: o que está respondendo agora e quanto demora. Atualiza sozinho a cada 30 segundos.
 interface Item { id: string; nome: string; estado: "ok" | "lento" | "falha"; ms: number; detalhe: string }
@@ -41,19 +43,26 @@ function IndiceTelefones() {
 export default function ControleSaude() {
   const q = useQuery({ queryKey: ["admin", "saude"], queryFn: async () => (await api.get<Saude>("/admin/saude")).data, refetchInterval: 30_000 });
   const d = q.data;
-  const resumo = !d ? "" : d.geral === "ok" ? "Tudo respondendo." : d.falhas ? `${d.falhas} ${d.falhas === 1 ? "serviço fora do ar" : "serviços fora do ar"}${d.lentos ? ` e ${d.lentos} lento${d.lentos === 1 ? "" : "s"}` : ""}.` : `${d.lentos} ${d.lentos === 1 ? "serviço lento" : "serviços lentos"}.`;
+  const sistema = useSaudeSistema();
+  const conexoes = (d?.itens ?? []).filter((i) => i.estado !== "ok").map((i) => `${i.nome} ${i.estado === "falha" ? "fora do ar" : "lento"}`);
+  const problemas = [...conexoes, ...resumoSistema(sistema.data)];
+  const geral = [d?.geral, sistema.data?.geral].includes("falha") ? "falha" : problemas.length ? "lento" : "ok";
+  const resumo = !d && !sistema.data ? "" : problemas.length ? `Precisa de atenção: ${problemas.join(", ")}.` : "Tudo certo.";
+  const verificando = q.isFetching || sistema.isFetching;
   return (
     <section className="saude" aria-labelledby="saude-titulo">
       <header className="saude-topo">
         <div>
-          <h2 id="saude-titulo">Saúde do Workspace</h2>
-          <p className={`saude-resumo ${d?.geral ?? ""}`} role="status">{q.isLoading ? "Verificando…" : resumo}</p>
+          <h2 id="saude-titulo">Saúde do sistema</h2>
+          <p className={`saude-resumo ${resumo ? geral : ""}`} role="status">{resumo || "Verificando…"}</p>
           {d?.ambienteTeste ? <p className="saude-aviso">Este é o ambiente de testes, não a produção.</p> : null}
         </div>
-        <button type="button" className="saude-atualizar" disabled={q.isFetching} onClick={() => void q.refetch()}>
-          {q.isFetching ? <LoaderCircle size={15} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={15} aria-hidden="true" />} Verificar agora
+        <button type="button" className="saude-atualizar" disabled={verificando} onClick={() => { void q.refetch(); void sistema.refetch(); }}>
+          {verificando ? <LoaderCircle size={15} className="animate-spin" aria-hidden="true" /> : <RefreshCw size={15} aria-hidden="true" />} Verificar agora
         </button>
       </header>
+      <SaudeSistema />
+      <h3 className="saude-titulo-conexoes">Conexões</h3>
       {q.error ? <p role="alert" className="form-error">{msgDe(q.error)}</p> : null}
       <ul className="saude-lista">
         {(d?.itens ?? []).map((i) => (

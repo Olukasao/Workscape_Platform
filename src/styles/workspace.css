@@ -8068,7 +8068,7 @@ button.tool-card {
 .telefone-vazio { padding: 18px 8px; text-align: center; opacity: 0.7; }
 
 /* Painel de saúde (Admin) */
-.saude { display: grid; gap: 16px; max-width: 760px; }
+.saude { display: grid; gap: 16px; max-width: 980px; }
 .saude-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .saude h2 { margin: 0 0 4px; font-family: var(--font-display); font-size: var(--fs-xl); }
 .saude-resumo { margin: 0; font-size: var(--fs-lg); font-weight: 600; } .saude-resumo.ok { color: var(--ok); } .saude-resumo.lento { color: var(--warn); } .saude-resumo.falha { color: var(--crit); }
@@ -8083,6 +8083,29 @@ button.tool-card {
 .saude-estado { text-align: right; font-weight: 600; font-size: var(--fs-md); } .saude-estado small { display: block; font-weight: 400; font-variant-numeric: tabular-nums; }
 .saude-item.ok .saude-estado { color: var(--ok); } .saude-item.lento .saude-estado { color: var(--warn); } .saude-item.falha .saude-estado { color: var(--crit); }
 .saude-rodape { margin: 0; font-size: var(--fs-sm); }
+
+.saude-sistema { display: grid; gap: 28px; }
+.saude h3 { margin: 0 0 10px; font-size: var(--fs-lg); font-weight: 650; } .saude h3 small { margin-left: 6px; font-weight: 400; font-size: var(--fs-sm); color: var(--ink-3); }
+.saude-titulo-conexoes { margin: 12px 0 -10px !important; }
+.saude-celular { display: flex; gap: 14px; align-items: center; padding: 14px 18px; border-radius: var(--r-md, 12px); background: var(--ok-soft); }
+.saude-celular.lento { background: var(--warn-soft); } .saude-celular > svg { flex: none; color: var(--ok); } .saude-celular.lento > svg { color: var(--warn); }
+.saude-celular > div { flex: 1; min-width: 0; } .saude-celular h3 { margin: 0; } .saude-celular p { margin: 2px 0 0; font-size: var(--fs-md); max-width: 68ch; } .saude-celular p:empty { display: none; }
+.saude-celular button { flex: none; white-space: nowrap; }
+.saude-medidores { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; }
+.saude-medidor-topo { display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums; } .saude-medidor-topo span { font-weight: 650; } .saude-medidor-topo em { margin-left: 6px; font-style: normal; font-size: var(--fs-sm); }
+.saude-barra { height: 8px; margin: 6px 0; border-radius: var(--r-pill); background: var(--line-strong); overflow: hidden; } .saude-barra i { display: block; height: 100%; border-radius: inherit; background: var(--ok); }
+.saude-medidor.lento .saude-barra i { background: var(--warn); } .saude-medidor.falha .saude-barra i { background: var(--crit); } .saude-medidor.lento em { color: var(--warn); } .saude-medidor.falha em { color: var(--crit); }
+.saude-medidor small, .saude-linha small, .saude-pops small, .saude-servicos small { color: var(--ink-3); font-size: var(--fs-sm); }
+.saude-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px 40px; }
+.saude-linhas, .saude-pops, .saude-servicos { list-style: none; margin: 0; padding: 0; }
+.saude-linha { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line); } .saude-linha strong, .saude-linha small { display: block; }
+.saude-valor { font-weight: 600; font-size: var(--fs-md); font-variant-numeric: tabular-nums; white-space: nowrap; } .saude-linha.lento .saude-valor { color: var(--warn); } .saude-linha.falha .saude-valor { color: var(--crit); } .saude-linha.parado .saude-valor { color: var(--ink-3); }
+.saude-linha .saude-ponto, .saude-servicos .saude-ponto { width: 9px; height: 9px; box-shadow: none; }
+.saude-sistema .lento > .saude-ponto { background: var(--warn); } .saude-sistema .falha > .saude-ponto { background: var(--crit); } .saude-sistema .parado > .saude-ponto { background: var(--ink-4); }
+.saude-paradas-resumo { margin: 0 0 4px; font-size: var(--fs-md); } .saude-sistema .saude-rodape { margin-top: 8px; }
+.saude-pops { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 24px; } .saude-pops li { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-content: start; } .saude-pops small { grid-column: 1 / -1; } .saude-pops span { font-weight: 650; font-variant-numeric: tabular-nums; } .saude-pops .lento span { color: var(--warn); } .saude-pops .falha span { color: var(--crit); }
+.saude-servicos { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0 32px; } .saude-servicos li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 7px 4px; min-width: 0; } .saude-servicos li > span:nth-child(2) { overflow-wrap: anywhere; } .saude-servicos .falha small { color: var(--crit); font-weight: 600; }
+.saude-teste { margin-top: 10px; } .saude-teste summary { cursor: pointer; color: var(--ink-2, var(--ink-3)); font-size: var(--fs-md); padding: 6px 4px; }
 
 .saude-indice { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 14px 4px; border-bottom: 1px solid var(--line); }
 .saude-indice strong { display: block; font-size: var(--fs-lg); } .saude-indice small { display: block; margin-top: 2px; max-width: 52ch; color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.45; }

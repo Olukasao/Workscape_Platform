@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.115",
+    data: "2026-12-30",
+    itens: [
+      "Admin > Saúde agora mostra o servidor, as cópias de segurança, a temperatura dos POPs e os serviços numa tela só.",
+      "A mesma tela lista as últimas paradas do servidor e quanto tempo cada uma durou.",
+    ],
+  },
+  {
     versao: "0.7.114",
     data: "2026-12-30",
     itens: [
