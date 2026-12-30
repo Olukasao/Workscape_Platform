@@ -10,6 +10,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.116",
+    data: "2026-12-30",
+    itens: [
+      "antivirus check and firewall + enabled in the server",
+    ],
+  },
+  {
     versao: "0.7.115",
     data: "2026-12-30",
     itens: [
