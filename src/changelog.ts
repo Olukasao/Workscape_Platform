@@ -10,6 +10,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.113",
+    data: "2026-12-30",
+    itens: [
+      "Ficha do cliente: copie o PIX, o link do boleto ou o código de barras das faturas em aberto.",
+      "Novo histórico do contato: ligações, recados, trocas de Wi-Fi e chamados numa lista só, com quem atendeu.",
+      "Deixe um lembrete para a equipe no topo da ficha, como \"só atende depois das 18h\".",
+      "Clique no telefone verde em Contatos para ligar para o cliente.",
+      "Novo botão de personalizar a ficha: cor, fundo, transparência, tamanho da letra e o que aparece.",
+    ],
+  },
+  {
     versao: "0.7.112",
     data: "2026-12-30",
     itens: [

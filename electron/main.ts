@@ -116,11 +116,11 @@ const DETACHED_CHANNELS: Record<DetachedKind, Set<string>> = {
   telefone: new Set([...BASE_CHANNELS, "clipboard:write-text", "phone:state", "phone:connect", "phone:call", "phone:answer", "phone:reject", "phone:hangup", "phone:mute", "phone:hold", "phone:dtmf", "phone:transfer", "phone:dnd", "phone:devices", "phone:set-devices"]),
 };
 function trusted(e: IpcMainInvokeEvent, channel: string) {
-  // Janela da ficha do cliente: só lê configuração/sessão, consulta a API, copia texto e pede para fechar.
+  // Janela da ficha do cliente: só lê configuração/sessão, consulta a API, copia texto, liga para o cliente e pede para fechar.
   if (
     e.sender === fichaContents() &&
     e.senderFrame === e.sender.mainFrame &&
-    (BASE_CHANNELS.includes(channel) || channel === "ficha:fechar" || channel === "ficha:manter" || channel === "clipboard:write-text") &&
+    (BASE_CHANNELS.includes(channel) || channel === "ficha:fechar" || channel === "ficha:manter" || channel === "clipboard:write-text" || channel === "phone:state" || channel === "phone:call") &&
     isAppSender(e.senderFrame?.url || "", dev)
   )
     return;

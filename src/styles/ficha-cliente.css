@@ -7,12 +7,14 @@ html.ficha-janela body { overflow: hidden; }
   --fc-ok: #2fcf86; --fc-alerta: #ffbd4a; --fc-ruim: #ff6b70; --fc-azul: #4f86ff; --fc-ciano: #3ad6ff;
   --fc-texto: #f2f6ff; --fc-suave: rgba(232, 240, 255, 0.74); --fc-fraco: rgba(232, 240, 255, 0.5); --fc-linha: rgba(255, 255, 255, 0.12);
   --fc-fundo: #0d1736;
+  /* Trocadas pela personalização da ficha (services/fichaAparencia.ts). */
+  --fc-forte: #2f6bff; --fc-forte-2: #3a8bff; --fc-vidro: 12 21 52; --fc-vidro-alfa: 88%; --fc-zoom: 1;
   position: relative; box-sizing: border-box; margin: 10px; height: calc(100vh - 20px); overflow: hidden;
   display: flex; flex-direction: column; border-radius: 28px; color: var(--fc-texto); font-family: var(--font-body);
   background:
-    radial-gradient(120% 60% at 100% 0%, rgba(58, 214, 255, 0.26), transparent 60%),
-    radial-gradient(90% 55% at 0% 100%, rgba(47, 107, 255, 0.32), transparent 65%),
-    rgba(12, 21, 52, 0.88);
+    radial-gradient(120% 60% at 100% 0%, color-mix(in srgb, var(--fc-ciano) 26%, transparent), transparent 60%),
+    radial-gradient(90% 55% at 0% 100%, color-mix(in srgb, var(--fc-forte) 32%, transparent), transparent 65%),
+    rgb(var(--fc-vidro) / var(--fc-vidro-alfa));
   -webkit-backdrop-filter: blur(28px) saturate(1.7); backdrop-filter: blur(28px) saturate(1.7);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.34),
@@ -30,19 +32,20 @@ html.ficha-janela body { overflow: hidden; }
 .fc-chamada.tocando .fc-icone::after, .fc-chamada.chamando .fc-icone::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 0 var(--fase); animation: fc-toque 1.6s ease-out infinite; }
 .fc-estado { display: flex; align-items: baseline; gap: 10px; font-size: var(--fs-sm); font-weight: 600; color: var(--fc-suave); min-width: 0; }
 .fc-estado b { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fc-texto); letter-spacing: 0.02em; }
-.fc-chamada > button { -webkit-app-region: no-drag; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fc-fraco); cursor: pointer; }
-.fc-chamada > button:hover { background: rgba(143, 178, 255, 0.1); color: var(--fc-texto); }
+.fc-topo-botoes { display: flex; gap: 2px; }
+.fc-topo-botoes button { -webkit-app-region: no-drag; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--fc-fraco); cursor: pointer; }
+.fc-topo-botoes button:hover { background: rgba(143, 178, 255, 0.1); color: var(--fc-texto); }
 .fc-chamada h1 { grid-column: 1 / -1; margin: 10px 0 0; font-family: var(--font-display); font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .fc-chamada p { grid-column: 1 / -1; margin: 2px 0 0; color: var(--fc-suave); font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 
 /* ---- corpo ---- */
 .fc-corpo { flex: 1; overflow-y: auto; padding: 16px 16px 22px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
-.fc-cliente { display: flex; flex-direction: column; gap: 10px; }
+.fc-cliente { display: flex; flex-direction: column; gap: 10px; zoom: var(--fc-zoom); }
 
 /* identidade */
 .fc-quem { display: flex; gap: 12px; align-items: flex-start; padding: 2px 4px 6px; }
 .fc-monograma { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; font-family: var(--font-display); font-size: 21px; font-weight: 650; color: #fff;
-  background: linear-gradient(145deg, rgba(58, 214, 255, 0.55), rgba(47, 107, 255, 0.7)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 18px -8px rgba(47, 107, 255, 0.8); }
+  background: linear-gradient(145deg, color-mix(in srgb, var(--fc-ciano) 55%, transparent), color-mix(in srgb, var(--fc-forte) 70%, transparent)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 8px 18px -8px color-mix(in srgb, var(--fc-forte) 80%, transparent); }
 .fc-quem > div { min-width: 0; }
 .fc-quem h2 { margin: 1px 0 8px; font-family: var(--font-display); font-size: 20px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
 .fc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -58,7 +61,7 @@ html.ficha-janela body { overflow: hidden; }
 .fc-avisos li.ruim { background: rgba(255, 107, 112, 0.22); box-shadow: inset 0 0 0 1px rgba(255, 107, 112, 0.5); color: #ffd3d5; }
 .fc-avisos li.alerta { background: rgba(255, 189, 74, 0.2); box-shadow: inset 0 0 0 1px rgba(255, 189, 74, 0.48); color: #ffe6b4; }
 .fc-avisos li.ok { background: rgba(52, 211, 153, 0.18); box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.45); color: #c9f7e5; }
-.fc-avisos li.info { background: rgba(58, 214, 255, 0.18); box-shadow: inset 0 0 0 1px rgba(58, 214, 255, 0.45); color: #c9f3ff; }
+.fc-avisos li.info { background: color-mix(in srgb, var(--fc-ciano) 18%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fc-ciano) 45%, transparent); color: #c9f3ff; }
 
 /* painéis que abrem e fecham */
 .fc-painel { border-radius: 18px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(255,255,255,0.05); --tom: var(--fc-azul); }
@@ -66,7 +69,7 @@ html.ficha-janela body { overflow: hidden; }
 .fc-painel > summary { display: flex; align-items: center; gap: 9px; padding: 11px 12px 11px 11px; cursor: pointer; list-style: none; border-radius: 18px; user-select: none; }
 .fc-painel > summary::-webkit-details-marker { display: none; }
 .fc-painel > summary:hover { background: rgba(255,255,255,0.05); }
-.fc-painel > summary:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(58, 214, 255, 0.45); }
+.fc-painel > summary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-ciano) 45%, transparent); }
 .fc-painel-icone { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 10px; color: var(--tom); background: color-mix(in srgb, var(--tom) 18%, transparent); }
 .fc-painel h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-md); font-weight: 600; }
 .fc-painel-resumo { margin-left: auto; font-size: var(--fs-sm); font-weight: 600; color: var(--tom); font-variant-numeric: tabular-nums; text-align: right; }
@@ -92,12 +95,12 @@ html.ficha-janela body { overflow: hidden; }
 .fc-endereco { margin: 0; font-size: var(--fs-md); line-height: 1.55; }
 .fc-ref { margin: 0; color: var(--fc-suave); font-size: var(--fs-sm); }
 .fc-acoes { display: flex; align-items: center; gap: 8px; }
-.fc-acoes a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; color: var(--fc-ciano); background: rgba(58, 214, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(58, 214, 255, 0.3); text-decoration: none; }
-.fc-acoes a:hover { background: rgba(58, 214, 255, 0.2); }
-.fc-acoes a:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(58, 214, 255, 0.45); }
+.fc-acoes a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; color: var(--fc-ciano); background: color-mix(in srgb, var(--fc-ciano) 12%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fc-ciano) 30%, transparent); text-decoration: none; }
+.fc-acoes a:hover { background: color-mix(in srgb, var(--fc-ciano) 20%, transparent); }
+.fc-acoes a:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-ciano) 45%, transparent); }
 .fc-copiar { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 9px; color: var(--fc-suave); background: rgba(255,255,255,0.08); cursor: pointer; transition: background 140ms, color 140ms; }
 .fc-copiar:hover { background: rgba(255,255,255,0.16); color: var(--fc-texto); }
-.fc-copiar:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(58, 214, 255, 0.45); }
+.fc-copiar:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-ciano) 45%, transparent); }
 .fc-visita { margin: 0; font-size: var(--fs-lg); text-transform: capitalize; } .fc-visita b { font-family: var(--font-display); font-weight: 600; }
 .fc-visita small { display: block; margin-top: 3px; color: var(--fc-suave); font-size: var(--fs-sm); text-transform: none; }
 .fc-contatos, .fc-notas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -145,12 +148,12 @@ html.ficha-janela body { overflow: hidden; }
 .fc-aviso p { margin: 0; font-size: var(--fs-md); line-height: 1.5; color: var(--fc-suave); } .fc-aviso p strong { color: var(--fc-texto); }
 .fc-aviso label { display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-sm); color: var(--fc-suave); }
 .fc-aviso input { width: 160px; padding: 9px 11px; border-radius: var(--r-sm); border: 1px solid rgba(143, 178, 255, 0.28); background: rgba(3, 7, 22, 0.7); color: var(--fc-texto); font: inherit; font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
-.fc-aviso input:focus-visible { outline: none; border-color: var(--fc-azul); box-shadow: 0 0 0 3px rgba(79, 134, 255, 0.28); }
-.fc-aviso button, .fc-opcoes button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border: 0; border-radius: var(--r-sm); background: linear-gradient(135deg, #2f6bff, #3a8bff); color: #fff; font: inherit; font-size: var(--fs-md); font-weight: 600; cursor: pointer; transition: filter var(--dur-1), transform var(--dur-1); }
+.fc-aviso input:focus-visible { outline: none; border-color: var(--fc-azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-azul) 28%, transparent); }
+.fc-aviso button, .fc-opcoes button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border: 0; border-radius: var(--r-sm); background: linear-gradient(135deg, var(--fc-forte), var(--fc-forte-2)); color: #fff; font: inherit; font-size: var(--fs-md); font-weight: 600; cursor: pointer; transition: filter var(--dur-1), transform var(--dur-1); }
 .fc-aviso button:hover:not(:disabled), .fc-opcoes button:hover { filter: brightness(1.12); }
 .fc-aviso button:active:not(:disabled), .fc-opcoes button:active { transform: translateY(1px); }
 .fc-aviso button:disabled { opacity: 0.45; cursor: default; }
-.fc-aviso button:focus-visible, .fc-opcoes button:focus-visible, .fc-chamada > button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(58, 214, 255, 0.45); }
+.fc-aviso button:focus-visible, .fc-opcoes button:focus-visible, .fc-topo-botoes button:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-ciano) 45%, transparent); }
 .fc-opcoes { display: flex; flex-wrap: wrap; gap: 8px; } .fc-opcoes button { font-variant-numeric: tabular-nums; min-width: 64px; justify-content: center; }
 .fc-erro { color: var(--fc-ruim) !important; }
 
@@ -181,16 +184,16 @@ html.ficha-janela body { overflow: hidden; }
 .fc-chamada.consulta { --fase: var(--fc-ciano); }
 .fc-busca { padding: 12px 14px 4px 20px; }
 .fc-busca form { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--fc-linha); color: var(--fc-fraco); }
-.fc-busca form:focus-within { box-shadow: inset 0 0 0 1px rgba(58, 214, 255, 0.6); }
+.fc-busca form:focus-within { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fc-ciano) 60%, transparent); }
 .fc-busca input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--fc-texto); font: inherit; font-size: var(--fs-md); outline: none; }
 .fc-busca input::placeholder { color: var(--fc-fraco); }
 .fc-busca form button { border: 0; border-radius: 9px; padding: 6px 12px; background: var(--fc-azul); color: #fff; font: inherit; font-size: var(--fs-sm); cursor: pointer; }
 .fc-busca form button:disabled { opacity: 0.5; cursor: default; }
-.fc-busca form button:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(58, 214, 255, 0.45); }
+.fc-busca form button:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-ciano) 45%, transparent); }
 .fc-busca .fc-erro { margin: 8px 2px 0; }
 .fc-resultados { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .fc-resultados button { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: var(--fc-texto); text-align: left; font: inherit; cursor: pointer; }
-.fc-resultados button:hover, .fc-resultados button:focus-visible { background: rgba(79, 134, 255, 0.18); outline: none; }
+.fc-resultados button:hover, .fc-resultados button:focus-visible { background: color-mix(in srgb, var(--fc-azul) 18%, transparent); outline: none; }
 .fc-resultados span { display: grid; gap: 2px; }
 .fc-resultados small { color: var(--fc-suave); font-size: var(--fs-xs); }
 .fc-queda { display: flex; gap: 9px; margin: 0; padding: 10px 12px; border-radius: 14px; background: rgba(255, 107, 112, 0.22); box-shadow: inset 0 0 0 1px rgba(255, 107, 112, 0.55); color: #ffd3d5; font-size: var(--fs-sm); line-height: 1.45; }
@@ -206,12 +209,12 @@ html.ficha-janela body { overflow: hidden; }
 .fc-enviar select, .fc-enviar textarea { width: 100%; max-width: none; box-sizing: border-box; padding: 9px 11px; border-radius: var(--r-sm); border: 1px solid rgba(143, 178, 255, 0.28); background: rgba(3, 7, 22, 0.7); color: var(--fc-texto); font: inherit; font-size: var(--fs-md); }
 .fc-enviar textarea { resize: vertical; min-height: 64px; }
 .fc-enviar option, .fc-enviar optgroup { background: #0a1230; color: #eaf0ff; }
-.fc-enviar select:focus-visible, .fc-enviar textarea:focus-visible { outline: none; border-color: var(--fc-azul); box-shadow: 0 0 0 3px rgba(79, 134, 255, 0.28); }
+.fc-enviar select:focus-visible, .fc-enviar textarea:focus-visible { outline: none; border-color: var(--fc-azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-azul) 28%, transparent); }
 .fc-enviar > div { display: flex; gap: 8px; }
-.fc-enviar-abrir, .fc-enviar-sec { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: var(--r-sm); font: inherit; font-size: var(--fs-sm); font-weight: 600; color: #fff; background: linear-gradient(135deg, #2f6bff, #3a8bff); cursor: pointer; }
+.fc-enviar-abrir, .fc-enviar-sec { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: var(--r-sm); font: inherit; font-size: var(--fs-sm); font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--fc-forte), var(--fc-forte-2)); cursor: pointer; }
 .fc-enviar-sec { background: rgba(255, 255, 255, 0.1); color: var(--fc-texto); }
 .fc-enviar-abrir:disabled { opacity: 0.45; cursor: default; }
-.fc-enviar-abrir:focus-visible, .fc-enviar-sec:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(58, 214, 255, 0.45); }
+.fc-enviar-abrir:focus-visible, .fc-enviar-sec:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-ciano) 45%, transparent); }
 
 /* Troca do Wi-Fi dentro da ficha: mesmo formulário da tela Roteador do cliente, com as cores do vidro escuro */
 .fc-wifi.aberto { display: grid; gap: 10px; }
@@ -222,3 +225,70 @@ html.ficha-janela body { overflow: hidden; }
 }
 .fc-wifi .troca-wifi-campo input { color: var(--fc-texto); }
 .fc-wifi .troca-wifi-senha { flex-wrap: wrap; }
+
+/* Botões pequenos com texto, usados na segunda via, no histórico e na anotação */
+.fc-texto-botao { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 0; border-radius: 9px; background: transparent; color: var(--fc-ciano); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.fc-texto-botao:hover { background: rgba(255, 255, 255, 0.08); }
+.fc-texto-botao:focus-visible, .fc-copiar-com:focus-visible, .fc-personalizar button:focus-visible, .fc-personalizar input:focus-visible, .fc-cores label:focus-within { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fc-ciano) 45%, transparent); }
+
+/* Segunda via e PIX */
+.fc-segunda-via { display: flex; flex-direction: column; gap: 8px; }
+.fc-segunda-via h4 { margin: 4px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--fc-suave); }
+.fc-segunda-via ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fc-segunda-via li { display: grid; gap: 8px; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.fc-segunda-via li p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 0; font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.fc-segunda-via li p span { color: var(--fc-suave); font-size: var(--fs-sm); }
+.fc-segunda-via li.vencida p span { color: var(--fc-ruim); font-weight: 600; }
+.fc-segunda-via li > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.fc-segunda-via li small { color: var(--fc-suave); font-size: var(--fs-sm); }
+.fc-copiar-com { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.1); color: var(--fc-texto); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background 140ms; }
+.fc-copiar-com:hover { background: rgba(255, 255, 255, 0.18); }
+.fc-copiar-com.ok { color: var(--fc-ok); }
+
+/* Histórico do contato */
+.fc-historico { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.fc-historico li { display: grid; grid-template-columns: 26px 1fr; gap: 11px; padding: 8px 0; border-top: 1px solid var(--fc-linha); }
+.fc-historico li:first-child { border-top: 0; }
+.fc-historico-icone { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; color: var(--fc-azul); background: color-mix(in srgb, currentColor 18%, transparent); }
+.fc-historico .recebida .fc-historico-icone { color: var(--fc-ok); } .fc-historico .perdida .fc-historico-icone { color: var(--fc-ruim); }
+.fc-historico li > div { display: grid; gap: 2px; min-width: 0; font-size: var(--fs-md); line-height: 1.4; overflow-wrap: anywhere; }
+.fc-historico strong { font-weight: 600; }
+.fc-historico small { color: var(--fc-suave); font-size: var(--fs-sm); }
+.fc-historico time { color: var(--fc-suave); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+
+/* Anotação da equipe */
+.fc-lembrete { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: 14px; background: rgba(255, 189, 74, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 189, 74, 0.4); color: #ffe6b4; }
+.fc-lembrete > svg { flex: none; margin-top: 2px; }
+.fc-lembrete p { flex: 1; min-width: 0; display: grid; gap: 3px; margin: 0; }
+.fc-lembrete strong { font-size: var(--fs-md); font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.fc-lembrete small { color: var(--fc-suave); font-size: var(--fs-xs); }
+.fc-lembrete .fc-copiar { flex: none; }
+.fc-anotar { margin-left: -4px; }
+.fc-ligar { color: var(--fc-ok); background: rgba(47, 207, 134, 0.16); } .fc-ligar:hover { color: var(--fc-ok); background: rgba(47, 207, 134, 0.28); } .fc-ligar:disabled { opacity: 0.5; cursor: default; }
+
+/* Personalizar a ficha */
+.fc-personalizar { flex: none; max-height: 58%; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 14px 18px 16px 20px; border-bottom: 1px solid var(--fc-linha); background: rgba(3, 7, 22, 0.35); scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
+.fc-personalizar header { display: flex; align-items: center; justify-content: space-between; }
+.fc-personalizar h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; }
+.fc-personalizar fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.fc-personalizar legend { padding: 0; margin-bottom: 7px; font-size: var(--fs-sm); font-weight: 600; color: var(--fc-suave); }
+.fc-cores { display: flex; flex-wrap: wrap; gap: 9px; }
+.fc-cores button, .fc-cores label { display: grid; place-items: center; box-sizing: border-box; width: 30px; height: 30px; padding: 0; border: 2px solid transparent; border-radius: 50%; color: #fff; cursor: pointer; }
+.fc-cores button[aria-pressed="true"], .fc-cores label.escolhida { border-color: var(--fc-texto); }
+.fc-cores label { background: conic-gradient(#ff5b5b, #ffd24a, #4be38a, #3ad6ff, #7c5cff, #ff5bb0, #ff5b5b); }
+.fc-cores input { width: 100%; height: 100%; padding: 0; opacity: 0; cursor: pointer; }
+.fc-escolhas { display: flex; flex-wrap: wrap; gap: 7px; }
+.fc-escolhas button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, 0.09); color: var(--fc-texto); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.fc-escolhas button[aria-pressed="true"] { background: var(--fc-forte); color: #fff; }
+.fc-escolhas i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); }
+.fc-deslizar { display: grid; grid-template-columns: auto 1fr 38px; align-items: center; gap: 12px; font-size: var(--fs-sm); color: var(--fc-suave); }
+.fc-deslizar input { width: 100%; accent-color: var(--fc-azul); } .fc-deslizar output { text-align: right; font-variant-numeric: tabular-nums; }
+.fc-blocos { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+.fc-blocos label { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); cursor: pointer; }
+.fc-blocos input { width: 16px; height: 16px; margin: 0; accent-color: var(--fc-azul); }
+
+/* Acertos sobre os estilos gerais do app (parágrafo apagado, caixinha azul, botão com a cor da tela principal) */
+.fc-janela .fc-lembrete p { color: inherit; } .fc-janela .fc-segunda-via li p { color: var(--fc-texto); }
+.fc-janela .fc-blocos input[type="checkbox"] { accent-color: var(--fc-forte); }
+.fc-painel h3 + .fc-seta { margin-left: auto; }
+.fc-janela .fc-diagnostico > button { color: var(--fc-texto); background: color-mix(in srgb, var(--fc-forte) 16%, transparent); border-color: color-mix(in srgb, var(--fc-azul) 70%, transparent); }

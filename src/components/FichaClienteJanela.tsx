@@ -1,8 +1,8 @@
 import { textoAvisoQueda } from "../services/avisoQueda";
 import { copiarTexto } from "../services/copiar";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { isAxiosError } from "axios";
-import { AlertTriangle, CalendarClock, Check, ChevronDown, Contact, Copy, ExternalLink, Link2, ListChecks, Mail, MapPin, Phone, PhoneCall, PhoneIncoming, PhoneOff, RadioTower, Repeat, Router as RouterIcon, Search, Star, StickyNote, UserRound, Wallet, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, ChevronDown, Contact, Copy, ExternalLink, History, Link2, ListChecks, Mail, MapPin, Palette, Phone, PhoneCall, PhoneIncoming, PhoneOff, RadioTower, Repeat, Router as RouterIcon, Search, Star, StickyNote, UserRound, Wallet, Wifi, WifiOff, X, type LucideIcon } from "lucide-react";
 import { useServers, useSession, usePreferences } from "../stores/workspace";
 import { formatarTelefone } from "../services/chamador";
 import { useAparencia } from "../services/aparencia";
@@ -11,6 +11,10 @@ import { errorMessage } from "../services/api";
 import { useEstabilidade } from "../services/redeOlt";
 import EnviarFicha from "./EnviarFicha";
 import TrocarWifiFicha from "./TrocarWifiFicha";
+import PersonalizarFicha from "./PersonalizarFicha";
+import { Anotacao, HistoricoContato, LigarCliente, SegundaVia } from "./FichaExtras";
+import { contratoDaDiscada, semAcesso, useLinhaDoTempo } from "../services/fichaExtras";
+import { useFichaAparencia, variaveisFicha, type BlocoFicha } from "../services/fichaAparencia";
 import DiagnosticoCliente, { SeloRisco } from "./DiagnosticoCliente";
 import "../styles/ficha-cliente.css";
 
@@ -61,8 +65,12 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
   );
 }
 
+/** Blocos que a pessoa escolheu esconder em "Personalizar a ficha". */
+const Ocultos = createContext<string[]>([]);
+
 /** Um bloco da ficha que abre e fecha; o resumo fica visível mesmo fechado. */
-function Painel({ titulo, Icone, resumo, tom, aberto = true, children }: { titulo: string; Icone: LucideIcon; resumo?: string; tom?: "ok" | "alerta" | "ruim"; aberto?: boolean; children: ReactNode }) {
+function Painel({ id, titulo, Icone, resumo, tom, aberto = true, children }: { id: BlocoFicha; titulo: string; Icone: LucideIcon; resumo?: string; tom?: "ok" | "alerta" | "ruim"; aberto?: boolean; children: ReactNode }) {
+  if (useContext(Ocultos).includes(id)) return null;
   return (
     <details className={`fc-painel${tom ? ` ${tom}` : ""}`} open={aberto}>
       <summary>
@@ -117,7 +125,15 @@ function AvisoDeQueda({ contrato, bairro }: { contrato: string; bairro?: string 
   return <p className={`fc-queda${a.cliente === "fora" ? "" : " perto"}`} role="alert"><RadioTower size={16} aria-hidden="true" /><span><strong>{t.titulo}</strong>{t.texto}</span></p>;
 }
 
+/** Some para quem não atende cliente (o servidor recusa); os chamados continuam no bloco deles. */
+function PainelHistorico({ c }: { c: ClienteLigacao }) {
+  const q = useLinhaDoTempo(c.contrato);
+  if (q.isError && semAcesso(q.error)) return null;
+  return <Painel id="historico" titulo="Histórico do contato" Icone={History}><HistoricoContato contrato={c.contrato} chamados={c.chamados ?? []} /></Painel>;
+}
+
 function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) {
+  const [falhaLigar, setFalhaLigar] = useState("");
   const h = c.historico;
   const abertos = h ? h.abertos : (c.chamados ?? []).filter((x) => !encerrado(x.status)).length;
   const sit = /ativo/i.test(c.situacao) && !/inativ/i.test(c.situacao) ? "ok" : /suspen|bloque/i.test(c.situacao) ? "alerta" : c.situacao ? "ruim" : "";
@@ -146,6 +162,7 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
       </section>
       {outros ? <p className="fc-atencao">Este número está em {outros.length} contratos de clientes diferentes. Confirme com quem está falando.</p> : null}
 
+      <Anotacao contrato={c.contrato} key={`nota-${c.contrato}`} />
       <EnviarFicha contrato={c.contrato} cliente={nomeBonito(c.nome)} key={c.contrato} />
       <TrocarWifiFicha contrato={c.contrato} nome={nomeBonito(c.nome)} key={`wifi-${c.contrato}`} />
       <SeloRisco contrato={c.contrato} />
@@ -159,7 +176,7 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
       {c.motivoStatus ? <p className="fc-atencao">Motivo do status: {c.motivoStatus}</p> : null}
 
       {cx ? (
-        <Painel titulo="Conexão" Icone={cx.online ? Wifi : WifiOff} resumo={cx.online ? "Online" : cx.status || "Offline"} tom={cx.online ? "ok" : "ruim"}>
+        <Painel id="conexao" titulo="Conexão" Icone={cx.online ? Wifi : WifiOff} resumo={cx.online ? "Online" : cx.status || "Offline"} tom={cx.online ? "ok" : "ruim"}>
           <div className="fc-conexao">
             {cx.sinalOnuDbm !== null ? (
               <div className={`fc-dbm ${qualidadeSinal(cx.sinalOnuDbm)}`}>
@@ -180,7 +197,7 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
       ) : null}
 
       {c.roteador ? (
-        <Painel titulo="Roteador" Icone={RouterIcon} resumo={c.roteador.wifi24 || c.roteador.wifi5 || "no cadastro"} aberto={false}>
+        <Painel id="roteador" titulo="Roteador" Icone={RouterIcon} resumo={c.roteador.wifi24 || c.roteador.wifi5 || "no cadastro"} aberto={false}>
           <dl>
             {c.roteador.wifi24 ? <Linha rotulo="Wi-Fi 2,4 GHz">{c.roteador.wifi24}{c.roteador.canal24 ? ` · canal ${c.roteador.canal24}` : ""}</Linha> : null}
             {c.roteador.wifi5 ? <Linha rotulo="Wi-Fi 5 GHz">{c.roteador.wifi5}{c.roteador.canal5 ? ` · canal ${c.roteador.canal5}` : ""}</Linha> : null}
@@ -193,7 +210,7 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
       ) : null}
 
       {f ? (
-        <Painel titulo="Financeiro" Icone={Wallet} resumo={f.emAberto > 0 ? `${moeda(f.emAberto)} em aberto` : "Em dia"} tom={f.emAberto > 0 ? "ruim" : "ok"}>
+        <Painel id="financeiro" titulo="Financeiro" Icone={Wallet} resumo={f.emAberto > 0 ? `${moeda(f.emAberto)} em aberto` : "Em dia"} tom={f.emAberto > 0 ? "ruim" : "ok"}>
           <dl>
             <Linha rotulo="Em aberto"><b className={f.emAberto > 0 ? "ruim" : "ok"}>{moeda(f.emAberto)}</b></Linha>
             <Linha rotulo="Faturas a receber">{f.titulosAReceber}</Linha>
@@ -201,11 +218,14 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
             {f.promessasMes ? <Linha rotulo="Promessas de pagamento no mês">{f.promessasMes}</Linha> : null}
             {f.isento ? <Linha rotulo="Cobrança">Isento</Linha> : null}
           </dl>
+          <SegundaVia contrato={c.contrato} />
         </Painel>
       ) : null}
 
+      <PainelHistorico c={c} />
+
       {e && enderecoTexto ? (
-        <Painel titulo="Endereço" Icone={MapPin} resumo={[e.bairro, e.cidade].filter(Boolean).join(", ")}>
+        <Painel id="endereco" titulo="Endereço" Icone={MapPin} resumo={[e.bairro, e.cidade].filter(Boolean).join(", ")}>
           <p className="fc-endereco">{e.linha}{e.complemento ? `, ${e.complemento}` : ""}<br />{[e.bairro, [e.cidade, e.uf].filter(Boolean).join("/")].filter(Boolean).join(" · ")}{e.cep ? <><br />CEP {e.cep}</> : null}</p>
           {e.referencia ? <p className="fc-ref">Referência: {e.referencia}</p> : null}
           <div className="fc-acoes">
@@ -216,13 +236,13 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
       ) : null}
 
       {h?.visitaAgendada ? (
-        <Painel titulo="Visita agendada" Icone={CalendarClock} resumo={dataCurta(h.visitaAgendada.data)} tom="ok">
+        <Painel id="visita" titulo="Visita agendada" Icone={CalendarClock} resumo={dataCurta(h.visitaAgendada.data)} tom="ok">
           <p className="fc-visita"><b>{dataCurta(h.visitaAgendada.data)}</b> · {diaSemana(h.visitaAgendada.data)}<small>{h.visitaAgendada.tipo || "Chamado"} · protocolo {h.visitaAgendada.protocolo}</small></p>
         </Painel>
       ) : null}
 
       {c.ultimaAvaliacao !== undefined ? (
-        <Painel titulo="Avaliações" Icone={Star} resumo={c.mediaAvaliacoes ? `média ${String(c.mediaAvaliacoes.media).replace(".", ",")}` : nota ? `${nota.nota}/5` : "sem avaliação"}>
+        <Painel id="avaliacoes" titulo="Avaliações" Icone={Star} resumo={c.mediaAvaliacoes ? `média ${String(c.mediaAvaliacoes.media).replace(".", ",")}` : nota ? `${nota.nota}/5` : "sem avaliação"}>
           <div className="fc-nota">
             <Sinal nota={nota ? nota.nota : null} />
             <div>
@@ -239,7 +259,7 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
         </Painel>
       ) : null}
 
-      <Painel titulo="Chamados" Icone={ListChecks} resumo={c.totalChamados ? `${c.totalChamados} no total${abertos ? ` · ${abertos} ${abertos === 1 ? "aberto" : "abertos"}` : ""}` : undefined} tom={abertos ? "alerta" : undefined}>
+      <Painel id="chamados" titulo="Chamados" Icone={ListChecks} resumo={c.totalChamados ? `${c.totalChamados} no total${abertos ? ` · ${abertos} ${abertos === 1 ? "aberto" : "abertos"}` : ""}` : undefined} tom={abertos ? "alerta" : undefined}>
         {h ? (
           <ul className="fc-numeros">
             <li><b>{h.ultimos30Dias}</b><span>nos últimos 30 dias</span></li>
@@ -264,21 +284,23 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
       </Painel>
 
       {c.contatos?.length ? (
-        <Painel titulo="Contatos" Icone={Contact} resumo={`${c.contatos.length}`}>
+        <Painel id="contatos" titulo="Contatos" Icone={Contact} resumo={`${c.contatos.length}`}>
           <ul className="fc-contatos">
             {c.contatos.map((t) => (
               <li key={t.tipo + t.valor}>
                 {t.tipo === "email" ? <Mail size={13} aria-hidden="true" /> : <Phone size={13} aria-hidden="true" />}
                 <span>{t.tipo === "telefone" ? formatarTelefone(t.valor) : t.valor}</span>
+                {t.tipo === "telefone" ? <LigarCliente telefone={t.valor} contrato={c.contrato} aoFalhar={setFalhaLigar} /> : null}
                 <Copiar texto={t.valor} rotulo={t.tipo === "email" ? "e-mail" : "telefone"} />
               </li>
             ))}
           </ul>
+          {falhaLigar ? <p className="fc-vazio fc-erro" role="alert">{falhaLigar}</p> : null}
         </Painel>
       ) : null}
 
       {c.anotacoes?.length || c.etiquetas?.length ? (
-        <Painel titulo="Observações do cadastro" Icone={StickyNote} resumo={`${(c.anotacoes?.length ?? 0) + (c.etiquetas?.length ?? 0)}`}>
+        <Painel id="observacoes" titulo="Observações do cadastro" Icone={StickyNote} resumo={`${(c.anotacoes?.length ?? 0) + (c.etiquetas?.length ?? 0)}`}>
           {c.etiquetas?.length ? <div className="fc-chips">{c.etiquetas.map((t) => <span key={t} className="fc-chip">{t}</span>)}</div> : null}
           {c.anotacoes?.length ? <ul className="fc-notas">{c.anotacoes.map((t, i) => <li key={i}>{t}</li>)}</ul> : null}
         </Painel>
@@ -389,6 +411,8 @@ export default function FichaClienteJanela() {
   const [pronto, setPronto] = useState<"carregando" | "ok" | "erro">("carregando");
   const [e, setE] = useState<Estado>(lerHash);
   const [agora, setAgora] = useState(Date.now());
+  const { aparencia, mudar } = useFichaAparencia();
+  const [personalizando, setPersonalizando] = useState(false);
   useAparencia();
   const theme = usePreferences((s) => s.theme);
   useEffect(() => {
@@ -415,7 +439,7 @@ export default function FichaClienteJanela() {
   }, [load]);
   useEffect(() => window.desktop?.onFichaEvento?.((ev) => {
     if (ev.tipo === "nova" && "modo" in ev) setE((a) => ({ ...a, modo: "consulta", contrato: ev.contrato || (ev.busca ? "" : a.contrato), busca: ev.busca || "", encerrada: false, fechaEm: 0 }));
-    else if (ev.tipo === "nova") setE({ modo: "ligacao", contrato: "", busca: "", numero: ev.numero, nome: ev.nome, direcao: ev.direcao, fase: ev.estado, atendidaMs: ev.atendidaMs, encerrada: false, fechaEm: 0 });
+    else if (ev.tipo === "nova") setE({ modo: "ligacao", contrato: contratoDaDiscada(ev.numero, ev.direcao), busca: "", numero: ev.numero, nome: ev.nome, direcao: ev.direcao, fase: ev.estado, atendidaMs: ev.atendidaMs, encerrada: false, fechaEm: 0 });
     else setE((a) => ({ ...a, encerrada: true, fechaEm: Date.now() + ev.fechaEm }));
   }), []);
   useEffect(() => {
@@ -429,15 +453,26 @@ export default function FichaClienteJanela() {
   const Icone = e.encerrada ? PhoneOff : e.direcao === "in" && e.fase === "tocando" ? PhoneIncoming : PhoneCall;
   const mostrarNome = e.nome && !/^[\d\s()+\-.*#]+$/.test(e.nome);
 
+  const estilo = useMemo(() => variaveisFicha(aparencia) as CSSProperties, [aparencia]);
+  const botoes = (
+    <div className="fc-topo-botoes">
+      <button type="button" aria-expanded={personalizando} aria-controls="fc-personalizar" aria-label="Personalizar a ficha" title="Personalizar cores e blocos"
+        onClick={() => { if (!personalizando) void window.desktop?.fichaManter?.().catch(() => undefined); setPersonalizando(!personalizando); }}><Palette size={16} /></button>
+      <button type="button" onClick={() => void window.desktop?.fichaFechar?.()} aria-label="Fechar a ficha" title="Fechar"><X size={16} /></button>
+    </div>
+  );
+  const painelPersonalizar = personalizando ? <PersonalizarFicha a={aparencia} mudar={mudar} fechar={() => setPersonalizando(false)} /> : null;
+
   if (e.modo === "consulta") {
     return (
-      <div className="fc-janela">
+      <Ocultos.Provider value={aparencia.ocultos}><div className="fc-janela" style={estilo}>
         <header className="fc-chamada consulta">
           <span className="fc-icone" aria-hidden="true"><UserRound size={17} /></span>
           <div className="fc-estado"><span>Ficha do cliente</span></div>
-          <button type="button" onClick={() => void window.desktop?.fichaFechar?.()} aria-label="Fechar a ficha" title="Fechar"><X size={16} /></button>
+          {botoes}
           <h1>{e.contrato ? `Contrato ${e.contrato}` : "Buscar cliente"}</h1>
         </header>
+        {painelPersonalizar}
         {pronto === "ok" ? <BuscaCliente key={e.busca} preenchida={e.busca} inicial={!e.contrato} aoEscolher={(contrato) => setE((a) => ({ ...a, contrato, busca: "" }))} /> : null}
         <main className="fc-corpo">
           {pronto === "carregando" ? <div className="fc-carregando" aria-busy="true"><span /><span /><span /></div>
@@ -445,27 +480,29 @@ export default function FichaClienteJanela() {
             : e.contrato ? <PorContrato contrato={e.contrato} key={e.contrato} />
             : <div className="fc-aviso"><p>Digite o contrato, o CPF/CNPJ ou o telefone do cliente para abrir a ficha: sinal, roteador, faturas, chamados e avaliação numa tela só.</p></div>}
         </main>
-      </div>
+      </div></Ocultos.Provider>
     );
   }
 
   return (
-    <div className="fc-janela">
+    <Ocultos.Provider value={aparencia.ocultos}><div className="fc-janela" style={estilo}>
       <header className={`fc-chamada ${e.encerrada ? "fim" : e.fase}`}>
         <span className="fc-icone" aria-hidden="true"><Icone size={17} /></span>
         <div className="fc-estado" aria-live="polite">
           <span>{rotulo}</span>
           {falando && e.atendidaMs ? <b>{mmss(segundos)}</b> : e.encerrada && segundos ? <b>fecha em {segundos} s</b> : null}
         </div>
-        <button type="button" onClick={() => void window.desktop?.fichaFechar?.()} aria-label="Fechar a ficha" title="Fechar"><X size={16} /></button>
+        {botoes}
         <h1>{mostrarNome ? e.nome : formatarTelefone(e.numero)}</h1>
         {mostrarNome ? <p>{formatarTelefone(e.numero)}</p> : null}
       </header>
+      {painelPersonalizar}
       <main className="fc-corpo">
         {pronto === "carregando" ? <div className="fc-carregando" aria-busy="true"><span /><span /><span /></div>
           : pronto === "erro" ? <div className="fc-aviso"><p>Entre no Workspace para ver a ficha do cliente.</p></div>
+          : e.contrato ? <PorContrato contrato={e.contrato} key={e.contrato} />
           : <Busca numero={e.numero} key={e.numero} />}
       </main>
-    </div>
+    </div></Ocultos.Provider>
   );
 }
