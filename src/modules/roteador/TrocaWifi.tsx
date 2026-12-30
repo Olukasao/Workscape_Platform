@@ -4,6 +4,8 @@ import { isAxiosError } from "axios";
 import { CheckCircle2, Copy, KeyRound, Loader2, RefreshCw, Type, XCircle } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { api, errorMessage } from "../../services/api";
+import { copiarTexto } from "../../services/copiar";
+import "../../styles/roteador-cliente.css";
 
 // Troca da senha (ou do nome) do Wi-Fi do cliente sem entrar no roteador: o servidor identifica o roteador e o agente interno
 // troca sozinho, pela mesma fila da Central do Assinante. O cliente recebe o aviso no celular e por e-mail.
@@ -53,7 +55,7 @@ const SITUACAO_TEXTO: Record<string, string> = {
   nao_consultado: "A Central do site ainda não tem a troca pela equipe.",
 };
 
-export function TrocaWifi({ contrato, nome }: { contrato: string; nome: string }) {
+export function TrocaWifi({ contrato, nome, naFicha = false }: { contrato: string; nome: string; /** Dentro da ficha do cliente não existe o botão "Abrir roteador". */ naFicha?: boolean }) {
   const [modo, setModo] = useState<"senha" | "nome">("senha");
   const [senha, setSenha] = useState("");
   const [nomeRede, setNomeRede] = useState("");
@@ -120,7 +122,7 @@ export function TrocaWifi({ contrato, nome }: { contrato: string; nome: string }
   };
 
   const copiar = async () => {
-    try { await navigator.clipboard.writeText(senhaEnviada); setCopiado(true); setTimeout(() => setCopiado(false), 1500); } catch { /* sem área de transferência */ }
+    if (await copiarTexto(senhaEnviada)) { setCopiado(true); setTimeout(() => setCopiado(false), 1500); }
   };
 
   const novaTroca = () => { setTarefaId(null); setSenha(""); setNomeRede(""); setSenhaEnviada(""); pedir.reset(); responder.reset(); };
@@ -137,7 +139,7 @@ export function TrocaWifi({ contrato, nome }: { contrato: string; nome: string }
         ) : s.estado === "ok" ? (
           <span className="troca-wifi-estado">
             <strong>{[s.vendor, s.model].filter(Boolean).join(" ") || "Roteador identificado"}</strong>
-            {s.podeTrocar ? <em className="ok">troca sozinho</em> : <em className="aviso">não troca sozinho: use “Abrir roteador”</em>}
+            {s.podeTrocar ? <em className="ok">troca sozinho</em> : <em className="aviso">{naFicha ? "não troca sozinho: use a tela Roteador do cliente" : "não troca sozinho: use “Abrir roteador”"}</em>}
             {s.nomes && Object.keys(s.nomes).length ? <span className="troca-wifi-redes">Redes: {["2.4", "5"].map((b) => s.nomes?.[b]).filter(Boolean).join(" · ")}</span> : null}
           </span>
         ) : (

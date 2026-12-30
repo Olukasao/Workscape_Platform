@@ -61,7 +61,7 @@ import { conflitoDeRede, corrigirRotaVpn, listarVpns, redeDe, testarPorta, type 
 import { updateOrigin } from "./updateDeployment";
 import { ambienteTeste, nomeDoApp } from "./ambiente";
 import { abrirAssinaturas, tokenValido } from "./assinaturasJanela";
-import { abrirFicha, fecharFicha, fichaContents, fimDaLigacao } from "./fichaClienteJanela";
+import { abrirFicha, fecharFicha, fichaContents, fimDaLigacao, manterFicha } from "./fichaClienteJanela";
 import { abrirPainelRoteador, fecharPaineisRoteador } from "./roteadorPainel";
 import log from "electron-log/main";
 import { criarAtendimento } from "./atendimento";
@@ -120,7 +120,7 @@ function trusted(e: IpcMainInvokeEvent, channel: string) {
   if (
     e.sender === fichaContents() &&
     e.senderFrame === e.sender.mainFrame &&
-    (BASE_CHANNELS.includes(channel) || channel === "ficha:fechar" || channel === "clipboard:write-text") &&
+    (BASE_CHANNELS.includes(channel) || channel === "ficha:fechar" || channel === "ficha:manter" || channel === "clipboard:write-text") &&
     isAppSender(e.senderFrame?.url || "", dev)
   )
     return;
@@ -772,6 +772,7 @@ async function bootstrap() {
   });
   app.on("before-quit", () => fecharPaineisRoteador());
   handle("ficha:fim", () => { fimDaLigacao(); return { ok: true as const }; });
+  handle("ficha:manter", () => { manterFicha(); return { ok: true as const }; });
   handle("ficha:fechar", () => { fecharFicha(); return { ok: true as const }; });
   app.on("before-quit", () => fecharFicha());
   handle("session:clear", async () => {

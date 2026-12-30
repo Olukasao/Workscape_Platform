@@ -11,6 +11,8 @@ export type FichaDados = { numero: string; nome: string; direcao: "in" | "out"; 
 export type FichaConsulta = { modo: "consulta"; contrato: string; busca?: string };
 const ehConsulta = (d: FichaDados | FichaConsulta): d is FichaConsulta => (d as FichaConsulta).modo === "consulta";
 let modoAtual: "ligacao" | "consulta" = "ligacao";
+/** A pessoa está fazendo algo na ficha (trocando o Wi-Fi, escrevendo um recado): o fim da ligação não fecha a janela. */
+let manterAberta = false;
 export const FECHAR_APOS_MS = 20_000;
 
 let janela: BrowserWindow | null = null;
@@ -31,6 +33,7 @@ async function abrir(dados: FichaDados | FichaConsulta, opts: { base: string; pr
   log.info("Ficha do cliente:", consulta ? "aberta a pedido" : `abrindo para uma ligação ${dados.direcao === "in" ? "recebida" : "feita"}`);
   cancelarFechamento();
   modoAtual = consulta ? "consulta" : "ligacao";
+  manterAberta = false;
   if (janela && !janela.isDestroyed()) {
     janela.webContents.send("ficha:evento", { tipo: "nova", ...dados });
     // Pedido da própria pessoa: vem para a frente. Ligação: aparece sem roubar o foco.
@@ -73,10 +76,19 @@ export function fimDaLigacao() {
   if (!janela || janela.isDestroyed()) return;
   // A pessoa abriu a ficha para consultar outro cliente depois: não fecha sozinha por causa da ligação.
   if (modoAtual === "consulta") return;
-  janela.webContents.send("ficha:evento", { tipo: "fim", fechaEm: FECHAR_APOS_MS });
+  janela.webContents.send("ficha:evento", { tipo: "fim", fechaEm: manterAberta ? 0 : FECHAR_APOS_MS });
   cancelarFechamento();
+  if (manterAberta) return;
   timerFechar = setTimeout(() => { if (janela && !janela.isDestroyed()) janela.close(); }, FECHAR_APOS_MS);
   timerFechar.unref?.();
+}
+
+/** Segura a ficha aberta; se a contagem para fechar já tinha começado, cancela e tira a contagem da tela. */
+export function manterFicha() {
+  manterAberta = true;
+  if (!timerFechar) return;
+  cancelarFechamento();
+  if (janela && !janela.isDestroyed()) janela.webContents.send("ficha:evento", { tipo: "fim", fechaEm: 0 });
 }
 
 export function fecharFicha() {

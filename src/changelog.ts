@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.112",
+    data: "2026-12-30",
+    itens: [
+      "Ficha do cliente: agora dá para trocar a senha ou o nome do Wi-Fi do cliente ali mesmo.",
+      "Durante a ligação, a ficha não fecha mais sozinha se você estiver trocando o Wi-Fi ou enviando um recado.",
+    ],
+  },
+  {
     versao: "0.7.111",
     data: "2026-12-30",
     itens: [

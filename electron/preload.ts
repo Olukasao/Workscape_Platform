@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld("desktop", {
   postitFechar: () => ipcRenderer.invoke("postit:fechar"),
   fichaAbrir: (value: unknown) => ipcRenderer.invoke("ficha:abrir", value),
   fichaFim: () => ipcRenderer.invoke("ficha:fim"),
+  fichaManter: () => ipcRenderer.invoke("ficha:manter"),
   fichaFechar: () => ipcRenderer.invoke("ficha:fechar"),
   onFichaEvento: (callback: (evento: unknown) => void) => {
     const handler = (_e: unknown, evento: unknown) => callback(evento);

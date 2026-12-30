@@ -68,6 +68,7 @@ declare global {
       assinaturasAbrir?(token: string): Promise<{ ok: boolean }>;
       fichaAbrir?(value: { numero: string; nome: string; direcao: "in" | "out"; estado: "tocando" | "chamando" | "conversando"; atendidaMs: number | null } | { modo: "consulta"; contrato: string; busca?: string }): Promise<{ ok: boolean }>;
       fichaFim?(): Promise<{ ok: boolean }>;
+      fichaManter?(): Promise<{ ok: boolean }>;
       fichaFechar?(): Promise<{ ok: boolean }>;
       onFichaEvento?(callback: (evento: { tipo: "nova"; numero: string; nome: string; direcao: "in" | "out"; estado: "tocando" | "chamando" | "conversando"; atendidaMs: number | null } | { tipo: "nova"; modo: "consulta"; contrato: string; busca?: string } | { tipo: "fim"; fechaEm: number }) => void): () => void;
       browserSites?(lista: { id: string; label: string; url: string }[]): Promise<{ ok: boolean }>;

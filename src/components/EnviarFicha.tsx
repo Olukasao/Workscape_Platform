@@ -31,7 +31,7 @@ export default function EnviarFicha({ contrato, cliente }: { contrato: string; c
   if (!aberto)
     return (
       <div className="fc-enviar">
-        <button type="button" className="fc-enviar-abrir" onClick={() => { setAberto(true); setEnviado(""); enviar.reset(); }}><Send size={14} aria-hidden="true" /> Enviar para alguém</button>
+        <button type="button" className="fc-enviar-abrir" onClick={() => { void window.desktop?.fichaManter?.().catch(() => undefined); setAberto(true); setEnviado(""); enviar.reset(); }}><Send size={14} aria-hidden="true" /> Enviar para alguém</button>
         {enviado ? <p role="status"><Check size={14} aria-hidden="true" /> {enviado}</p> : null}
       </div>
     );
