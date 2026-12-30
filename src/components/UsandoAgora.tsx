@@ -42,6 +42,9 @@ const tempo = (iso: string) => {
   return `há ${h} h${min % 60 ? ` ${min % 60} min` : ""}`;
 };
 
+/** O servidor também limita (VOLUME_WINDOWS_MAXIMO). */
+const WINDOWS_MAXIMO = 60;
+
 export default function UsandoAgora() {
   const query = useQueryClient();
   const lista = useQuery({
@@ -60,9 +63,9 @@ export default function UsandoAgora() {
 
   const [aviso, setAviso] = useState<{ id: number; texto: string; erro?: boolean } | null>(null);
   const desmutar = useMutation({
-    mutationFn: async (v: { id: number; nivel: number; exato?: boolean }) => (await api.post("/admin/workspace/desmutar", { usuario_id: v.id, nivel: v.nivel, exato: v.exato === true })).data,
-    onSuccess: (_r, { id }) => {
-      setAviso({ id, texto: "Pedido enviado. O app da pessoa tira o mudo e a lista atualiza em instantes." });
+    mutationFn: async (v: { id: number; nivel: number; exato?: boolean; windows?: boolean }) => (await api.post("/admin/workspace/desmutar", { usuario_id: v.id, nivel: v.nivel, exato: v.exato === true, ...(v.windows ? { windows: true } : {}) })).data,
+    onSuccess: (_r, { id, nivel, windows }) => {
+      setAviso({ id, texto: windows ? `Pedido enviado. O Windows da pessoa sobe até ${nivel}% se estiver mais baixo.` : "Pedido enviado. O app da pessoa tira o mudo e a lista atualiza em instantes." });
       setTimeout(() => void query.invalidateQueries({ queryKey: ["admin", "workspace-online"] }), 4000);
     },
     onError: (e, { id }) => setAviso({ id, texto: errorMessage(e), erro: true }),
@@ -158,6 +161,10 @@ export default function UsandoAgora() {
                 <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables?.id === p.id}
                   title="Coloca o volume do Workspace e do Microsip Audio Agent desta pessoa exatamente no nível escolhido, subindo ou baixando (não mexe no volume geral do Windows)" onClick={() => { setAviso(null); desmutar.mutate({ id: p.id, nivel: niveis[p.id] ?? 100, exato: true }); }}>
                   Definir volume
+                </button>
+                <button type="button" className="icon-button" style={{ width: "auto", padding: "0 10px" }} disabled={desmutar.isPending && desmutar.variables?.id === p.id}
+                  title={`Tira o mudo e sobe o volume geral do Windows desta pessoa, na saída de som padrão. Só sobe, e no máximo até ${WINDOWS_MAXIMO}%, porque vale para tudo no computador, inclusive fone`} onClick={() => { setAviso(null); desmutar.mutate({ id: p.id, nivel: Math.min(WINDOWS_MAXIMO, niveis[p.id] ?? 100), windows: true }); }}>
+                  Volume do Windows ({Math.min(WINDOWS_MAXIMO, niveis[p.id] ?? 100)}%)
                 </button>
                 {aviso?.id === p.id ? <small role={aviso.erro ? "alert" : "status"} className={aviso.erro ? "form-error" : "muted"}>{aviso.texto}</small> : null}
                 {p.versao ? <Badge tone={antiga ? "warn" : "ok"}>v{p.versao}{antiga ? " · antiga" : ""}</Badge> : null}
