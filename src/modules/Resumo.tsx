@@ -1,3 +1,4 @@
+import { abrirAviso } from "../services/fichaRecados";
 import { useEffect, useState } from "react";
 import TrocaTurno from "../components/TrocaTurno";
 import BotaoDestacar from "../components/BotaoDestacar";
@@ -327,7 +328,7 @@ export default function Resumo() {
           {notices.length ? (
             <div className="notice-preview">
               {notices.slice(0, 3).map((n) => (
-                <button key={n.id} onClick={() => navigate(n.target)}>
+                <button key={n.id} onClick={() => abrirAviso(navigate, n.target)}>
                   <Avatar name={n.title} size="sm" />
                   <div>
                     <strong>{n.title}</strong>

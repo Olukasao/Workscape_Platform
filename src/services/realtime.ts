@@ -1,3 +1,4 @@
+import { abrirAviso } from "./fichaRecados";
 import { mostrarAviso, dispensarAviso, useAvisos } from "../stores/avisos";
 import { tocarSomAlto } from "./reaviso";
 import { ligarPara } from "./ramais";
@@ -151,7 +152,7 @@ export function useRealtime() {
     void window.desktop?.unread(total);
   }, [conversations.data, groups.data]);
   useEffect(
-    () => window.desktop?.onNavigate((target) => navigate(target)),
+    () => window.desktop?.onNavigate((target) => abrirAviso(navigate, target)),
     [navigate],
   );
   useEffect(() => {

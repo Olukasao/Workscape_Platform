@@ -140,6 +140,7 @@ import PegadinhasRemotas from "../components/PegadinhasRemotas";
 import { ehDonoPegadinhas } from "../services/pegadinhasAcesso";
 import { useContratacoes, useContratacoesFeed } from "../services/contratacoes";
 import { useAvaliacoesFeed } from "../services/avaliacoes";
+import { useRecadosFicha } from "../services/fichaRecados";
 import { abrirFichaCliente, fichaDaRota } from "../services/clienteLigacao";
 import { useTrocasWifiAviso } from "../services/trocasWifi";
 import { useChamadosSiteAviso } from "../services/chamadosSiteAviso";
@@ -220,6 +221,7 @@ function Shell() {
   useDashboardConnection();
   useContratacoesFeed();
   useAvaliacoesFeed();
+  useRecadosFicha(!JANELA_DESTACADA);
   useTrocasWifiAviso();
   useChamadosSiteAviso();
   useAdminLoginFalhasAviso();
@@ -297,6 +299,7 @@ function Shell() {
     abrirFichaCliente(contrato);
     const resto = new URLSearchParams(loc.search);
     resto.delete("ficha");
+    resto.delete("recado");
     navigate({ pathname: path, search: resto.toString() }, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loc.search]);

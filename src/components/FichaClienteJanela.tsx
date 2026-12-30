@@ -9,6 +9,7 @@ import { useAparencia } from "../services/aparencia";
 import { buscarClientes, useAvisoQueda, dataCurta, useClienteLigacao, useFichaPorContrato, useVincularCliente, type ChamadoResumo, type ClienteEncontrado, type ClienteLigacao } from "../services/clienteLigacao";
 import { errorMessage } from "../services/api";
 import { useEstabilidade } from "../services/redeOlt";
+import EnviarFicha from "./EnviarFicha";
 import DiagnosticoCliente, { SeloRisco } from "./DiagnosticoCliente";
 import "../styles/ficha-cliente.css";
 
@@ -144,6 +145,7 @@ function CartaoCliente({ c, outros }: { c: ClienteLigacao; outros?: string[] }) 
       </section>
       {outros ? <p className="fc-atencao">Este número está em {outros.length} contratos de clientes diferentes. Confirme com quem está falando.</p> : null}
 
+      <EnviarFicha contrato={c.contrato} cliente={nomeBonito(c.nome)} key={c.contrato} />
       <SeloRisco contrato={c.contrato} />
       <DiagnosticoCliente contrato={c.contrato} />
 

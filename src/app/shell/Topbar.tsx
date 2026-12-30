@@ -1,3 +1,4 @@
+import { abrirAviso } from "../../services/fichaRecados";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -117,7 +118,7 @@ function NoticesMenu() {
                     className={clsx(!n.read && "is-unread")}
                     onClick={() => {
                       setOpen(false);
-                      navigate(n.target);
+                      abrirAviso(navigate, n.target);
                     }}
                   >
                     <Avatar name={n.title} size="sm" />

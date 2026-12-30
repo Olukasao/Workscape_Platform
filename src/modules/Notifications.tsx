@@ -1,3 +1,4 @@
+import { abrirAviso } from "../services/fichaRecados";
 import { Bell, CheckCheck, ChevronRight, BellOff } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useNotices, type Notice } from "../stores/workspace";
@@ -56,7 +57,7 @@ export default function Notifications() {
                 <button
                   className={`notification-row ${n.read ? "read" : ""}`}
                   key={n.id}
-                  onClick={() => navigate(n.target)}
+                  onClick={() => abrirAviso(navigate, n.target)}
                 >
                   <Avatar name={n.title} size="md" />
                   <div>

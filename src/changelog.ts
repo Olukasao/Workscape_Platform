@@ -10,6 +10,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    versao: "0.7.111",
+    data: "2026-12-30",
+    itens: [
+      "Ficha do cliente: novo botão \"Enviar para alguém\". Escolha uma pessoa ou um setor, escreva um recado e o aviso já abre a ficha.",
+      "Quem estiver com o Workspace fechado recebe o recado quando abrir.",
+    ],
+  },
+  {
     versao: "0.7.110",
     data: "2026-12-30",
     itens: [
